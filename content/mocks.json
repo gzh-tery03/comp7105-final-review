@@ -1,0 +1,1391 @@
+[
+ {
+  "id": "MOCK-A",
+  "title_zh": "原创模拟卷 A（基础与典型方法）",
+  "title_en": "Original Mock Paper A",
+  "basis_zh": "依据：学生提供的今年分值分布（统计约 10、数据预处理 10-12、回归 10、SVM 10、KNN 10、监督学习 10、SQL 数据管理 30、可视化少量）与 2024/25 往年卷的题型与问法；分值与时长是练习设定，不代表今年真题。情景与数据全部为原创，与往年卷及模拟卷 B 不同；SQL 题的参考答案均已在 sql/comp7105_practice.db 上执行验证。",
+  "minutes": 120,
+  "total_marks": 100,
+  "questions": [
+   {
+    "id": "MOCK-A-Q1",
+    "unit_ids": [
+     "U01",
+     "U02",
+     "U03",
+     "U04"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "mixed",
+    "prompt_en": "Q1. (10%) An online bookstore records two flags for every completed session: A = the customer used the mobile app, and B = the customer used a discount voucher. Over all sessions P(A) = 0.55, P(B) = 0.30 and P(A and B) = 0.10.\na. (3%) Are A and B mutually exclusive? Are they independent? Justify both answers and compute P(A or B).\nb. (4%) The average number of customers per weekday recorded by the three branches over one month, in hundreds, is 12, 15, 18, 20, 22, 25, 28, 30, 55. (i) Compute the median, Q1, Q3 and the IQR, and decide which observation must be treated as an outlier. State the rule you used. (ii) The mean of the same data is 25. Which of the mean and the median is the better single number to report to the branch manager, and why?\nc. (3%) A market research firm wants to know whether customer satisfaction differs between two branches. Satisfaction is rated on an ordinal scale from 1 (very poor) to 5 (excellent), and only 9 ratings were collected from each branch. (i) Should a parametric or a non-parametric test be used? Explain your choice. (ii) Name the test you would use. (iii) State the decision rule of that test in terms of the U statistic and the critical value from the table (alpha = 0.05, two-tailed).",
+    "hint_zh": "a 先看 P(A and B) 是否为 0 判断互斥，再用 P(A and B) 与 P(A)P(B) 比较判断独立；b 用课件的 Method 2 求四分位，离群值用 Q3+1.5*IQR 规则；c 先说数据尺度与样本量，再写检验名，最后写 U 与临界值的比较方向。",
+    "answer": {
+     "approach_zh": "a 用互斥与独立各自的判定式；b 按课件 Method 2 求四分位，再套 1.5*IQR 离群值规则，并比较均值与中位数在偏态数据中的表现；c 先判断参数/非参数，再给检验名，最后按课件 L4 p.11 的规则写判定方向（U 小于等于临界值才显著）。",
+     "steps_zh": [
+      "a.1 互斥：P(A and B) = 0.10，不等于 0，所以两事件不是互斥的（同时用 App 又用代金券完全可能）。",
+      "a.2 独立：P(A)P(B) = 0.55 x 0.30 = 0.165，而 P(A and B) = 0.10，两者不相等，所以 A 与 B 不独立。只有独立时才有 P(A and B) = P(A)P(B)（课件 L1 p.39–41）。",
+      "a.3 加法公式：P(A or B) = P(A) + P(B) - P(A and B) = 0.55 + 0.30 - 0.10 = 0.75。",
+      "b.1 排序后 n = 9，m = 第 5 个数 = 22。课件 Method 2：奇数个样本时中位数同时包含在下半组与上半组里，故下半组 = 12, 15, 18, 20, 22 → Q1 = 18；上半组 = 22, 25, 28, 30, 55 → Q3 = 28。",
+      "b.2 IQR = Q3 - Q1 = 28 - 18 = 10。",
+      "b.3 离群值规则：下界 = Q1 - 1.5*IQR = 18 - 15 = 3，上界 = Q3 + 1.5*IQR = 28 + 15 = 43。55 > 43，故 55 是离群值；其余数值都落在 [3, 43] 内。",
+      "b.4 均值 = 25 被离群值 55 拉高，分布明显右偏。课件说均值不抗离群值、中位数抗离群值（L2 p.72），偏态时均值会被拉向偏斜方向（L2 p.71），因此应报中位数 22。",
+      "c.1 应使用非参数检验：数据是有序尺度（ordinal）的评分，且每组只有 9 个样本，样本量小。",
+      "c.2 应使用 Mann-Whitney U 检验（两组相互独立的样本、有序数据、小样本）。",
+      "c.3 判定规则（课件 L4 p.11）：在 U 临界值表中查出 alpha = 0.05 双尾的临界值，只有当算得的 U 小于等于该临界值时结果才显著、才能拒绝 H0。"
+     ],
+     "answer_zh": "a 两事件既不互斥（P(A and B) = 0.10 != 0）也不独立（0.10 != 0.55 x 0.30 = 0.165）；P(A or B) = 0.75。b 中位数 22、Q1 = 18、Q3 = 28、IQR = 10；离群值上界 43，故 55 为离群值；应报告中位数而非均值（25）。c 用非参数检验（有序数据、样本量小），检验名为 Mann-Whitney U 检验；算得的 U 小于等于临界值时结果显著。",
+     "answer_en": "a. A and B are not mutually exclusive, because P(A and B) = 0.10, which is not 0 - a customer may use the app and a voucher in the same session. They are not independent either: P(A)P(B) = 0.55 x 0.30 = 0.165, which is not equal to P(A and B) = 0.10. P(A and B) = P(A)P(B) holds only when the two events are independent. By the addition rule, P(A or B) = P(A) + P(B) - P(A and B) = 0.55 + 0.30 - 0.10 = 0.75.\nb. (i) The ordered data are 12, 15, 18, 20, 22, 25, 28, 30, 55, so the median m = 22. Using the Method 2 adopted in the course, the lower half (12, 15, 18, 20, 22) gives Q1 = 18 and the upper half (22, 25, 28, 30, 55) gives Q3 = 28, so IQR = 28 - 18 = 10. An observation is an outlier if it is below Q1 - 1.5(IQR) = 18 - 15 = 3 or above Q3 + 1.5(IQR) = 28 + 15 = 43. Therefore 55 is an outlier and every other value lies inside the fences. (ii) The median is the better number to report. The mean of 25 is dragged upwards by the outlier 55, so the distribution is skewed, and the course notes that the mean is pulled towards the direction of skewness while the median is resistant to outliers.\nc. (i) A non-parametric test should be used, because the satisfaction scores are ordinal measurements and the sample size is small. (ii) The Mann-Whitney U test. (iii) From the U table, look up the critical value for alpha = 0.05 (two-tailed). The obtained U has to be equal to or less than this critical value for the result to be statistically significant and for the null hypothesis to be rejected.",
+     "check_zh": "a 把 0.10 与 0 及 0.165 各比一次，不要把两个判定式写反；加法公式后核对 0.55+0.30-0.10 = 0.75。b 用 Method 2 重算一遍：n = 9 时下半组与上半组各 5 个数且都含中位数 22，故 Q1 = 18、Q3 = 28（若误把 55 排除，Q3 会变成 28.5，务必按课件 Method 2）。再代回离群值公式 3 与 43 两个界。c 结论方向是 U 小于等于临界值才显著，这一条最容易写成相反。",
+     "rubric": [
+      {
+       "criterion": "用 P(A and B) = 0.10 != 0 判定两事件不互斥，并说明互斥事件才能直接相加",
+       "marks": 1
+      },
+      {
+       "criterion": "用 P(A)P(B) = 0.165 != 0.10 判定两事件不独立，并指出乘法公式只在独立时成立",
+       "marks": 1
+      },
+      {
+       "criterion": "用加法公式算出 P(A or B) = 0.75",
+       "marks": 1
+      },
+      {
+       "criterion": "按 Method 2 求出 median = 22、Q1 = 18、Q3 = 28、IQR = 10",
+       "marks": 2
+      },
+      {
+       "criterion": "写出 Q3 + 1.5*IQR = 43 的离群值规则并判定 55 为离群值",
+       "marks": 1
+      },
+      {
+       "criterion": "说明均值 25 被离群值拉高、偏态分布应报中位数（22）",
+       "marks": 1
+      },
+      {
+       "criterion": "判定为非参数检验并说明理由（有序数据、样本量小）",
+       "marks": 1
+      },
+      {
+       "criterion": "给出检验名称 Mann-Whitney U test",
+       "marks": 1
+      },
+      {
+       "criterion": "写出判定规则：U 小于等于临界值时结果显著（双尾、alpha = 0.05）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "只需用三个概率公式与四分位/离群值规则，数据为 9 个小数值",
+     "confidence": 0.88,
+     "knowledge": "概念,程序",
+     "cognitive": "understand,apply"
+    }
+   },
+   {
+    "id": "MOCK-A-Q2",
+    "unit_ids": [
+     "U05"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "mixed",
+    "prompt_en": "Q2. (10%) A supermarket chain exports its customer table for a churn model. The export has the following problems: the column preferred_store is empty for about 4% of the rows; in some rows age is stored as the text \"40\" while other rows store a birth date; the column monthly_spend contains one entry of -10 and ranges up to $4,000; and monthly_spend and years_as_member will both be used by a k-NN model.\na. (3%) Name the three types of dirty data described in the course and give one example of each from the export above.\nb. (3%) For the empty preferred_store column, compare the two \"ignore\" strategies with the \"fill in\" strategy, and recommend one for this case with reasons.\nc. (4%) The monthly_spend column will feed a distance-based model. (i) Which normalization would you use and why? (ii) What has to be done to the -10 value first, and how would you detect it? (iii) Explain one limitation of min-max normalization when new data keeps arriving.",
+    "hint_zh": "a 三类脏数据是 incomplete / noisy / inconsistent，要各自对上例子里的一行；b 先写课件对两种 ignore 的原话评价，再写 fill in 的三种填法；c 先说离群值要处理，再在 min-max / z-score / decimal 里选，并写出 min-max 的越界问题。",
+    "answer": {
+     "approach_zh": "按课件的三类脏数据逐条对应；缺失值用课件给的三类策略做取舍；归一化部分先处理离群值，再比较三种归一化的适用条件，并点出 min-max 在新数据超出原范围时会越界。",
+     "steps_zh": [
+      "a.1 Incomplete（不完整）：preferred_store 有 4% 的行是空的 —— 该属性值缺失。",
+      "a.2 Noisy（含噪声 / 异常）：monthly_spend 里出现 -10 这种不可能的取值，金额本不应为负。",
+      "a.3 Inconsistent（不一致）：age 一部分存成文本 \"40\"、另一部分存成出生日期，编码与格式互相矛盾。",
+      "b.1 策略一「忽略缺失的样本（记录）」：课件写 not a good solution, especially when data is scarce —— 会白白丢掉 4% 的客户，样本本来就稀。",
+      "b.2 策略二「忽略缺失的属性（列）」：课件写 may leave out important features —— 直接丢掉 preferred_store 会丢掉有用信息。",
+      "b.3 策略三「填补」：可填全局常量（如 unknown）、属性均值/中位数/众数，或用预测模型做数据填补（data imputation）。",
+      "b.4 推荐：preferred_store 是定类属性，用最常出现的取值（众数）或常量 'unknown' 填补，保留全部 40% 以外的数据行；不要删行也不要删列。",
+      "c.1 选归一化：距离型方法（k-NN）必须归一化，否则范围大的属性会压过范围小的属性（课件 L5 p.39、L8 p.45）。本题 monthly_spend 范围达数千、years_as_member 只有个位数。",
+      "c.2 归一化方式：z-score 归一化 x' = (x - x-bar)/S 对新数据更稳健；min-max 在新数据超出原来的 min-max 时会给出越界值。",
+      "c.3 先处理 -10：用离群值规则（例如 IQR 规则 Q1 - 1.5*IQR 与 Q3 + 1.5*IQR）或聚类方法识别并移除/修正离群值，再做归一化；否则这一个 -10 会把整列的 min-max 压缩到几乎无意义。",
+      "c.4 min-max 的局限：公式用原数据的 min 与 max 换算，新数据一旦超出原来的取值范围就会得到 out-of-bounds 的值；而且我们可能根本不知道该属性未来的最小值与最大值。"
+     ],
+     "answer_zh": "a 三类脏数据分别是 incomplete（preferred_store 为空）、noisy（monthly_spend 出现 -10）、inconsistent（age 同时用文本与日期两种格式）。b 忽略样本会白白丢掉 4% 客户（课件：不推荐）、忽略属性可能丢掉重要特征，推荐填补（定类属性用众数或 'unknown'）。c 先识别并移除 -10 这个离群值，再用 z-score 归一化把两列拉到同一尺度，因为距离型方法中范围大的属性会压过范围小的属性；min-max 的局限是新数据超出原 min-max 时会产生越界值。",
+     "answer_en": "a. Incomplete data: preferred_store is empty for about 4% of the rows, so attribute values are lacking. Noisy data: monthly_spend contains the value -10, an impossible figure for an amount, i.e. an error or an outlier. Inconsistent data: age is stored as the text \"40\" in some rows and as a birth date in others, so the codes and formats disagree.\nb. Ignoring the data samples with missing values is not a good solution, especially when data is scarce, because it silently discards 4% of the customers. Ignoring the attributes with missing values may leave out important features, because the preferred store is genuinely useful for a churn model. Filling in is therefore the better choice: for a categorical column we can fill with the mode or with a global constant such as 'unknown'. Filling in by a prediction model (data imputation) is the most accurate option when the missing attribute depends on other attributes.\nc. (i) The data must be normalized, because for distance-based methods normalization prevents attributes with large ranges from out-weighting attributes with small ranges - monthly_spend runs into thousands while years_as_member is a single digit. (ii) The -10 must be identified and removed or corrected first, for example with the IQR rule (values below Q1 - 1.5(IQR) or above Q3 + 1.5(IQR)) or with clustering-based outlier detection; otherwise it distorts the scaling of the whole column. Z-score normalization is the more robust choice here because it keeps working for future values outside the original range. (iii) Min-max normalization will encounter an out-of-bounds error if a future input value falls outside of the original data range, and we may not know the true minimum and maximum of the attribute.",
+     "check_zh": "a 检查三类脏数据是否各自对上例子里的一行，不要把 inconsistent 说成 missing。b 检查有没有引用课件原话评价两种 ignore 策略，并给出填补的具体做法。c 检查有没有先讲离群值处理再讲归一化，以及有没有写出 min-max 的越界问题而不是泛泛说 min-max 不好。",
+     "rubric": [
+      {
+       "criterion": "说出 incomplete / noisy / inconsistent 三类脏数据并各自对应例子中的一行",
+       "marks": 3
+      },
+      {
+       "criterion": "写出课件对两种 ignore 策略的评价（数据稀缺时忽略记录不推荐、忽略属性可能丢掉重要特征）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明填补的三种做法（全局常量、属性均值/中位数/众数、预测模型填补）并给出本例推荐",
+       "marks": 2
+      },
+      {
+       "criterion": "说明距离型方法必须归一化、范围大的属性会压过范围小的属性，并选择 z-score 并给出理由",
+       "marks": 2
+      },
+      {
+       "criterion": "说明先用 IQR 规则或聚类识别并处理 -10 这个离群值",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 min-max 在新数据超出原 min-max 时会 out-of-bounds",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "把课件的三类脏数据、缺失值策略与归一化选择迁移到 CRM 场景，无需计算",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "understand,evaluate"
+    }
+   },
+   {
+    "id": "MOCK-A-Q3",
+    "unit_ids": [
+     "U06"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "concept",
+    "prompt_en": "Q3. (10%) A courier company models the delivery time (minutes) of a parcel as a linear function of the delivery distance (km). No calculation is required in this question.\na. (4%) Explain the difference between a residual and the cost function in linear regression. Which of the two is used to measure the goodness of fit of the model, and why?\nb. (3%) In gradient descent, why must theta_0 and theta_1 be updated simultaneously? What goes wrong if the learning rate alpha is (i) too small and (ii) too large?\nc. (3%) Compare the normal equation with gradient descent for fitting this model. State one advantage of each.",
+    "hint_zh": "a 用公式表上的残差式与代价函数式下定义，再用「整体 vs 单点」解释差别；b 关键是「用旧的 theta 同时更新」，alpha 两端各一句；c 直接对照课件 L6 p.13 的对照表。",
+    "answer": {
+     "approach_zh": "这三问都是课件原文可引用的概念题：残差 vs 代价函数沿用往年官方答案的措辞与理由；梯度下降强调同时更新与学习率两端的后果；最后用课件 L6 p.13 的对照表比较两种求解方法。",
+     "steps_zh": [
+      "a.1 残差：e(i) = |y(i) - h_theta(x(i))|，是单个观测值与预测值之间的竖直距离。",
+      "a.2 代价函数：J(theta_0, theta_1) = (1/2m) * sum over i of (h_theta(x(i)) - y(i))^2，是一个把全部样本的平方误差平均起来的函数。",
+      "a.3 用哪一个衡量拟合优度：代价函数。它整体衡量所有点的拟合情况，而残差只衡量一个数据点的距离；代价函数越小说明模型拟合得越好。",
+      "b.1 同时更新的原因：J 是 theta_0 与 theta_1 的函数，两个偏导数都是在同一个旧的 theta 上算出来的；先更新 theta_0 再用新的 theta_0 去算 theta_1 等于沿着一段折线走，课件把顺序更新标为 Incorrect。",
+      "b.2 alpha 太小：梯度下降非常慢，可能在有限时间内到不了最小值。alpha 太大：会冲过最小值（overshoot），甚至无法收敛或发散。",
+      "c.1 法方程（normal equation）：theta = (X'X)^-1 X'y，一步解出，不用选 alpha、不用迭代；缺点是要算 (X'X)^-1，n 很大时很慢。",
+      "c.2 梯度下降：数值迭代求解，要选 alpha、要迭代很多次；优点是 n 很大时依然好用。"
+     ],
+     "answer_zh": "a 残差是单个点的观测值与预测值之差，代价函数汇总所有点的平方误差；用代价函数衡量拟合优度，因为它整体衡量而不是只看一个点，且越小越好。b theta_0 与 theta_1 必须同时更新（顺序更新是课件标注的错误做法）；alpha 太小会太慢，太大会 overshoot 甚至不收敛。c 法方程不用选 alpha、不用迭代但要算逆矩阵、n 大时慢；梯度下降要选 alpha、要多次迭代但 n 大时依然好用。",
+     "answer_en": "a. A residual is the difference between the observed value and the predicted value of a single training point, e(i) = |y(i) - h_theta(x(i))|, i.e. the vertical distance from the point to the fitted line. The cost function is a function that measures the error between the predicted value and the observed value, J(theta_0, theta_1) = (1/2m) sum (h_theta(x(i)) - y(i))^2, which aggregates the squared errors of all points. The cost function is used to measure the goodness of fit of a linear regression model, because it holistically measures the goodness of fit of all points rather than the residual that measures the distance of one data point. The smaller the cost function, the better the model fits the data.\nb. The two parameters are updated simultaneously because both partial derivatives are evaluated at the same current theta; if theta_0 is updated first and the new theta_0 is then used to compute theta_1, the algorithm moves in a zig-zag instead of straight down the gradient, which the course marks as incorrect. If the learning rate alpha is too small, gradient descent can be very slow; if it is too large, gradient descent can overshoot the minimum, it may fail to converge, or even diverge.\nc. The normal equation solves for theta analytically in one step and needs no choice of alpha and no iteration, but it has to compute (X'X)^-1 and is slow if n is very large. Gradient descent solves for theta numerically, needs a learning rate and many iterations, but works well even when n is large.",
+     "check_zh": "a 检查有没有把残差说成「预测值减观测值」的单点量，并把「整体 vs 单点」的理由写出来；b 检查有没有写同时更新（用旧 theta）和 alpha 两端的后果各一条；c 检查法方程与梯度下降的优势有没有写反（不要写成法方程适合 n 很大）。",
+     "rubric": [
+      {
+       "criterion": "正确定义残差与代价函数（写出公式或等价描述）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出用代价函数衡量拟合优度，并说明它整体衡量所有点、越小越好",
+       "marks": 2
+      },
+      {
+       "criterion": "说明两个参数必须用旧值同时更新，顺序更新是错误的",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 alpha 太小会太慢、太大会 overshoot 甚至不收敛",
+       "marks": 2
+      },
+      {
+       "criterion": "法方程的优势（不用选 alpha、不用迭代）与缺点（要算逆矩阵、n 大时慢）",
+       "marks": 2
+      },
+      {
+       "criterion": "梯度下降的优势（n 大时依然好用）与代价（要选 alpha、要迭代）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "全部是课件原话可引用的概念题（往年 Q2 同类问法）",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "MOCK-A-Q4",
+    "unit_ids": [
+     "U07"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "procedure",
+    "prompt_en": "Q4. (10%) A manufacturing plant classifies a part as Pass (+1) or Fail (-1) from two measurements: x1 = surface roughness (lower is better) and x2 = hardness (higher is better). The training records are:\n    Record   x1   x2   y\n        A      1    5   +1\n        B      2    4   +1\n        C      5    2   -1\n        D      6    1   -1\nUse an artificial feature x0 = 1 and let the weight vector be (w0, w1, w2). Start with w = (1, 1, 1) and process the records in the order A, B, C, D, updating the weight vector immediately whenever a record is misclassified.\na. (6%) Complete the table for every record of the first pass and continue until the algorithm converges. Give the converged weight vector.\nb. (2%) Write the equation of the decision boundary with the converged w, and classify a new part with x1 = 3, x2 = 5.\nc. (2%) Why is the perceptron guaranteed to converge on this data? What would happen if the data were not linearly separable?",
+    "hint_zh": "先加人工特征 x0 = 1，写出 w'x = w0 + w1*x1 + w2*x2；判定用 y(w'x) 小于等于 0（不是看 w'x 的正负）；每次更新后要立刻用新的 w 继续下一行；收敛后再写边界方程并代入新点。",
+    "answer": {
+     "approach_zh": "按课件 L6 p.29 的更新规则逐行推：w <- w + y_i x_i，且只在 y_i w'x_i 小于等于 0 时更新。判定列一律写 y(w'x)，这样 y = -1 的点才不会看错符号。整张表必须自洽，每一行的 w(old) 等于上一行的 w(new)。",
+     "steps_zh": [
+      "更新规则：若 y_i * (w'x_i) <= 0 则 w <- w + y_i * x_i，否则 w 不变；x = (1, x1, x2)。",
+      "第 1 轮 A：w(old) = (1,1,1)，x = (1,1,5)，y = +1，w'x = 1 + 1 + 5 = 7，y(w'x) = 7 > 0 -> 不更新，w(new) = (1,1,1)。",
+      "第 1 轮 B：w(old) = (1,1,1)，x = (1,2,4)，y = +1，w'x = 1 + 2 + 4 = 7，y(w'x) = 7 > 0 -> 不更新，w(new) = (1,1,1)。",
+      "第 1 轮 C：w(old) = (1,1,1)，x = (1,5,2)，y = -1，w'x = 1 + 5 + 2 = 8，y(w'x) = -8 <= 0 -> 更新，y*x = (-1,-5,-2)，w(new) = (0,-4,-1)。",
+      "第 1 轮 D：w(old) = (0,-4,-1)，x = (1,6,1)，y = -1，w'x = 0 - 24 - 1 = -25，y(w'x) = 25 > 0 -> 不更新，w(new) = (0,-4,-1)。",
+      "第 2 轮 A：w(old) = (0,-4,-1)，x = (1,1,5)，y = +1，w'x = 0 - 4 - 5 = -9，y(w'x) = -9 <= 0 -> 更新，y*x = (1,1,5)，w(new) = (1,-3,4)。",
+      "第 2 轮 B：w(old) = (1,-3,4)，x = (1,2,4)，y = +1，w'x = 1 - 6 + 16 = 11，y(w'x) = 11 > 0 -> 不更新，w(new) = (1,-3,4)。",
+      "第 2 轮 C：w(old) = (1,-3,4)，x = (1,5,2)，y = -1，w'x = 1 - 15 + 8 = -6，y(w'x) = 6 > 0 -> 不更新，w(new) = (1,-3,4)。",
+      "第 2 轮 D：w(old) = (1,-3,4)，x = (1,6,1)，y = -1，w'x = 1 - 18 + 4 = -13，y(w'x) = 13 > 0 -> 不更新，w(new) = (1,-3,4)。",
+      "第 3 轮：A 得 1 - 3 + 20 = 18 > 0；B 得 11 > 0；C 得 -6 < 0；D 得 -13 < 0。四个点的 y(w'x) 全部 > 0，整轮无需更新，算法收敛，最终 w = (1, -3, 4)。",
+      "b.1 决策边界：w'x = 0，即 1 - 3*x1 + 4*x2 = 0（等价于 x2 = (3*x1 - 1)/4）。",
+      "b.2 新点 (3, 5)：w'x = 1 - 9 + 20 = 12 > 0 -> 判为 Pass (+1)。",
+      "c.1 本题四个点线性可分（正类都在 x1 + x2 小的一侧，负类在另一侧），感知机保证能找到把两类分开的超平面，收敛时训练误差为零。",
+      "c.2 若数据不是线性可分（例如 XOR 结构），感知机不会收敛，会在两类之间来回震荡；解法是用多层感知机（人工神经网络）或用核方法（SVM）把它变成线性可分。"
+     ],
+     "answer_zh": "a 迭代表见步骤；共 3 轮 12 行，只有第 1 轮 C 与第 2 轮 A 两行触发更新，最终 w = (1, -3, 4)。b 边界为 1 - 3*x1 + 4*x2 = 0，新点 (3,5) 的得分 12 > 0，判为 Pass (+1)。c 因数据线性可分所以感知机保证收敛且训练误差为零；若不可分则不收敛，须靠 MLP 或核方法。",
+     "answer_en": "a. Adding the artificial feature x0 = 1, the update rule is: if y_i (w'x_i) <= 0 then w <- w + y_i x_i, otherwise w is unchanged. Pass 1: A, w(old) = (1,1,1), x = (1,1,5), y = +1, w'x = 7, y(w'x) = 7 > 0, no update, w(new) = (1,1,1). B, w(old) = (1,1,1), x = (1,2,4), y = +1, w'x = 7, y(w'x) = 7 > 0, no update, w(new) = (1,1,1). C, w(old) = (1,1,1), x = (1,5,2), y = -1, w'x = 8, y(w'x) = -8 <= 0, update with yx = (-1,-5,-2), w(new) = (0,-4,-1). D, w(old) = (0,-4,-1), x = (1,6,1), y = -1, w'x = -25, y(w'x) = 25 > 0, no update, w(new) = (0,-4,-1). Pass 2: A, w(old) = (0,-4,-1), x = (1,1,5), y = +1, w'x = -9, y(w'x) = -9 <= 0, update with yx = (1,1,5), w(new) = (1,-3,4). B, w(old) = (1,-3,4), x = (1,2,4), y = +1, w'x = 11, y(w'x) = 11 > 0, no update. C, w(old) = (1,-3,4), x = (1,5,2), y = -1, w'x = -6, y(w'x) = 6 > 0, no update. D, w(old) = (1,-3,4), x = (1,6,1), y = -1, w'x = -13, y(w'x) = 13 > 0, no update. Pass 3: the four values of y(w'x) are 18, 11, 6 and 13, all greater than 0, so no update is needed and the algorithm converges with w = (1, -3, 4).\nb. The decision boundary is w'x = 0, that is 1 - 3*x1 + 4*x2 = 0 (equivalently x2 = (3*x1 - 1)/4). For the new part x1 = 3, x2 = 5: w'x = 1 - 9 + 20 = 12 > 0, so the part is classified as Pass (+1).\nc. The four records are linearly separable, so the perceptron algorithm is guaranteed to find a separating hyperplane and converges with zero training error. If the data are not linearly separable, for example the XOR function, the perceptron algorithm would not converge; the problems can be solved by using multiple layers perceptron (Artificial Neural Networks) or by making the data linearly separable using a kernel (Support Vector Machine).",
+     "check_zh": "逐行检查：每一行的 w(old) 必须等于上一行的 w(new)；判定列写的是 y(w'x) 而不是 w'x 的正负（y = -1 的点看错符号就会把更新方向搞反）；y = -1 时更新是减去 x_i（w <- w + y_i x_i，不要写成减号）；最后一行之后要再跑一轮确认整轮无更新才算收敛。代入新点时记得边界常数项 w0 = 1。",
+     "rubric": [
+      {
+       "criterion": "正确写出加人工特征 x0 = 1 与更新规则 w <- w + y_i x_i（只在 y_i w'x_i <= 0 时更新）",
+       "marks": 1
+      },
+      {
+       "criterion": "第 1 轮四行计算正确（C 行更新为 (0,-4,-1)，其余三行不更新）",
+       "marks": 2
+      },
+      {
+       "criterion": "第 2 轮四行计算正确（A 行更新为 (1,-3,4)，其余三行不更新）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出第 3 轮整轮无更新，算法收敛，最终 w = (1,-3,4)",
+       "marks": 1
+      },
+      {
+       "criterion": "写出决策边界 1 - 3*x1 + 4*x2 = 0 并把 (3,5) 判为 +1（得分 12）",
+       "marks": 2
+      },
+      {
+       "criterion": "说明因线性可分所以保证收敛、训练误差为零；不可分则不收敛，须用 MLP 或核方法",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "4 个样本、3 轮迭代的小数据手算表，约 10 分钟可完成",
+     "confidence": 0.85,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "MOCK-A-Q5",
+    "unit_ids": [
+     "U08"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "concept",
+    "prompt_en": "Q5. (10%) A bank wants to build a classifier that separates loan applicants who will repay from those who will default.\na. (4%) Define the margin of a training sample and the margin of the training set. For a linearly separable data set satisfying y_i(w'x_i + b) >= 1, show that the margin of the set is 1/||w||, and explain why the SVM therefore minimizes (1/2)||w||^2.\nb. (3%) Some applicants sit close to the boundary and a few fall on the wrong side, so the bank uses a soft margin. (i) What does the parameter C control? (ii) Name the three kinds of support vectors that appear in the soft-margin solution and describe where each one lies.\nc. (3%) A colleague says a straight line is good enough. Explain why a linear SVM has limited representation power and how the kernel trick solves it. Mention what happens to the number of features in the explicit mapping.",
+    "hint_zh": "a 间隔的定义式是 gamma_i = (w'x_i + b)/||w||，集合间隔取 min；b 软间隔引入 xi 与 C，C 越大越偏重低训练误差；c 核技巧是把样本投到高维特征空间，显式映射会让特征数爆炸。",
+    "answer": {
+     "approach_zh": "全部照课件 L8 p.6–p.30 的定义与原话作答：间隔的定义式与 1/||w|| 的推导、软间隔的三类支持向量与 C 的作用、核技巧与映射爆炸问题。",
+     "steps_zh": [
+      "a.1 样本间隔：gamma_i = (w'x_i + b) / ||w||，||w|| = sqrt(sum of w_j^2)。集合间隔：gamma = min over i of gamma_i。",
+      "a.2 在线性可分情形下约束为 y_i(w'x_i + b) >= 1；对正类意味着 w'x_i + b >= 1，对负类意味着 w'x_i + b <= -1。",
+      "a.3 因此 min over i of (w'x_i + b) = 1，代入间隔定义得 gamma = 1/||w||。",
+      "a.4 所以最大化间隔 gamma 等价于最小化 ||w||，即最小化 (1/2)||w||^2；这是一个带 n 个线性不等式约束的二次规划（QP）。",
+      "a.5 几何含义：||w|| 越小法向量越短、超平面离两类越远、间隔越大；间隔大意味着对测试（未见）数据有更好的泛化。",
+      "b.1 松弛变量：y_i(w'x_i + b) >= 1 - xi_i，xi_i >= 0。xi_i > 1 表示该样本被误分类。",
+      "b.2 目标函数：minimize (1/2)||w||^2 + C * sum of xi_i。C 是控制训练误差与间隔之间折中的超参数：C 大偏向低训练误差，C 小偏向大间隔。",
+      "b.3 三类支持向量：(i) xi_i = 0，正好落在间隔边界上；(ii) 0 < xi_i < 1，落在间隔区域内但仍在正确一侧；(iii) xi_i >= 1，落在超平面的错误一侧（被误分类）。",
+      "c.1 线性 SVM 的表示能力有限：wx + b 只能划出直线/平面，无法解决非线性分类问题。",
+      "c.2 核技巧：把输入投影到高维特征空间，使非线性可分的问题在高维空间里变得线性可分；映射不必显式计算，只要用核函数 k(x,z) = phi(x)'phi(z)。",
+      "c.3 映射爆炸：二次映射 phi(x) = (x1^2, ..., x1x2, ...) 会让特征数随维度急剧增长（feature blow up），核技巧用 k(x_i,x_j) 代替 phi(x_i)'phi(x_j) 避免显式计算。RBF 核对应无限维特征空间，连 phi(x) 都写不出来。",
+      "c.4 可核化性：任何只在样本内积 x_i'x_j 出现的学习算法都能核化 —— 感知机、SVM、线性回归、logistic regression 等。"
+     ],
+     "answer_zh": "a 样本间隔 gamma_i = (w'x_i+b)/||w||，集合间隔 gamma = min_i gamma_i；在 y_i(w'x_i+b) >= 1 的约束下 gamma = 1/||w||，故最大化间隔等价于最小化 (1/2)||w||^2。b 软间隔引入松弛变量 xi；C 大则偏向低训练误差、C 小则偏向大间隔；支持向量有三类：边界上（xi=0）、间隔区域内正确一侧（0<xi<1）、错误一侧（xi>=1）。c 线性 SVM 表示能力有限，核技巧把样本投到高维特征空间使问题重新线性可分，显式映射会造成特征数爆炸，RBF 核更是无限维。",
+     "answer_en": "a. The margin of a training sample is gamma_i = (w'x_i + b) / ||w||, and the margin of the training set is gamma = min over i of gamma_i. For linearly separable data we impose y_i(w'x_i + b) >= 1, that is w'x_i + b >= 1 for the positive class and w'x_i + b <= -1 for the negative class. Therefore min over i of (w'x_i + b) = 1, and the margin of the set becomes gamma = 1/||w||. Maximizing gamma is therefore equivalent to minimizing ||w||, i.e. minimizing (1/2)||w||^2, subject to the linear inequality constraints - a quadratic program. Geometrically, a smaller ||w|| means a larger margin, and a large margin can lead to good generalization on the test (unseen) data.\nb. (i) The soft margin introduces slack variables, y_i(w'x_i + b) >= 1 - xi_i with xi_i >= 0, and the objective becomes minimize (1/2)||w||^2 + C sum xi_i. C is a hyper-parameter to control the tradeoff between training errors and margins: large C prefers low training errors, small C prefers large margins. (ii) There are three kinds of support vectors: those on one of the two margin boundaries with xi_i = 0; those inside the margin region but still on the correct side with 0 < xi_i < 1; and those on the wrong side of the hyperplane with xi_i >= 1, which are misclassified.\nc. An SVM with the linear function wx + b has very limited representation power, so it cannot solve a nonlinear classification problem. The kernel trick projects the input into a high dimensional feature space so that the nonlinear problem becomes linearly separable again, and the projection never has to be computed explicitly: the dot products x_i'x_j are simply replaced by k(x_i,x_j) = phi(x_i)'phi(x_j). The explicit mapping would make the number of features blow up, and the RBF kernel corresponds to an infinite dimensional feature space for which phi(x) can not even be written down. Any learning algorithm in which examples only appear as dot products can be kernelized, for example the perceptron, SVM, linear regression and logistic regression.",
+     "check_zh": "a 检查间隔方向有没有写反（gamma = 1/||w||，||w|| 越小间隔越大），并说明约束下 min(w'x_i+b) = 1。b 检查 C 的大小方向（不要写成 C 越大间隔越大），并把三类支持向量都写出来，不要只写一种。c 检查有没有提到「显式映射会使特征数爆炸」以及 RBF 对应无限维特征空间。",
+     "rubric": [
+      {
+       "criterion": "写出样本间隔与集合间隔的定义式 gamma_i = (w'x_i+b)/||w||、gamma = min_i gamma_i",
+       "marks": 2
+      },
+      {
+       "criterion": "说明约束下 min(w'x_i+b) = 1，因而 gamma = 1/||w||，最大化间隔等价于最小化 (1/2)||w||^2",
+       "marks": 2
+      },
+      {
+       "criterion": "写出软间隔的松弛变量与目标函数，并说明 C 大偏向低训练误差、C 小偏向大间隔",
+       "marks": 2
+      },
+      {
+       "criterion": "列出三类支持向量（xi = 0；0 < xi < 1；xi >= 1）并说明各自位置",
+       "marks": 2
+      },
+      {
+       "criterion": "说明线性 SVM 表示能力有限，核技巧把问题投到高维空间重新线性可分",
+       "marks": 1
+      },
+      {
+       "criterion": "说明显式映射使特征数爆炸、RBF 对应无限维特征空间，并指出可核化的算法类别",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "间隔、软间隔与核技巧均为定义性内容，无数值计算",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "MOCK-A-Q6",
+    "unit_ids": [
+     "U09"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "concept",
+    "prompt_en": "Q6. (10%) A bank's credit team wants to classify a loan application automatically.\na. (3%) Describe the k-NN algorithm step by step. What is meant by lazy learning, and where does the cost of the algorithm sit?\nb. (3%) What happens to the decision boundary when k is too small and when k is too large? How is a good value of k chosen in this course?\nc. (4%) The model uses annual income (in dollars) and years of credit history. (i) Why must the data be normalized before running k-NN? (ii) Which of the three normalizations would you use here and why? (iii) The model also contains a categorical feature employment type. How is it handled?",
+    "hint_zh": "a 写课件 L8 p.34 的四个步骤，再解释 lazy learning（无训练过程，只存数据）与代价落在预测阶段；b k 太小噪声敏感、边界噪声大，k 太大过度平滑，用交叉验证在 {5,10,20,30} 里选；c 大范围属性会主导距离，归一化三种任选其一并说明理由，定类特征用 one-hot。",
+    "answer": {
+     "approach_zh": "本题是 KNN 的概念与选型题，全部按课件 L8 p.32–p.45 的原文作答：算法四步、lazy learning、k 的影响与选择、归一化与 one-hot。",
+     "steps_zh": [
+      "a.1 步骤 1：输入训练数据 (X, y)、一个待预测样本 x_test 与参数 k。",
+      "a.2 步骤 2：计算 x_test 与每一个训练样本之间的距离（欧氏距离 d(x,x') = sqrt(sum of (x_i - x'_i)^2)）。",
+      "a.3 步骤 3：按距离排序，取 k 个最近邻（k 通常取奇数以避免平票）。",
+      "a.4 步骤 4：用多数票（majority vote）预测 x_test 的类别标签，输出该标签。",
+      "a.5 lazy learning：k-NN 是惰性学习算法，训练阶段没有训练过程，只是把全部训练数据存在内存里；代价落在预测阶段（要与全部训练样本比较），训练几乎零成本。",
+      "b.1 k 太小：对噪声样本非常敏感，决策边界噪声大，容易过拟合。",
+      "b.2 k 太大：决策边界被过度平滑，远处样本也被纳入，等于欠拟合；有时还会产生过度平滑的边界。",
+      "b.3 选 k：用交叉验证，试验若干候选值（课件举例 {5, 10, 20, 30}），按交叉验证结果选最好的 k。",
+      "c.1 必须归一化的原因：如果某些特征（列）的取值范围很大，它们会主导距离的计算。annual income 的范围是数万美元，years of credit history 只有个位数，不归一化就等于只按收入算距离。",
+      "c.2 三种归一化：min-max 缩放到 [0,1]；z-score 归一化到均值 0、标准差 1；decimal 缩放到 (-1,1)。本题适合 z-score 或 min-max；若数据流会持续来新数据，z-score 更稳健，因为 min-max 在新数据超出原范围时会越界。",
+      "c.3 定类特征（如 employment type）不能直接算距离，要先做 one-hot 编码（把定类特征变成向量，向量大小等于该特征可能取值的个数）。",
+      "c.4 补充：无关且相关的特征会给距离计算带来噪声，可以剔除无关特征，或用 PCA 降低特征之间的相关性。"
+     ],
+     "answer_zh": "a 步骤为：输入 -> 计算与各训练样本的距离 -> 排序取 k 个最近邻（k 取奇数）-> 多数票预测输出。k-NN 是 lazy learning，训练阶段不训练只存数据，代价在预测阶段要与全部训练样本比较。b k 太小对噪声敏感、边界噪声大（过拟合倾向），k 太大过度平滑（欠拟合倾向），用交叉验证在候选值中选 k。c 必须归一化，否则范围大的属性会主导距离；本例用 z-score 或 min-max（数据持续流入时 z-score 更稳）；定类特征 employment type 要先 one-hot 编码。",
+     "answer_en": "a. Step 1: take the training data (X, y), a test sample x_test and the parameter k. Step 2: compute the distances between the test sample and each training sample, using the Euclidean distance d(x,x') = sqrt(sum (x_i - x'_i)^2). Step 3: sort by distance and take the k nearest neighbours; k is usually set to an odd number to prevent tie situations. Step 4: use majority vote to predict the class label of x_test, and output that label. k-NN is a lazy learning algorithm: there is no training process, it just stores all training data in memory, so the cost of the algorithm sits in the prediction stage, where a new sample has to be compared with every stored training sample.\nb. If k is too small, k-NN will be very sensitive to noisy samples and will lead to noisy decision boundaries; if k is too large, the decision boundaries are over-smoothed because neighbours that are far away from the test sample are taken into account. A good k is found with cross validation: try several values of k, for example {5, 10, 20, 30}, and select the best k based on cross validation.\nc. (i) The data must be normalized because if some features have large ranges they will dominate the calculation of the distance; with income measured in tens of thousands of dollars and credit history in single digits, the neighbour search would effectively use income only. (ii) Any of the three normalizations may be used - min-max to [0,1], z-score to mean 0 and standard deviation 1, or decimal to (-1,1); z-score is the more robust choice here because min-max produces out-of-bounds values once a new record falls outside the original range. (iii) A categorical feature such as employment type must first be one-hot encoded into a vector whose size is the number of possible choices of that feature, so that it can take part in the distance computation.",
+     "check_zh": "a 检查有没有把 lazy learning 说反（是训练没有过程、只存数据，而不是训练很慢）；b 检查 k 的两个方向有没有写反；c 检查归一化的理由一定要落在「范围大的属性主导距离」上，而不是泛泛说「让数据好看」；另外不要写课件没讲的复杂度公式与维度灾难。",
+     "rubric": [
+      {
+       "criterion": "写出 k-NN 的四个步骤（输入、算距离、排序取 k 个最近邻、多数票输出）并说明 k 取奇数",
+       "marks": 2
+      },
+      {
+       "criterion": "说明 lazy learning：训练没有过程只存数据，代价在预测阶段",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 k 太小对噪声敏感、边界噪声大，k 太大过度平滑",
+       "marks": 2
+      },
+      {
+       "criterion": "说明用交叉验证在候选 k 值中选择",
+       "marks": 1
+      },
+      {
+       "criterion": "说明范围大的属性会主导距离，因此距离型方法必须归一化",
+       "marks": 2
+      },
+      {
+       "criterion": "在三种归一化中给出选择与理由，并指出 min-max 在新数据超范围时会越界",
+       "marks": 1
+      },
+      {
+       "criterion": "说明定类特征用 one-hot 编码（并可补充剔除无关特征或用 PCA 降相关）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "算法步骤、k 的影响与归一化选择，全概念",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "understand,evaluate"
+    }
+   },
+   {
+    "id": "MOCK-A-Q7",
+    "unit_ids": [
+     "U12"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 3,
+    "kind": "concept",
+    "prompt_en": "Q7. (10%) A retail group wants to build one dashboard for the head of merchandising.\na. (3%) Explain why data visualization matters for business decision-making, and explain what the course means by saying that the goal of data visualization is \"impact, not numbers\".\nb. (4%) The dashboard must answer four questions. Name a suitable chart type for each and justify your choice:\n    (i) How did monthly revenue change over the last three years?\n    (ii) What is the share of each product category in total revenue?\n    (iii) How does each region's revenue compare with its annual target?\n    (iv) How do the satisfaction ratings of five stores differ from one another?\nc. (3%) A colleague builds the dashboard with a red/green colour scheme for the regions. What accessibility rules does the course require for colour, and how can you supplement colour so that the dashboard still works for colour-blind users?",
+    "hint_zh": "a 用课件 L12 p.4–p.6 的原话：人眼视觉系统可并行处理大量信息、目标是提供洞察并把洞察变成行动；b 把四个问题分别归到「随时间变化 / 部分与整体 / 与基准比较 / 两个或多个数字的异同」，再从课件的图表清单里选；c 用 L12 p.29–p.31 的色彩与无障碍六条。",
+    "answer": {
+     "approach_zh": "先讲价值（L12 p.4–p.6 的三项目标与「impact, not numbers」），再按课件「五个问题 -> 图表清单」逐题选图并说明理由，最后讲颜色与无障碍规则。",
+     "steps_zh": [
+      "a.1 价值：随着数据量增长，人工探索信息集合越来越困难；而人眼视觉系统能以并行方式处理大量信息，现代图形软硬件又让大规模可视化与直接操作成为可能。",
+      "a.2 三个目标：提供洞察（解释数据以解决具体问题、显示比较或因果关系、探索大数据集）、缓解认知负荷（用直观方式传达抽象信息）、以及把洞察变成行动 —— 课件原话是 successful decision-making has everything to do with turning data insights into action，and the goal of data visualization is impact, not numbers。",
+      "a.3 所以做图不是为了把数字画出来，而是为了让业务方看见趋势、异常与对比之后立刻能作决定。",
+      "b.1 (i) 随时间的变化 -> 折线图（Line Graph）；若要同时看总量与分项可用堆叠图或堆叠柱状图。课件指出折线图显示随时间的趋势。",
+      "b.2 (ii) 部分与整体 -> 饼图/环形图（Pie/Donut）、堆叠条形图（Stacked Bar）、直方图、树图（Tree Map）或地图（Map）。要精确比较份额时饼图并非最佳，堆叠条形图更易比较。",
+      "b.3 (iii) 与基准相比表现如何 -> 基准线（Benchmark Line）、组合图（Combo chart）、子弹图（Bullet Chart）或指标点（Indicator Dots）。",
+      "b.4 (iv) 两个或多个数字的异同 -> 并排柱状/条形图（Side by Side Column/Bar Charts）、斜率图（Slopegraph）、点图（Dot Plot）、哑铃点图（Dumbbell Dot）或小型多图（Small Multiples）。",
+      "c.1 颜色：色彩是最有力量的审美特征之一，是 attention-grabber，能立刻突出重点或识别离群值；但配色应由数据驱动，而不是个人偏好或品牌色。",
+      "c.2 无障碍六条：避免红绿、绿棕、绿蓝等组合；选择色盲友好调色板；用纹理与图案而不只用颜色；用符号与图标补充颜色信息；保持高对比度；保持极简设计以免混淆。",
+      "c.3 因此红绿方案要改成色盲友好配色，并辅以纹理/图案、图标或文字标签，让不依赖颜色也能读懂。",
+      "c.4 补充（尺寸）：尺寸可以强调重点，但粗大的形状与颜色在条形图/面积图里效果好，用在树图上会显得花哨，所以要用尺寸突出关键信息而不是遮蔽信息。"
+     ],
+     "answer_zh": "a 可视化让人眼以并行方式处理大量信息、提供洞察并缓解认知负荷；「impact, not numbers」是说最终目的是把数据洞察变成行动与决策，而不是把数字画出来。b (i) 折线图/堆叠图；(ii) 饼图或环形图、堆叠条形图、直方图、树图、地图；(iii) 基准线、组合图、子弹图、指标点；(iv) 并排柱状/条形图、斜率图、点图、哑铃点图、小型多图。c 配色应由数据而不是个人偏好决定；避免红绿、绿棕、绿蓝组合，选色盲友好调色板，用纹理/图案与符号图标补充颜色，保持高对比度与极简设计。",
+     "answer_en": "a. As the volume of information grows, exploring information collections becomes increasingly difficult, while the human visual system can process a large amount of information in a parallel manner. The goals of data visualization are to provide insight (explain data to solve specific problems, showing comparison or causality, and explore large data sets), to relieve the cognitive overload by conveying abstract information in intuitive ways, and finally to support action: in today's world successful decision-making has everything to do with turning data insights into action, and the goal of data visualization is impact, not numbers. In other words, the chart is not the deliverable - the decision that the business can make after reading it is.\nb. (i) Change over time: a Line Graph (or a Stacked Column / Area Graph if the total and the components are both needed). (ii) Parts of a whole: Pie/Donut, Stacked Bar, Histogram, Tree Map or Map. (iii) Performance against a benchmark: Benchmark Line, Combo chart, Bullet Chart or Indicator Dots. (iv) Comparing two or more numbers: Side by Side Column/Bar Charts, Slopegraph, Dot Plot, Dumbbell Dot or Small Multiples.\nc. Colour is an attention-grabber: it can immediately highlight specific insights or identify outliers, but the data, not personal favourites or brand colours, should drive the use of colour. For accessibility the course asks us to avoid red/green, green/brown and green/blue combinations, to choose a colour-blind friendly palette, to use texture and pattern rather than colour alone, to supplement colour with symbols and icons, to keep high contrast, and to keep the design minimal so that nothing is confused. So the red/green scheme should be replaced by a colour-blind friendly palette and supported by textures, icons or text labels. On size: bold shapes and colours work well with bar charts and area charts but may look gaudy and garish in a chart like a treemap, so size should be used to draw emphasis to the key message, not to obscure it.",
+     "check_zh": "b 检查每一问有没有归到正确的「问题类型」，不要把 parts-of-a-whole 答成折线图，也不要把「与基准比较」答成饼图。c 检查有没有写「配色由数据驱动」这条原则，以及无障碍建议里至少包含「避免红绿」与「用纹理/符号补充颜色」两条。",
+     "rubric": [
+      {
+       "criterion": "说明可视化让人眼并行处理大量信息、提供洞察并缓解认知负荷",
+       "marks": 1
+      },
+      {
+       "criterion": "引用并解释 impact, not numbers：目的是把数据洞察变成行动与决策",
+       "marks": 2
+      },
+      {
+       "criterion": "(i) 选折线图（或堆叠图）并说明用于随时间的变化",
+       "marks": 1
+      },
+      {
+       "criterion": "(ii) 选部分与整体的图表（饼/环形图、堆叠条形图、直方图、树图、地图之一）",
+       "marks": 1
+      },
+      {
+       "criterion": "(iii) 选与基准比较的图表（基准线、组合图、子弹图、指标点之一）",
+       "marks": 1
+      },
+      {
+       "criterion": "(iv) 选比较两个或多个数字的图表（并排柱/条形图、斜率图、点图、哑铃点图、小型多图之一）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明配色应由数据驱动而不是个人偏好或品牌色",
+       "marks": 1
+      },
+      {
+       "criterion": "写出无障碍做法：避免红绿等组合、用纹理图案与符号图标补充颜色、高对比度",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "按课件的「问题类型 -> 图表清单」配对并说明理由",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "understand,apply"
+    }
+   },
+   {
+    "id": "MOCK-A-Q8",
+    "unit_ids": [
+     "U13",
+     "U14"
+    ],
+    "marks": 12,
+    "role": "mother",
+    "level": 3,
+    "kind": "procedure",
+    "prompt_en": "Q8. (12%) The HR department of a company keeps its data in the tables Department(deptId, deptName), Employee(empId, empName, deptId, salary, phone, hireDate), Skill(skillId, skillName), EmployeeSkill(empId, skillId, skillLevel) and Project(projectId, projectName, deptId, hours, startDate, endDate). The company now wants to record which employees are assigned to which projects.\na. (4%) Write the SQL statement that creates the table Assignment with the columns empId, projectId and assignedHours. Use a composite primary key on (empId, projectId) and two foreign keys: empId must reference Employee(empId) with ON DELETE CASCADE, and projectId must reference Project(projectId) with ON UPDATE CASCADE.\nb. (2%) Write the INSERT statement that records employee 1 being assigned 40 hours to project 1.\nc. (3%) Write the SQL statements that (i) set the phone number of every employee whose name starts with \"Da\" to '34111000', and (ii) delete every EmployeeSkill row whose skillLevel is below 2. Explain what the DBMS does if the WHERE clause is omitted.\nd. (3%) Using referential integrity, explain (i) what happens when employee 1 is deleted from Employee, (ii) what happens if you try to insert an Assignment row with an empId that does not exist in Employee, and (iii) what a NULL value means and why it is ambiguous.",
+    "hint_zh": "a 照课件 L10 p.50–p.53 的写法：列名 + 数据类型 + NOT NULL + CONSTRAINT 复合主键 + 两条 FOREIGN KEY ... REFERENCES ... 级联动作；b 非数值要用单引号；c 用 LIKE 'Da%' 与数值比较；d 讲清级联、参照完整性与 NULL 的三种含义。",
+    "answer": {
+     "approach_zh": "按课件 L10 p.47–p.67 的 DDL/DML 语法写，所有语句都在 sql/comp7105_practice.db 的临时副本上实际执行过，执行结果附在步骤里。",
+     "steps_zh": [
+      "a.1 CREATE TABLE Assignment (empId Integer NOT NULL, projectId Integer NOT NULL, assignedHours Integer, CONSTRAINT assignPk PRIMARY KEY(empId, projectId), CONSTRAINT assignEmpFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE, CONSTRAINT assignProjFk FOREIGN KEY(projectId) REFERENCES Project(projectId) ON UPDATE CASCADE);",
+      "a.2 已在临时库上执行成功，.schema 输出显示 empId、projectId 为 NOT NULL，主键 assignPk 建在 (empId, projectId) 上，两条外键与级联动作与题目要求一致。",
+      "b.1 INSERT INTO Assignment (empId, projectId, assignedHours) VALUES (1, 1, 40); —— 三个值都是数值，不需要引号。",
+      "b.2 执行结果：Assignment 中出现 empId = 1、projectId = 1、assignedHours = 40 一行。",
+      "c.1 (i) UPDATE Employee SET phone = '34111000' WHERE empName LIKE 'Da%'; —— 非数值要用单引号，LIKE 与通配符 % 匹配任意长度字符，'Da%' 匹配所有以 Da 开头的名字。",
+      "c.1 执行结果：命中 Dan (empId 1) 与 Daisy (empId 14) 两行，phone 都被改成 34111000。",
+      "c.2 (ii) DELETE FROM EmployeeSkill WHERE skillLevel < 2; —— 执行前命中 3 行：(11,104,1)、(13,101,1)、(16,106,1)，删除后 EmployeeSkill 由 34 行减到 31 行。",
+      "c.3 如果省略 WHERE 子句，UPDATE Employee SET phone = ... 会把整张 Employee 表的 phone 全部改掉，DELETE FROM EmployeeSkill 会删掉表中的所有行，所以 WHERE 是筛选目标行的关键。",
+      "d.1 (i) 删除 Employee 中 empId = 1 的行时，Assignment 里 empId = 1 的那一行会因为 ON DELETE CASCADE 被自动删除。实测：删之前 Assignment 有 2 行，删除后剩 1 行；同样地 EmployeeSkill 中 empId = 1 的 2 行也被级联删除（Employee 表本身的 empFk 就是 ON DELETE CASCADE）。",
+      "d.2 (ii) 若插入一个 Employee 中不存在的 empId（例如 999），DBMS 会拒绝该记录并报 FOREIGN KEY constraint failed，因为参照完整性要求外键的每个取值都必须匹配另一个表中已存在的主键值。",
+      "d.3 (iii) NULL 表示没有数据（一个空单元格），它与 0、空格字符、空字符串都不同；NULL 之所以含糊，是因为它可能表示「该列值未知」「该列值尚未决定」或「该列值不适用」，三种含义完全不同。",
+      "d.4 注意：SQLite 默认关闭外键强制，执行级联演示时要先执行 PRAGMA foreign_keys = ON；这一点在 check_zh 里也提醒学生。"
+     ],
+     "answer_zh": "a 用 CREATE TABLE ... CONSTRAINT 复合主键 PRIMARY KEY(empId, projectId) 与两条 FOREIGN KEY（empId ON DELETE CASCADE、projectId ON UPDATE CASCADE）建表；b INSERT INTO Assignment (empId, projectId, assignedHours) VALUES (1, 1, 40);；c (i) UPDATE Employee SET phone = '34111000' WHERE empName LIKE 'Da%'（实测命中 Dan 与 Daisy）；(ii) DELETE FROM EmployeeSkill WHERE skillLevel < 2（实测删掉 3 行，34 -> 31）；省略 WHERE 会更新/删除全部行；d 删除员工 1 会级联删掉 Assignment 中对应的行；插入不存在的 empId 会被参照完整性拒绝；NULL 表示没有数据，但可能意为未知、未决定或不适用，因而含糊。",
+     "answer_en": "a. CREATE TABLE Assignment (empId Integer NOT NULL, projectId Integer NOT NULL, assignedHours Integer, CONSTRAINT assignPk PRIMARY KEY(empId, projectId), CONSTRAINT assignEmpFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE, CONSTRAINT assignProjFk FOREIGN KEY(projectId) REFERENCES Project(projectId) ON UPDATE CASCADE);\nb. INSERT INTO Assignment (empId, projectId, assignedHours) VALUES (1, 1, 40);\nc. (i) UPDATE Employee SET phone = '34111000' WHERE empName LIKE 'Da%';  The non-numeric value has to be enclosed in single quotes and 'Da%' matches every name that starts with Da (in the practice database this is Dan and Daisy). (ii) DELETE FROM EmployeeSkill WHERE skillLevel < 2;  (in the practice database this removes 3 rows and leaves 31). If the WHERE clause is omitted, the UPDATE changes the phone of every row of Employee and the DELETE removes every row of EmployeeSkill, because WHERE is the clause that specifies the matching or filtering criteria for the rows to be updated or deleted.\nd. (i) When employee 1 is deleted from Employee, the Assignment row with that empId is deleted automatically by the cascade delete, and the EmployeeSkill rows of that employee are cascaded away as well. (ii) If you try to insert an Assignment row with an empId that is not in Employee, the DBMS will not allow the record and reports a foreign key constraint failure, because referential integrity requires that every value of a foreign key match the value of an existing primary key. (iii) A null value means that no data exists - an empty cell - and it is different from a zero, a space character or an empty string. A null is often ambiguous: the column value may be unknown, may not have been decided yet, or may not be applicable.",
+     "check_zh": "a 检查列名与数据类型是否与题目给出的表结构一致（Integer / NOT NULL），复合主键要写成 PRIMARY KEY(empId, projectId)，两条外键各自的 REFERENCES 对象与级联动作不能互换。b 检查非数值是否加了单引号。c 检查 WHERE 有没有写；若写成 empName = 'Da' 就漏掉了 Daisy。d 检查级联的方向：ON DELETE CASCADE 挂在 empId 上（删员工才级联），ON UPDATE CASCADE 挂在 projectId 上（改 projectId 主键才级联），不要写反。",
+     "rubric": [
+      {
+       "criterion": "写出 CREATE TABLE，列名/类型/NOT NULL 正确",
+       "marks": 1
+      },
+      {
+       "criterion": "复合主键 PRIMARY KEY(empId, projectId) 正确",
+       "marks": 1
+      },
+      {
+       "criterion": "empId 外键带 ON DELETE CASCADE、projectId 外键带 ON UPDATE CASCADE",
+       "marks": 2
+      },
+      {
+       "criterion": "INSERT 语句语法正确、列名与取值对应",
+       "marks": 2
+      },
+      {
+       "criterion": "UPDATE ... WHERE empName LIKE 'Da%' 与 DELETE ... WHERE skillLevel < 2 两条语句正确",
+       "marks": 2
+      },
+      {
+       "criterion": "说明省略 WHERE 会更新/删除全部行",
+       "marks": 1
+      },
+      {
+       "criterion": "说明删除员工 1 会级联删除其 Assignment 行",
+       "marks": 1
+      },
+      {
+       "criterion": "说明插入不存在的 empId 会被参照完整性拒绝",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 NULL 表示没有数据，并列出未知/未决定/不适用三种含义",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "DDL/DML 语法题，每条语句都已在练习库上执行验证",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "MOCK-A-Q9",
+    "unit_ids": [
+     "U15"
+    ],
+    "marks": 18,
+    "role": "mother",
+    "level": 3,
+    "kind": "procedure",
+    "prompt_en": "Q9. (18%) Use the same HR tables (Department, Employee, Skill, EmployeeSkill, Project) to answer the following.\na. (3%) List the empId, empName and salary of every employee whose salary is between 50,000 and 90,000 inclusive, ordered by salary from highest to lowest.\nb. (4%) For each department, show the department name and the number of employees whose salary is greater than 50,000. Keep only the departments that have at least two such employees, and order the result by that number in descending order.\nc. (4%) List the name of each employee together with their department name and the number of skills recorded for that employee. Keep only employees with at least two skills and order by the number of skills in descending order. Make sure the query still works for an employee who has no skill recorded.\nd. (4%) List the names of the employees whose salary is greater than the average salary of their own department. Write the query as a correlated subquery.\ne. (3%) List the names of the employees who do not have the skill \"SQL\" recorded.",
+    "hint_zh": "a 用 BETWEEN（闭区间）+ ORDER BY ... DESC；b 用 WHERE salary > 50000 先过滤行，再用 GROUP BY + HAVING 过滤分组，并区分 WHERE 与 HAVING；c 用 LEFT JOIN 保住没有技能的员工；d 用相关子查询，内层引用外层的 deptId；e 用 NOT IN，子查询里先 JOIN Skill 拿到技能名。",
+    "answer": {
+     "approach_zh": "这五问按课件 L11 的 SELECT 结构逐级加难：单表过滤排序 -> 聚合分组 + HAVING -> 三表连接 + LEFT JOIN -> 相关子查询 -> NOT IN 子查询。所有查询都在 sql/comp7105_practice.db 上执行过，实际结果写在步骤里。",
+     "steps_zh": [
+      "a.1 SELECT empId, empName, salary FROM Employee WHERE salary BETWEEN 50000 AND 90000 ORDER BY salary DESC;",
+      "a.2 执行结果（8 行）：Penny 90000、Marcus 88000、Howard 72000、Amy 65000、Oscar 62000、Daisy 58000、Bernadette 52000、Raj 50000。",
+      "b.1 SELECT d.deptName, COUNT(*) AS highEarners FROM Employee e JOIN Department d ON e.deptId = d.deptId WHERE e.salary > 50000 GROUP BY d.deptName HAVING COUNT(*) >= 2 ORDER BY highEarners DESC;",
+      "b.2 执行结果（3 行）：Research 4、Marketing 3、Account Service 2。Legal 与 Customer Service 与 Human Resource 都因人数不足 2 而被 HAVING 过滤掉。",
+      "b.3 WHERE 过滤的是原始数据行（例如只保留高收入员工），HAVING 过滤的是分组后的结果（COUNT 出来的聚合值），两者不能互换。",
+      "c.1 SELECT e.empName, d.deptName, COUNT(s.skillId) AS numberOfSkills FROM Employee e JOIN Department d ON e.deptId = d.deptId LEFT JOIN EmployeeSkill s ON e.empId = s.empId GROUP BY e.empId, e.empName, d.deptName HAVING COUNT(s.skillId) >= 2 ORDER BY numberOfSkills DESC;",
+      "c.2 用 LEFT JOIN 而不是 INNER JOIN，这样即使某位员工一条技能都没有，他的行也会保留，COUNT(s.skillId) 记为 0（INNER JOIN 会直接把他丢掉）。",
+      "c.3 执行结果（13 行）：Nora 4、Penny 3，其余 11 位 Amy、Bernad、Bernadette、Daisy、Dan、Emily、Howard、Kelly、Oscar、Raj、Rajesh 各 2 条。",
+      "d.1 SELECT e.empName FROM Employee e WHERE e.salary > (SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId);",
+      "d.2 这是相关子查询：内层查询需要用到外层查询的 deptId，因此内层会被反复执行（每个部门一次）。",
+      "d.3 执行结果（8 行）：Bernad(120000, 部门均值 74500)、Marcus(88000, 61250)、Nora(95000, 72500)、Penny(90000, 61250)、Sheldon(110000, 74500)、Oscar(62000, 48750)、Raj(50000, 48750)、Emily(41000, 37000)。",
+      "e.1 SELECT e.empName FROM Employee e WHERE e.empId NOT IN (SELECT es.empId FROM EmployeeSkill es JOIN Skill s ON es.skillId = s.skillId WHERE s.skillName = 'SQL');",
+      "e.2 执行结果（9 行）：Arthur、Bernadette、Daisy、Dan、Leonard、Marcus、Raj、Rajesh、Sheldon。技巧：技能名在 Skill 表里，所以子查询里要先 JOIN EmployeeSkill 与 Skill 才能按名字筛；\"没有\" 用 NOT IN 表达。"
+     ],
+     "answer_zh": "a BETWEEN 50000 AND 90000（含端点）+ ORDER BY salary DESC，8 行。b 先 WHERE salary > 50000 过滤行，再用 GROUP BY deptName + HAVING COUNT(*) >= 2 过滤组，Research 4 / Marketing 3 / Account Service 2。c 三表连接，EmployeeSkill 用 LEFT JOIN，COUNT(s.skillId) >= 2，13 行。d 相关子查询 (SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId)，8 行。e NOT IN 子查询（子查询里 JOIN Skill 才能按 'SQL' 筛选），9 行。",
+     "answer_en": "a. SELECT empId, empName, salary FROM Employee WHERE salary BETWEEN 50000 AND 90000 ORDER BY salary DESC;  (BETWEEN is inclusive.) This returns 8 rows: Penny 90000, Marcus 88000, Howard 72000, Amy 65000, Oscar 62000, Daisy 58000, Bernadette 52000, Raj 50000.\nb. SELECT d.deptName, COUNT(*) AS highEarners FROM Employee e JOIN Department d ON e.deptId = d.deptId WHERE e.salary > 50000 GROUP BY d.deptName HAVING COUNT(*) >= 2 ORDER BY highEarners DESC;  The result is Research 4, Marketing 3, Account Service 2. WHERE filters the original rows, while HAVING filters the grouped result and always applies to an aggregated value.\nc. SELECT e.empName, d.deptName, COUNT(s.skillId) AS numberOfSkills FROM Employee e JOIN Department d ON e.deptId = d.deptId LEFT JOIN EmployeeSkill s ON e.empId = s.empId GROUP BY e.empId, e.empName, d.deptName HAVING COUNT(s.skillId) >= 2 ORDER BY numberOfSkills DESC;  The LEFT JOIN keeps an employee who has no skill recorded (with a count of 0) instead of dropping the row as an inner join would. The query returns 13 rows: Nora with 4 skills and Penny with 3, and eleven employees with 2 skills each.\nd. SELECT e.empName FROM Employee e WHERE e.salary > (SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId);  This is a correlated subquery: the inner query needs a value from the outer query (e.deptId), so it is run repeatedly, once per department. It returns 8 employees: Bernad, Emily, Marcus, Nora, Oscar, Penny, Raj and Sheldon.\ne. SELECT e.empName FROM Employee e WHERE e.empId NOT IN (SELECT es.empId FROM EmployeeSkill es JOIN Skill s ON es.skillId = s.skillId WHERE s.skillName = 'SQL');  The skill name is stored in Skill, so the subquery joins EmployeeSkill to Skill before filtering by name, and 'does not have' is expressed with NOT IN. It returns 9 employees: Arthur, Bernadette, Daisy, Dan, Leonard, Marcus, Raj, Rajesh and Sheldon.",
+     "check_zh": "a BETWEEN 是闭区间，若写成 > 50000 AND < 90000 会漏掉 Raj。b 检查 WHERE 与 HAVING 有没有用反：过滤高收入员工用 WHERE，过滤「高收入人数 >= 2」用 HAVING。c 检查用的是 LEFT JOIN 而不是 INNER JOIN，且 COUNT 的是 s.skillId（不是 COUNT(*)），否则没有技能的员工会被算成 1。d 检查内层子查询确实引用了外层的 deptId。e 检查子查询里有没有 JOIN Skill，否则无法按技能名筛选。",
+     "rubric": [
+      {
+       "criterion": "a 正确使用 BETWEEN 与 ORDER BY ... DESC，列出 8 行结果",
+       "marks": 3
+      },
+      {
+       "criterion": "b 用 JOIN + WHERE + GROUP BY + HAVING 的组合，并说明 WHERE 与 HAVING 的分工",
+       "marks": 3
+      },
+      {
+       "criterion": "b 结果正确（Research 4、Marketing 3、Account Service 2）",
+       "marks": 1
+      },
+      {
+       "criterion": "c 用 LEFT JOIN EmployeeSkill 并在注释或文字中说明这样能保留没有技能的员工",
+       "marks": 2
+      },
+      {
+       "criterion": "c 用 COUNT(s.skillId) 与 HAVING >= 2 分组过滤，结构正确",
+       "marks": 1
+      },
+      {
+       "criterion": "c 结果正确（Nora 4、Penny 3，其余 11 位各 2）",
+       "marks": 1
+      },
+      {
+       "criterion": "d 写出相关子查询，内层引用外层 deptId",
+       "marks": 3
+      },
+      {
+       "criterion": "d 结果正确（8 位员工）",
+       "marks": 1
+      },
+      {
+       "criterion": "e 用 NOT IN 且子查询中 JOIN Skill 按技能名筛选，结果 9 人",
+       "marks": 3
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "SQL 查询五小问覆盖过滤、分组、连接、相关子查询与 NOT IN，结果已实际跑出",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "apply,analyze"
+    }
+   }
+  ]
+ },
+ {
+  "id": "MOCK-B",
+  "title_zh": "原创模拟卷 B（辨析、迁移与综合）",
+  "title_en": "Original Mock Paper B",
+  "basis_zh": "依据：学生提供的今年分值分布与 2024/25 往年卷的题型与问法；分值与时长是练习设定，不代表今年真题。本卷与模拟卷 A 使用不同的情景、数据与问法，重点放在辨析、迁移与综合；需要手算的只有两题（Q3 线性回归、Q6 k-NN），都可在 10 分钟内算完。SQL 题的参考答案均已在 sql/comp7105_practice.db 上执行验证。",
+  "minutes": 120,
+  "total_marks": 100,
+  "questions": [
+   {
+    "id": "MOCK-B-Q1",
+    "unit_ids": [
+     "U01",
+     "U02",
+     "U03",
+     "U04"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "analysis",
+    "prompt_en": "Q1. (10%) A Hong Kong supermarket chain measures customer satisfaction on a 1-5 scale and keeps the monthly average for every branch. No calculation is required in this question.\na. (3%) Explain the difference between a population parameter and a sample statistic, and define the standard error of a sample mean. Why can a 95% confidence interval only be built with the simple form (x-bar +/- 2 SE) when the sample is large?\nb. (3%) For the branch averages 12, 15, 18, 20, 22, 25, 28, 30, 55 the course recommends one measure of location over another. Without doing the arithmetic, explain which of the mean and the median is resistant to outliers, which one the course uses for income-type data, and how the shape of a distribution affects the mean.\nc. (4%) The chain tests two claims in the same study. (i) The same 40 customers rate the service before and after a new till system is installed. Name a parametric test and a non-parametric test for this data, and state when the non-parametric one should be preferred. (ii) Two independent groups of 8 managers are ranked by an ordinal performance grade from A to E. Name the test to use, state the decision rule in terms of U and the critical value, and state what conclusion a two-tailed test does and does not allow you to draw.",
+    "hint_zh": "a 参数描述总体、统计量由样本算出；SE = s/sqrt(n)；n >= 30 时抽样分布才近似正态，经验法则才成立。b 均值不抗离群值、中位数抗；偏态时均值被拉向偏斜方向；收入类用中位数。c 同一批人两个条件 -> 配对 t / Wilcoxon 符号秩；两组独立且有序 -> Mann-Whitney U，U 小于等于临界值才显著；双尾检验只能得出「A 不等于 B」。",
+    "answer": {
+     "approach_zh": "B 卷这一题考辨析而不是计算：第 a 小问把参数/统计量/标准误/置信区间的适用条件串起来；第 b 小问比较稳健性与偏态对均值的影响；第 c 小问把「同一批被试的两个条件」「两组独立的有序数据」分别落到配对 t / Wilcoxon 与 Mann-Whitney U，并写清课件规定的 U 判定方向和双尾检验的结论限制。",
+     "steps_zh": [
+      "a.1 参数（parameter）描述总体（例如总体均值 mu、总体标准差 sigma），统计量（statistic）由样本算出（例如样本均值 x-bar、样本标准差 s）。统计推断就是用样本数据去推断总体信息的过程。",
+      "a.2 标准误 SE 是统计量在样本之间波动的大小，样本均值的标准误为 SE = s / sqrt(n)；样本量越大，SE 越小。",
+      "a.3 只有当样本量足够大（课件用 n >= 30）时，样本均值的抽样分布才近似对称钟形、接近正态，这时经验法则（钟形数据约 95% 落在 x-bar +/- 2s 内）才成立，95% 置信区间才可以直接写成 [x-bar - 2*SE, x-bar + 2*SE]；样本小时分布形状未知，不能这样套。",
+      "a.4 另外，sigma 未知时用 s 代替 sigma。",
+      "b.1 稳健性：极差 Range 不抗离群值、IQR 抗离群值；在位置度量里均值不抗离群值、中位数抗离群值（把一个值从 108 改成 200，中位数不变而均值从 82.2 变成 100.6）。",
+      "b.2 课程对收入类数据推荐中位数（例如香港人均财富的均值远高于中位数）。",
+      "b.3 形状与均值：对称分布中 mean = median；偏态分布中 mean 会被拉向偏斜的方向（the mean will be more pulled towards the direction of skewness）。所以右偏数据（如同 a 小问那组被 55 拉高的日均人流）的均值会偏大，中位数更能代表典型水平。",
+      "b.4 众数是出现频次最高的值；五数概括 (min, Q1, median, Q3, max) 配合箱线图可以直观看到离群点。",
+      "c.1 (i) 同一批 40 位客户在安装新收银机前后各评分一次，属于同一被试的两个条件，参数检验用配对 t 检验（paired t-test），非参数检验用 Wilcoxon 符号秩检验（Wilcoxon signed rank test）。",
+      "c.2 非参数版本在下列情形下优先：数据不满足正态前提（抽样分布非正态）、两条件的方差差异明显、或数据是有序尺度（ordinal scale）上的测量。",
+      "c.3 (ii) 两组相互独立、每组只有 8 人、数据是有序等级 A–E，应使用 Mann-Whitney U 检验。",
+      "c.4 判定规则（课件 L4 p.11）：在 U 临界值表中查出 alpha = 0.05 双尾的临界值，算得的 U 必须小于等于该临界值，结果才显著、才能拒绝 H0。（这一步最容易写成相反，务必按课件写。）",
+      "c.5 双尾检验的结论限制：双尾检验只能得出「两组不同（A 不等于 B）」，不能得出「A 高于 B」或「A 低于 B」；要作方向性结论必须用单尾检验，而单尾的依据是研究问题的方向性措辞。",
+      "c.6 补充：Mann-Whitney 的步骤是合并全体一起排名（并列取平均秩）-> 求两组的秩和 -> 取较大的那个记为 T_x -> N_x 是给出 T_x 那组的个数 -> U = N1*N2 + N_x(N_x+1)/2 - T_x；N1、N2、N_x 不必相等。"
+     ],
+     "answer_zh": "a 参数描述总体、统计量由样本算出；SE = s/sqrt(n)，衡量样本均值在样本间的波动；n >= 30 时抽样分布才近似正态，经验法则与 [x-bar +/- 2SE] 才成立。b 中位数抗离群值、均值不抗；课程对收入类数据用中位数；对称分布 mean = median，偏态时均值被拉向偏斜方向。c (i) 同一批 40 人前后两次评分 -> 配对 t 检验 / Wilcoxon 符号秩检验，数据非正态、两条件方差差异明显或为有序尺度时优先用非参数版；(ii) 两组独立、有序等级、样本小 -> Mann-Whitney U 检验，U 小于等于临界值才显著；双尾检验只能得出「A 不等于 B」，不能得出方向性结论。",
+     "answer_en": "a. A parameter describes the population (for example the population mean mu and the population standard deviation sigma), while a statistic is computed from a sample (for example the sample mean x-bar and the sample standard deviation s). Statistical inference is the process of using data from a sample to gain information about the population. The standard error SE is the standard deviation of the statistic, i.e. how much the statistic fluctuates from sample to sample; for the sample mean SE = s/sqrt(n), so it shrinks as n grows. The simple form of the 95% confidence interval, [x-bar - 2*SE, x-bar + 2*SE], can only be used when the sample is large (n >= 30 in the course): only then is the sampling distribution of the mean approximately normal and bell-shaped, so the empirical rule that about 95% of the data fall within two standard deviations applies. When sigma is unknown, s is used in its place.\nb. The mean is not resistant to outliers, while the median is (changing one value from 108 to 200 leaves the median at 80 but moves the mean from 82.2 to 100.6); the range is likewise not resistant while the IQR is. For income-type data the course uses the median, since the mean of personal wealth is pulled far above the typical level. The shape of the distribution also matters: in a symmetric distribution mean = median, whereas in a skewed distribution the mean will be more pulled towards the direction of skewness, so for a right-skewed set of branch averages the mean is inflated and the median reports the typical level better.\nc. (i) The same 40 customers rated the service before and after the change, so the two conditions were performed by the same participants: the parametric test is the paired t-test and the non-parametric test is the Wilcoxon signed rank test. The non-parametric version is preferred when the data do not meet the requirements for a parametric test - the data are not normal, the variance of the two conditions differs markedly, or the measurements are on an ordinal scale. (ii) Two independent groups of 8 managers with ordinal grades A to E require the Mann-Whitney U test. From the U table, look up the critical value for alpha = 0.05 (two-tailed): the obtained U has to be equal to or less than this critical value for the result to be statistically significant and for the null hypothesis to be rejected. Finally, from a two-tailed test you can only draw the conclusion that A is not equal to B; you may not conclude that A is higher than B or that A is lower than B. A directional conclusion needs a one-tailed test, which is justified only by the wording of the research question.",
+     "check_zh": "a 检查有没有说明抽样分布近似正态的条件是样本量足够大（n >= 30），以及 sigma 未知时用 s 代替。b 检查稳健性方向不要写反（IQR 与中位数抗离群值，均值与极差不抗）。c (i) 检查有没有把「同一批被试的两个条件」判成配对检验而不是独立样本检验；c (ii) 检查 U 的判定方向是「小于等于临界值才显著」，并检查双尾检验的结论限制写对了没有。",
+     "rubric": [
+      {
+       "criterion": "区分参数与统计量，并说明统计推断的含义",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 SE = s/sqrt(n) 及其含义（样本间波动、随 n 变小）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 n >= 30 时抽样分布才近似正态，经验法则与 [x-bar +/- 2SE] 才成立",
+       "marks": 1
+      },
+      {
+       "criterion": "说明中位数抗离群值、均值不抗（IQR/极差稳健性方向正确），且收入类数据用中位数",
+       "marks": 1
+      },
+      {
+       "criterion": "说明对称分布 mean = median、偏态时均值被拉向偏斜方向",
+       "marks": 1
+      },
+      {
+       "criterion": "(i) 给出配对 t 检验与 Wilcoxon 符号秩检验，并说明非参数版更适用的情形",
+       "marks": 2
+      },
+      {
+       "criterion": "(ii) 给出 Mann-Whitney U 检验并说明适用理由（两组独立、有序、样本小）",
+       "marks": 1
+      },
+      {
+       "criterion": "(ii) 写出判定规则：U 小于等于临界值时结果显著（双尾、alpha = 0.05）",
+       "marks": 1
+      },
+      {
+       "criterion": "(ii) 说明双尾检验只能得出 A 不等于 B，不能作方向性结论",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "不含计算，考参数/统计量、稳健性、单双尾与检验选择的辨析",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "analyze,evaluate"
+    }
+   },
+   {
+    "id": "MOCK-B-Q2",
+    "unit_ids": [
+     "U05"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "analysis",
+    "prompt_en": "Q2. (10%) An e-commerce company prepares a churn model. Its customer table has: customer_id, a 9-character code with no meaning; plan, a categorical column with the values Basic / Plus / Premium; monthly_visits, which is strongly right-skewed and contains a bot account with 50,000 visits; preferred_category, which is empty for 12% of the rows; and age_band, an ordered column with the values Teen / Adult / Senior.\na. (3%) Is customer_id a quantitative variable? Explain the course's rule. Which of the other columns is quantitative and which are categorical, and how would you convert the categorical column and the ordered column into numbers?\nb. (3%) The churn model is a k-NN model. What has to be done to monthly_visits before it can be used, and why would you not simply apply min-max normalization to the raw column? Which normalization is more robust when new rows keep arriving, and why?\nc. (4%) For the 12% of rows with an empty preferred_category, compare filling with a global constant, filling with the mode, and deleting the rows. Which would you choose and why? If the column were quantitative instead of categorical, what would change in your answer?",
+    "hint_zh": "a 记住「用数字编码分类并不会使变量变成定量变量」，ID 列本身既非定量也非分类；plan 用 one-hot，age_band 保序编码。b 先处理离群值再说归一化；min-max 会被极端值压扁且对新数据越界；z-score 更稳健。c 定量列改用均值/中位数或回归填补（data imputation，需要属性间的依赖关系）。",
+    "answer": {
+     "approach_zh": "B 卷这一题是迁移题：把课件的「变量类型判定」「离群值与归一化的先后」「缺失值填补策略选择」三条规则放进一个电商场景，并要求学生自己说出选择与代价。",
+     "steps_zh": [
+      "a.1 customer_id 不是定量变量。课件规则：用数字来编码分类变量，并不会使它变成定量变量；而 ID 列本身既不是定量变量也不是分类变量，只是供参照用的标识。",
+      "a.2 monthly_visits 是定量变量（可加、有数值意义）；plan 是定类变量（Basic/Plus/Premium 之间没有数量关系）；age_band 是定序变量（Teen/Adult/Senior 有先后顺序）。",
+      "a.3 plan -> 定类转定量用 one-hot 编码：变成大小等于可能取值个数的向量，例如 Premium -> (0,0,1)。",
+      "a.4 age_band -> 定序转定量要保序，例如 Teen -> 1.0、Adult -> 2.0、Senior -> 3.0（或课件那种 A -> 4.0、A- -> 3.7、B+ -> 3.3、B -> 3.0），顺序不能变。",
+      "b.1 先处理离群值：50,000 次访问的机器人账户要先被识别并移除或修正（离群值可用 IQR 规则或聚类方法识别），再做归一化。",
+      "b.2 为什么不能直接 min-max：min-max 用该列的 min 与 max 换算，一个极端值会把其余所有样本压缩到 0 附近，尺度失去意义；同时新数据一旦超出原来的 min-max 就会得到 out-of-bounds 的值。",
+      "b.3 更稳健的是 z-score 归一化 x' = (x - x-bar)/S（均值 0、标准差 1），因为它用均值与标准差而不是极值来定标，少数极端值的影响小得多，而且新数据超出原范围时仍然适用；decimal scaling 则缩放到 (-1,1)。",
+      "b.4 前提提醒：k-NN 属于距离型方法，范围大的属性会主导距离，所以无论选哪种归一化，monthly_visits 与其它数值列必须放到同一尺度。",
+      "c.1 填全局常量（如 'unknown'）：实现最简单，但会人为制造一个并不存在的类别，可能扭曲类别分布与后续的编码。",
+      "c.2 填众数（mode）：对定类属性最自然，保持原有的类别分布（只是把 12% 压到众数上，会低估该类别的真实比例）。",
+      "c.3 删行：会直接丢掉 12% 的客户；课件说忽略缺失样本 not a good solution, especially when data is scarce。",
+      "c.4 选择：对定类的 preferred_category，推荐用众数填补（数据稀少，保留样本比追求无偏更实际），并在文档中标注填补比例；若业务上「没有偏好」本身是有效信息，则用常量 'unknown'。",
+      "c.5 若该列是定量变量：不能用众数，应改用均值或中位数（偏态时用中位数更稳健），或者用预测模型做数据填补（data imputation）—— 课件说这种方式 requires attribute dependencies，并且 can be used for handling missing data and noisy data。",
+      "c.6 规模与质量提醒（可作加分点）：data pre-processing consumes more than 60% of a data analytics project effort，且 No quality data, no quality results。"
+     ],
+     "answer_zh": "a customer_id 不是定量变量：用数字编码分类不会使变量变成定量变量，ID 列本身既非定量也非分类，只是标识；monthly_visits 是定量变量，plan 是定类变量（用 one-hot），age_band 是定序变量（保序编码如 Teen=1、Adult=2、Senior=3）。b 先识别并移除 50,000 次访问的离群值再归一化；不能直接 min-max，因为它会被极端值压扁且对新数据越界；新数据持续到来时 z-score 更稳健。c 定类列推荐填众数（保留样本、保持类别分布），不建议删行；若是定量列则改用均值/中位数或预测模型填补（data imputation，需要属性间的依赖关系）。",
+     "answer_en": "a. customer_id is not a quantitative variable. The course rule is that we may use numbers to code the categories of a categorical variable, but this does not make the variable quantitative, and an ID column is neither quantitative nor categorical - it only serves as a reference. monthly_visits is quantitative; plan is a categorical (nominal) variable and age_band is an ordered variable. Convert plan with one-hot encoding, turning it into a vector whose size is the number of possible choices, and convert age_band by preserving the order, for example Teen -> 1.0, Adult -> 2.0, Senior -> 3.0, since the order must not be changed.\nb. The bot account with 50,000 visits has to be identified and removed or corrected first - outliers may be detected with the IQR rule or with clustering - and only then is the column normalized. Min-max should not be applied to the raw column because it is scaled with the minimum and the maximum, so one extreme value squeezes all the other observations close to 0, and because it will encounter an out-of-bounds error if a future input value falls outside of the original data range. Z-score normalization is more robust when new rows keep arriving: it rescales with the mean and the standard deviation rather than with the extreme values, and it still produces a sensible value for data outside the original range. Remember also that k-NN is a distance-based method, so every numeric column has to be brought to the same scale.\nc. Filling with a global constant such as 'unknown' is the simplest to implement but invents a category that does not exist and can distort the class distribution. Filling with the mode is the natural choice for a categorical attribute: it keeps the existing category distribution, at the price of understating the true share of that category. Deleting the rows throws away 12% of the customers, and the course states that ignoring the data sample with missing values is not a good solution, especially when data is scarce. For preferred_category I would fill with the mode, because keeping the customers matters more than perfect unbiasedness, and I would document that 12% of the values were imputed. If the column were quantitative instead, the mode would no longer apply: I would fill with the mean or, when the data are skewed, with the median, or use data imputation with a prediction model - which the course says requires attribute dependencies and can be used for handling missing data and noisy data.",
+     "check_zh": "a 检查有没有把「ID 列既非定量也非分类」写出来，以及定序编码有没有保持顺序。b 检查顺序是否正确（先处理离群值、再归一化），以及有没有给出 min-max 的两个具体问题（极端值压缩、新数据越界）。c 检查有没有针对「定量 vs 定类」分别给出不同填补方法，并说出删行的代价。",
+     "rubric": [
+      {
+       "criterion": "判断 customer_id 非定量并引用课程规则（数字编码不使分类变定量；ID 列只作参照）",
+       "marks": 2
+      },
+      {
+       "criterion": "正确区分 monthly_visits（定量）、plan（定类）、age_band（定序）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 plan 用 one-hot、age_band 用保序编码",
+       "marks": 2
+      },
+      {
+       "criterion": "说明必须先识别并处理 50,000 次访问的离群值再归一化",
+       "marks": 2
+      },
+      {
+       "criterion": "说明 min-max 会被极端值压扁且对新数据 out-of-bounds，并选 z-score 及其理由",
+       "marks": 1
+      },
+      {
+       "criterion": "比较常量填补、众数填补与删行三种策略并给出推荐及理由",
+       "marks": 1
+      },
+      {
+       "criterion": "说明若为定量列则改用均值/中位数或预测模型填补（data imputation）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "要求对同一场景做出取舍并说明代价（变量类型、离群值与填补策略）",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "analyze,evaluate"
+    }
+   },
+   {
+    "id": "MOCK-B-Q3",
+    "unit_ids": [
+     "U06"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "procedure",
+    "prompt_en": "Q3. (10%) A restaurant group records the daily tip of its evening shift. For five shifts it has:\n    Shift   Hours worked (x)   Tip collected (y)\n       1           2                  18\n       2           4                  26\n       3           6                  30\n       4           8                  39\n       5          10                  47\na. (5%) Fit the linear model y-hat = theta_0 + theta_1 x with the closed-form (least-squares) formulae and write down the fitted line. Predict the tip for a shift of 9 hours.\nb. (3%) Compute the cost function J(theta_0, theta_1) of the fitted model. State what the cost function measures and why it is preferred over the residual when judging goodness of fit.\nc. (2%) Write the normal equation for this model and state one advantage of the normal equation over gradient descent and one advantage of gradient descent over the normal equation.",
+    "hint_zh": "a 先算 x-bar 与 y-bar，再算 sum((x-x-bar)(y-y-bar)) 与 sum((x-x-bar)^2)，theta_1 = 前者/后者，theta_0 = y-bar - theta_1 x-bar；b 用 J = (1/2m) sum (h(x_i) - y_i)^2，先算五个拟合值再平方求和；c 法方程 theta = (X'X)^-1 X'y。",
+    "answer": {
+     "approach_zh": "这是 B 卷唯一需要手算的回归题：数据只有 5 行、且解是干净的小数，保证 10 分钟内可完成。用课件公式表的闭式解算 theta_0、theta_1，再用同一个代价函数式算 J，最后写法方程与两种方法的优劣。所有数值已用 python3 复算并用两种方法（公式法与法方程）交叉验证。",
+     "steps_zh": [
+      "a.1 n = 5，m = 5，x-bar = (2+4+6+8+10)/5 = 6，y-bar = (18+26+30+39+47)/5 = 160/5 = 32。",
+      "a.2 分子 sum((x-x-bar)(y-y-bar)) = (2-6)(18-32) + (4-6)(26-32) + (6-6)(30-32) + (8-6)(39-32) + (10-6)(47-32) = 56 + 12 + 0 + 14 + 60 = 142。",
+      "a.3 分母 sum((x-x-bar)^2) = 16 + 4 + 0 + 4 + 16 = 40。",
+      "a.4 theta_1 = 142/40 = 3.55；theta_0 = y-bar - theta_1 x-bar = 32 - 3.55 x 6 = 32 - 21.3 = 10.7。拟合直线：y-hat = 10.7 + 3.55 x。",
+      "a.5 预测 x = 9：y-hat = 10.7 + 3.55 x 9 = 10.7 + 31.95 = 42.65。",
+      "a.6 交叉验证（法方程）：X = [[1,2],[1,4],[1,6],[1,8],[1,10]]，X'X = [[5,30],[30,220]]，X'y = [160,1102]，解出 theta = (10.7, 3.55)，与公式法完全一致；把 theta 代回 X'X theta = X'y 两行都成立。",
+      "b.1 五个拟合值：x = 2 -> 17.8；x = 4 -> 24.9；x = 6 -> 32.0；x = 8 -> 39.1；x = 10 -> 46.2。",
+      "b.2 残差 (y - y-hat)：0.2、1.1、-2.0、-0.1、0.8；平方和 = 0.04 + 1.21 + 4.00 + 0.01 + 0.64 = 5.90。",
+      "b.3 J(theta_0, theta_1) = (1/2m) x 5.90 = 5.90/10 = 0.59。",
+      "b.4 含义：代价函数衡量预测值与观测值之间的误差，用来衡量线性回归模型的拟合优度（goodness of fit）；残差只衡量一个数据点的距离，代价函数则整体衡量所有点，代价函数越小说明模型拟合得越好。",
+      "c.1 法方程：X'X theta = X'y，即 theta = (X'X)^-1 X'y（本题为 [[5,30],[30,220]] theta = [160,1102]）。",
+      "c.2 法方程相对梯度下降的优势：一步解析解出，不用选 alpha、不用迭代；梯度下降相对法方程的优势：不需要计算 (X'X)^-1，n 很大时依然好用（法方程在 n 很大时很慢）。"
+     ],
+     "answer_zh": "a x-bar = 6、y-bar = 32；分子 142、分母 40，故 theta_1 = 3.55，theta_0 = 10.7，拟合直线 y-hat = 10.7 + 3.55x；x = 9 时预测 42.65。b 拟合值 17.8、24.9、32.0、39.1、46.2，残差 0.2、1.1、-2.0、-0.1、0.8，平方和 5.90，J = 5.90/(2x5) = 0.59；代价函数整体衡量所有点的误差，因此比单点残差更适合判断拟合优度。c 法方程 X'X theta = X'y（本题 X'X = [[5,30],[30,220]]，X'y = [160,1102]）；法方程不用选 alpha 也不用迭代，梯度下降不用求逆矩阵、n 大时依然好用。",
+     "answer_en": "a. x-bar = 6 and y-bar = 32. The numerator sum((x - x-bar)(y - y-bar)) = 56 + 12 + 0 + 14 + 60 = 142 and the denominator sum((x - x-bar)^2) = 16 + 4 + 0 + 4 + 16 = 40, so theta_1 = 142/40 = 3.55 and theta_0 = y-bar - theta_1 x-bar = 32 - 3.55 x 6 = 10.7. The fitted line is y-hat = 10.7 + 3.55x, and for a shift of 9 hours the predicted tip is y-hat = 10.7 + 3.55 x 9 = 42.65.\nb. The fitted values are 17.8, 24.9, 32.0, 39.1 and 46.2, so the residuals y - y-hat are 0.2, 1.1, -2.0, -0.1 and 0.8 and the sum of squared errors is 0.04 + 1.21 + 4.00 + 0.01 + 0.64 = 5.90. Therefore J(theta_0, theta_1) = (1/2m) x 5.90 = 5.90/10 = 0.59. The cost function is used to measure the goodness of fit of a linear regression model: it holistically measures the goodness of fit of all points rather than the residual that measures the distance of one data point, and the smaller the cost function, the better the model fits the data.\nc. The normal equation is X'X theta = X'y, that is theta = (X'X)^-1 X'y; here X'X = [[5,30],[30,220]] and X'y = [160,1102]. The normal equation needs no choice of alpha and no iteration, while gradient descent does not need to compute (X'X)^-1 and works well even when n is large.",
+     "check_zh": "a 用两条独立途径对答案：用闭式公式算一遍，再用法方程解一遍，两者的 theta 必须一致；再把 theta 代回 X'X theta = X'y 逐行验算。b 检查 1/(2m) 用的是 m = 5 而不是 10（分母是 2m = 10，分子是平方和 5.90），算成 1.18 就是把 1/2m 错成 1/m。c 检查优势方向没有写反（法方程慢在 n 大，梯度下降慢在迭代）。",
+     "rubric": [
+      {
+       "criterion": "算对 x-bar = 6、y-bar = 32",
+       "marks": 1
+      },
+      {
+       "criterion": "算对分子 142 与分母 40，得 theta_1 = 3.55",
+       "marks": 2
+      },
+      {
+       "criterion": "算对 theta_0 = 10.7 并写出拟合直线",
+       "marks": 1
+      },
+      {
+       "criterion": "预测 x = 9 得 42.65",
+       "marks": 1
+      },
+      {
+       "criterion": "列出五个拟合值与残差，平方和 5.90",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 J = 0.59（用 1/2m，分母为 10）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明代价函数整体衡量所有点、比单点残差更适合判断拟合优度",
+       "marks": 2
+      },
+      {
+       "criterion": "写出法方程并说明法方程与梯度下降各自的优势",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "5 行数据的最小二乘闭式解 + 代价函数，10 分钟内可算完；答案已用两种方法交叉验证",
+     "confidence": 0.85,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "MOCK-B-Q4",
+    "unit_ids": [
+     "U07"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "analysis",
+    "prompt_en": "Q4. (10%) A manufacturer wants to replace a rule-based inspection of its parts with a learned model.\na. (4%) The perceptron loss taught in the course is l(w) = sum over i of max(0, -y_i w'x_i). Explain what each term means and when it is non-zero. A programmer proposes to stop training as soon as the total loss is zero. Explain why that is not a valid stopping condition under the convention that a record on the decision boundary still triggers an update, and state a suitable stopping condition.\nb. (3%) Why does the algorithm add the artificial feature x0 = 1? Write the perceptron update rule and say when it is applied.\nc. (3%) The plant also considers a multi-layer perceptron. Explain why a nonlinear activation function is required in the hidden layers, and state one limitation of training a neural network that the course lists.",
+    "hint_zh": "a max(0, -y_i w'x_i) 这一项在样本被正确分类时为 0、否则为正；落在边界上得分 y_i w'x_i = 0 时损失也是 0 但仍需更新，所以「损失为 0」不等于「全部正确分类」。b x0 = 1 把截距吸收进 w，使 f(x) = w'x 且更新式统一为 w <- w + y_i x_i。c 去掉非线性激活后所有运算都是线性变换，模型退化成单个线性模型、无法分类 XOR；神经网络是局部极小、参数初始化与学习率都很重要。",
+    "answer": {
+     "approach_zh": "B 卷这一题全部是概念辨析，不含任何需要计算的数值；重点是「感知机损失为零 ≠ 全部正确分类」这个容易混淆的判断题，以及「为什么隐藏层必须有非线性激活」。",
+     "steps_zh": [
+      "a.1 感知机损失 l(w) = sum over i of max(0, -y_i w'x_i) 是所有训练点的 hinge 型惩罚之和：y_i w'x_i > 0 表示该点被正确分类，此时 -y_i w'x_i < 0，max 取 0，该点不产生损失；y_i w'x_i < 0 表示该点被误分类，损失为正；y_i w'x_i = 0 表示该点正好落在决策边界上，max(0, 0) = 0，损失也是 0。",
+      "a.2 为什么「损失为 0 就停」是错的：边界上的点 y_i w'x_i = 0 贡献的损失是 0，但它在课程约定的判别规则下仍然算「未正确分类」，而且按约定要触发更新。因此即使总损失为 0，也仍可能存在需要更新的点，总损失为零并不能保证每个训练样本都被正确分类。",
+      "a.3 合适的停止条件：完整走完一轮所有训练样本且整轮没有任何权重更新（等价地，每个样本都满足 y_i w'x_i > 0）。",
+      "a.4 与梯度下降的关系：l(w) 对 w 求梯度时，正确分类点的梯度为 0，误分类点为 -y_i x_i；取学习率 eta = 1 就回到感知机的更新规则 w <- w + y_i x_i，所以「损失为 0」这一说法与「更新停止」并不是同一件事。",
+      "b.1 加入 x0 = 1（人工特征）是为了把截距吸收进权重向量：f(x) = sum over j of w_j x_j + b = w'x，这样判别式与更新式都写成同一个形式，不需要另写 b 的更新。x0 不是数据里的观测值。",
+      "b.2 更新规则：Initialize w = 0（或题目给定的初始值）；Repeat，若 y_i w'x_i <= 0 则 w <- w + y_i x_i。",
+      "b.3 y_i = -1 时相当于把 x_i 减掉；判定列要写 y(w'x)，不要只看 w'x 的正负。",
+      "c.1 单隐层 MLP：h(1) = f(W(1)x)，h(2) = f(W(2)h(1))，o = v'h；节点做非线性变换，隐藏层是必要的非线性激活函数，否则模型会退化成线性模型。",
+      "c.2 原因：没有非线性激活时 o = v'W(L)...W(1)x，所有运算都是线性变换，结果只是单个线性模型，无法表达 XOR 这类非线性可分结构。",
+      "c.3 课件列出的局限（任写其一）：解是局部极小，参数初始化与学习率都很重要；小数据集上表现不好；是黑箱、难以解释；收敛速度问题；过拟合（如何选结构、如何获得好的泛化）。",
+      "c.4 补充：过拟合是训练误差低但测试误差明显更高；欠拟合是训练与测试误差都持续偏高。"
+     ],
+     "answer_zh": "a 该损失是 hinge 型惩罚：y_i w'x_i > 0（正确分类）时损失为 0，< 0（误分类）时为正，= 0（落在决策边界）时 max 取 0 也是 0。所以「总损失为 0」不能保证每个样本都被正确分类——边界上的点损失为 0 却仍需更新；合适的停止条件是完整走完一轮且整轮没有任何更新（等价于每个样本 y_i w'x_i > 0）。b 加 x0 = 1 把截距吸收进 w，使 f(x) = w'x 且更新式统一为 w <- w + y_i x_i，只在 y_i w'x_i <= 0 时更新。c 隐藏层必须有非线性激活，否则 o = v'W(L)...W(1)x 全是线性变换，退化为单个线性模型，无法分类 XOR；课程列出的局限包括解是局部极小、参数初始化与学习率很重要、小数据上表现差、黑箱难解释、收敛速度与过拟合。",
+     "answer_en": "a. The perceptron loss l(w) = sum over i of max(0, -y_i w'x_i) is a hinge-type penalty summed over the training points. If y_i w'x_i > 0 the point is correctly classified, so -y_i w'x_i is negative and the term is 0; if y_i w'x_i < 0 the point is misclassified and the term is positive; if y_i w'x_i = 0 the point lies exactly on the decision boundary and max(0, 0) = 0, so the term is 0 as well. Stopping as soon as the total loss is zero is therefore not a valid stopping condition under the convention that a record on the boundary still triggers an update: a boundary record contributes zero loss, yet it is not correctly classified and still has to be updated, so a zero total loss does not guarantee that every training record is correctly classified. A suitable stopping condition is a complete pass through all training records with no weight update at all, which is equivalent to every record satisfying y_i w'x_i > 0. (Differentiating the loss gives 0 for a correctly classified point and -y_i x_i for a misclassified one, and taking eta = 1 recovers the perceptron updating rule w <- w + y_i x_i, so a zero loss and a stopped update are not the same thing.)\nb. The artificial feature x0 = 1 is introduced so that the intercept can be absorbed into the weight vector: f(x) = sum over j of w_j x_j + b = w'x. The discriminant and the updating rule then take the same form and no separate update for b is needed. The algorithm is: initialize w = 0 (or the given initial value), then repeat over the records, and if y_i w'x_i <= 0 then w <- w + y_i x_i; for y_i = -1 this subtracts x_i. The classification test is written as y(w'x), not as the sign of w'x alone.\nc. A multi-layer perceptron with one hidden layer computes h(1) = f(W(1)x), h(2) = f(W(2)h(1)) and o = v'h, and the nodes in the hidden layer carry out a nonlinear transformation of the inputs, so a nonlinear activation function is required. Without it, o = v'W(L)...W(1)x, all of which are linear transformations, so the model reduces to a simple linear model and cannot express a non-linearly separable structure such as XOR. The course also lists limitations of training a neural network: solutions are local minima, so parameter initialization and the learning rate do matter; it does not work for small data sets; it is a black box and hard to interpret; convergence can be slow; and there is an overfitting issue.",
+     "check_zh": "a 检查有没有解释清楚 max 的三个分支（>0、<0、=0），以及有没有说明「损失为 0」与「全部正确分类」不是一回事；停止条件要写成「一轮下来没有任何更新」而不是「损失为 0」。b 检查更新式是加号 w <- w + y_i x_i，截距项通过 x0 = 1 吸收。c 检查有没有给出 o = v'W(L)...W(1)x 这个退化成线性模型的推导思路，以及 XOR 的例子。",
+     "rubric": [
+      {
+       "criterion": "解释 hinge 损失在正确分类、误分类与落在边界三种情况下的取值",
+       "marks": 2
+      },
+      {
+       "criterion": "说明边界点损失为 0 却仍需更新，因此「损失为 0」不是有效的停止条件",
+       "marks": 1
+      },
+      {
+       "criterion": "给出合适的停止条件（一轮完整遍历且无任何更新 / 每个样本 y_i w'x_i > 0）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 x0 = 1 把截距吸收进 w，使 f(x) = w'x 且更新式统一",
+       "marks": 1
+      },
+      {
+       "criterion": "正确写出感知机更新规则与触发条件（y_i w'x_i <= 0）",
+       "marks": 2
+      },
+      {
+       "criterion": "说明没有非线性激活会退化成线性模型、无法分类 XOR",
+       "marks": 2
+      },
+      {
+       "criterion": "列出至少一项课程所列的神经网络训练局限",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "概念辨析：损失为零与全部正确分类的区别、激活函数的必要性",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "analyze,evaluate"
+    }
+   },
+   {
+    "id": "MOCK-B-Q5",
+    "unit_ids": [
+     "U08"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "analysis",
+    "prompt_en": "Q5. (10%) An email filter has to separate spam from legitimate mail.\na. (3%) Compare the objective of the perceptron algorithm with the objective of the SVM. Why does the course say that a large margin leads to good generalization on unseen data?\nb. (3%) Starting from the margin definition, explain why maximizing the margin of a linearly separable set is equivalent to minimizing (1/2)||w||^2, and what role the constraint y_i(w'x_i + b) >= 1 plays.\nc. (2%) Explain what a support vector is in the Lagrangian solution, and why the final model does not depend on the training points that are far from the boundary.\nd. (2%) The filter cannot separate spam linearly. Explain the idea of the kernel trick: what is projected, why the explicit mapping is a problem, and what the RBF kernel buys. Name one other learning algorithm that can be kernelized.",
+    "hint_zh": "a 感知机只要「找到一个能分开的超平面」，SVM 要「找到间隔最大的那个最优超平面」；间隔大 -> 泛化好。b gamma = min_i (w'x_i+b)/||w||，在规范约束下等于 1/||w||，所以最大化间隔 = 最小化 (1/2)||w||^2。c alpha_i 只有在样本落在间隔边界上时才非零，非零 alpha 对应支持向量，w = sum alpha_i y_i x_i。d 核技巧把样本投到高维特征空间，显式映射会让特征数爆炸，RBF 对应无限维。",
+    "answer": {
+     "approach_zh": "B 卷的 SVM 题是辨析与迁移：不再重复公式表里的定义，而是要求学生把「感知机 vs SVM 的目标差异」「间隔最大化的推导」「支持向量的稀疏性」「核技巧」四块串成一条线，不含数值计算。",
+     "steps_zh": [
+      "a.1 感知机：目标只是找到一个能分开两类的超平面（perceptron finds one of many possible hyperplanes separating the data）；它不关心这个超平面离两类有多远。",
+      "a.2 SVM：同样是基于超平面的分类器（a hyperplane based classifier like the Perceptron），但额外采用最大间隔原则（the maximum margin principle），在所有能分开数据的超平面中挑间隔最大的那一个。",
+      "a.3 为什么大间隔能带来好泛化：课件原话 we want the hyperplane not too close to each of the classes ... a large margin can lead to good generalization on the test (unseen) data。间隔大说明超平面离最近的样本远，对样本位置的小扰动不敏感，决策边界更稳健。",
+      "a.4 顺带比较处理非线性可分数据的能力：感知机自身无法处理（不收敛），要靠多层感知机或核方法；SVM 可以用核技巧处理。",
+      "b.1 间隔定义：样本间隔 gamma_i = (w'x_i + b)/||w||；集合间隔 gamma = min over i of gamma_i。",
+      "b.2 约束 y_i(w'x_i + b) >= 1 的作用：它是一个规范化（canonical）约束，把「间隔最大化」变成一个尺度确定的优化问题 —— 正类被推到 w'x + b = 1 之外，负类推到 w'x + b = -1 之外，两条线之间的宽度正好是 2/||w||。",
+      "b.3 在该约束下 min over i of (w'x_i + b) = 1，于是 gamma = 1/||w||。因此 maximize gamma 等价于 minimize ||w||，课件写成最小化 (1/2)||w||^2。这是一个带 n 个线性不等式约束的二次规划。",
+      "b.4 几何解释：||w|| 是法向量的长度；||w|| 越小 -> 间隔越大 -> 边界离两类越远。",
+      "c.1 拉格朗日乘子 alpha_i >= 0，w = sum over i of alpha_i y_i x_i，b = y_i - sum over j of alpha_j y_j x_j'（任取一个支持向量皆可）。",
+      "c.2 支持向量的定义：alpha_i 只在样本落在两条间隔边界之一（即 y_i w'x_i + b = 1）时才非零，这些样本就称为支持向量；对偶问题里 alpha 同样是稀疏的，非零 alpha 对应支持向量。",
+      "c.3 因为 w 与 b 只由非零 alpha 的样本决定，离边界很远的训练样本（alpha = 0）对最终模型没有任何贡献，所以模型由少数支持向量决定，推理时也只需用到它们。",
+      "d.1 核技巧：把输入投影（projecting the input）到高维特征空间，使非线性分类问题在高维空间里重新变成线性可分；映射不必显式计算，用 k(x,z) = phi(x)'phi(z) 代替内积即可。",
+      "d.2 为什么要核：显式映射（二次映射 phi(x) = (x1^2, ..., x1x2, ...)）会导致特征数量爆炸（the number of features blow up），核技巧让对偶问题里的 x_i'x_j 直接换成 k(x_i,x_j)，新样本的预测也写成 y-hat = sum over i of alpha_i y_i k(x_i, x)。",
+      "d.3 RBF 核 k(x,z) = exp(-gamma ||x-z||^2) 对应无限维特征空间，连 phi(x) 都写不出来；RBF 的决策边界在原空间是非线性的。",
+      "d.4 可核化：任何只在样本内积 x_i'x_j 出现的学习算法都能核化 —— 感知机、SVM、线性回归、logistic regression 等。"
+     ],
+     "answer_zh": "a 感知机的目标是找到「一个」能分开两类的超平面；SVM 在同样的超平面框架下额外用最大间隔原则，选出离两类都最远的那一个；课件说大间隔能带来对测试（未见）数据更好的泛化，因为边界离最近的样本远、对扰动不敏感。b 样本间隔 gamma_i = (w'x_i+b)/||w||，集合间隔取 min；约束 y_i(w'x_i+b) >= 1 起规范化作用（把间隔固定成 2/||w||），在该约束下 gamma = 1/||w||，故最大化间隔等价于最小化 (1/2)||w||^2。c alpha_i 只有当样本落在间隔边界上时才非零，这些样本就是支持向量；w = sum alpha_i y_i x_i 只由它们决定，所以远离边界的样本对最终模型没有影响。d 核技巧把输入投影到高维特征空间使问题重新线性可分；显式映射会让特征数爆炸，RBF 对应无限维特征空间且 phi(x) 写不出来；感知机、SVM、线性回归、logistic regression 等只出现内积的算法都可核化。",
+     "answer_en": "a. The perceptron algorithm aims to find a hyperplane that separates the classes - it finds one of many possible separating hyperplanes and is not concerned with how far that hyperplane is from the two classes. An SVM is also a hyperplane based classifier like the perceptron, but additionally uses the maximum margin principle: among the many possible hyperplanes it learns w and b that achieve the maximum margin. The course explains that we want the hyperplane not too close to each of the classes and that a large margin can lead to good generalization on the test (unseen) data, because a boundary that stands well away from the nearest samples is less sensitive to small changes in the data. The perceptron by itself cannot handle non-linearly separable data - it would not converge - and can be extended with multiple layers perceptron (ANN) or kernel methods, whereas the SVM handles such data with the kernel trick.\nb. The margin of a sample is gamma_i = (w'x_i + b)/||w|| and the margin of the set is the minimum of these. The constraint y_i(w'x_i + b) >= 1 is a canonical scaling of the problem: it pushes the positive class beyond w'x + b = 1 and the negative class beyond w'x + b = -1, so the width between the two margin boundaries is exactly 2/||w||. Under this constraint min over i of (w'x_i + b) = 1, so gamma = 1/||w|| and maximizing gamma is equivalent to minimizing ||w||, written as minimizing (1/2)||w||^2 subject to n linear inequality constraints - a quadratic program. A smaller ||w|| means a larger margin.\nc. In the Lagrangian solution the multipliers alpha_i are non-zero only for samples that lie on one of the two margin boundaries, where y_i w'x_i + b = 1; these samples are called the support vectors, and the solution is w = sum over i of alpha_i y_i x_i with b obtained from any support vector. Because w and b are determined only by the samples with non-zero alpha, training points that are far from the boundary (alpha_i = 0) do not influence the final model, so the model is decided by a small set of support vectors.\nd. The kernel trick projects the input into a high dimensional feature space so that a non-linear classification problem becomes linearly separable again, and the projection never has to be computed explicitly: the dot products x_i'x_j are simply replaced by k(x_i,x_j) = phi(x_i)'phi(x_j). The explicit mapping is a problem because the number of features blows up; with the kernel the dual problem uses k(x_i,x_j) directly and a new point is predicted as y-hat = sum over i of alpha_i y_i k(x_i,x). The RBF kernel, k(x,z) = exp(-gamma ||x-z||^2), corresponds to an infinite dimensional feature space for which phi(x) can not even be written down, and its decision boundary is non-linear in the original space. Any learning algorithm in which examples only appear as dot products can be kernelized, for example the perceptron, SVM, linear regression and logistic regression.",
+     "check_zh": "a 检查有没有把「间隔最大化」写成 SVM 独有的目标，并把泛化理由落到「离最近的样本远、对扰动不敏感」。b 检查有没有说明约束的规范化作用（宽度 = 2/||w||），否则 max gamma 与 min ||w|| 的等价会跳步。c 检查支持向量定义要写清 alpha_i 非零的条件是 y_i w'x_i + b = 1。d 检查有没有提到「显式映射会使特征数爆炸」与 RBF 的无限维特征空间。",
+     "rubric": [
+      {
+       "criterion": "说明感知机只求「一个」能分开的超平面，SVM 额外采用最大间隔原则",
+       "marks": 2
+      },
+      {
+       "criterion": "说明大间隔带来对未见数据更好的泛化并给出直观理由",
+       "marks": 1
+      },
+      {
+       "criterion": "写出间隔定义与集合间隔取 min",
+       "marks": 1
+      },
+      {
+       "criterion": "说明规范约束的作用并推出 gamma = 1/||w||、最大化间隔等价于最小化 (1/2)||w||^2",
+       "marks": 2
+      },
+      {
+       "criterion": "解释支持向量的定义（alpha_i 非零的条件）并说明 w、b 只由支持向量决定",
+       "marks": 2
+      },
+      {
+       "criterion": "说明核技巧把样本投到高维特征空间并解决非线性可分问题",
+       "marks": 1
+      },
+      {
+       "criterion": "说明显式映射使特征数爆炸、RBF 对应无限维特征空间，并给出另一个可核化的算法",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "把感知机、SVM、支持向量与核技巧串成一条线，不含数值计算",
+     "confidence": 0.82,
+     "knowledge": "概念",
+     "cognitive": "analyze"
+    }
+   },
+   {
+    "id": "MOCK-B-Q6",
+    "unit_ids": [
+     "U09"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "procedure",
+    "prompt_en": "Q6. (10%) An online bookstore wants to predict whether a visitor will buy something. Six past sessions are labelled (+1 = bought, -1 = did not buy). Each session is described by (x1 = minutes on the site, x2 = number of product pages viewed):\n    Session   x1   x2   label\n        A       12   10     +1\n        B        4    6     +1\n        C        1    8     +1\n        D        9    4     -1\n        E        8    3     -1\n        F        3    3     -1\na. (5%) A new session has x1 = 3, x2 = 6. Using the Euclidean distance, compute the distance from the new session to each of the six training sessions, take the k = 3 nearest neighbours and give the predicted label. Show the vote.\nb. (2%) What would the prediction be if k = 5 were used instead? Explain the change in terms of the effect of k on the decision boundary.\nc. (3%) The bookstore also stores membership tier (Basic / Gold / Platinum) and the annual spend of the visitor. State what has to be done to these two features before they are used with k-NN, and describe the two stages of the algorithm (training and prediction) and where the computational cost sits.",
+    "hint_zh": "a 先算六个平方距离并排序，注意课件在这一页用的是平方欧氏距离（排序与选近邻等价，但要声明）；b 用 k = 5 的近邻重新投票，再联系 k 变大边界被过度平滑；c 定类特征 one-hot、数值特征归一化，并说明 lazy learning 的训练/预测两阶段。",
+    "answer": {
+     "approach_zh": "B 卷唯一需要手算的 k-NN 题：6 个训练点、1 个查询点，数据小且距离互不并列，10 分钟内可完成。所有距离与投票已用 python3 复算。",
+     "steps_zh": [
+      "a.1 查询点 q = (3, 6)。距离公式 d(x,x') = sqrt(sum of (x_i - x'_i)^2)；排序与选近邻用平方距离即可（数值已开根号列出）。",
+      "a.2 A (12,10)：(3-12)^2 + (6-10)^2 = 81 + 16 = 97 -> 9.849；B (4,6)：(3-4)^2 + (6-6)^2 = 1 + 0 = 1 -> 1.000；C (1,8)：(3-1)^2 + (6-8)^2 = 4 + 4 = 8 -> 2.828。",
+      "a.3 D (9,4)：(3-9)^2 + (6-4)^2 = 36 + 4 = 40 -> 6.325；E (8,3)：(3-8)^2 + (6-3)^2 = 25 + 9 = 34 -> 5.831；F (3,3)：(3-3)^2 + (6-3)^2 = 0 + 9 = 9 -> 3.000。",
+      "a.4 按距离排序：B(1.000, +1)、C(2.828, +1)、F(3.000, -1)、E(5.831, -1)、D(6.325, -1)、A(9.849, +1)。六个距离互不相同，没有并列。",
+      "a.5 k = 3 的最近邻 = B、C、F，投票为 +1 两票（B、C）对 -1 一票（F），多数票给出预测标签 +1。",
+      "a.6 顺带：k = 1 时最近邻是 B (+1)，预测同样是 +1。",
+      "b.1 k = 5 的最近邻 = B(+1)、C(+1)、F(-1)、E(-1)、D(-1)：+1 两票对 -1 三票，预测变为 -1。",
+      "b.2 解释：k 变大时更多（而且更远的）样本进入投票，决策边界被过度平滑（over-smoothed boundaries），因为看起来那些离测试点很远的邻居也被算进来；于是原本局部的正类证据被更大范围内的多数类淹没，预测由 +1 翻成 -1。",
+      "b.3 补充：k 太小则相反 —— 对噪声样本非常敏感，边界噪声大。课程用交叉验证在若干候选 k 值中选择。",
+      "c.1 membership tier 是定类特征：先做 one-hot 编码（向量大小 = 可能取值个数），才能参与距离计算。",
+      "c.2 annual spend 是数值特征：必须归一化（min-max / z-score / decimal），否则范围大的属性会主导距离计算。",
+      "c.3 两个阶段：训练阶段 —— 没有训练过程，只是把全部训练数据存进内存（lazy learning）；预测阶段 —— 对每个待预测样本计算它与全部训练样本的距离、取 k 个最近邻、多数票投票，因此代价落在预测阶段。"
+     ],
+     "answer_zh": "a 平方距离：A 97、E 34、C 8、D 40、F 9、B 1；排序为 B(1.000)、C(2.828)、F(3.000)、E(5.831)、D(6.325)、A(9.849)。k = 3 的最近邻是 B(+1)、C(+1)、F(-1)，2 比 1，预测 +1（k = 1 时最近邻是 B，也预测 +1）。b k = 5 时近邻为 B、C、F、E、D，+1 两票对 -1 三票，预测变为 -1；因为 k 变大后更多更远的样本进入投票，决策边界被过度平滑，局部的正类证据被更大范围的多数类淹没。c membership tier 要 one-hot 编码，annual spend 要归一化；k-NN 是 lazy learning，训练阶段只存数据，代价落在预测阶段（要与全部训练样本比较距离）。",
+     "answer_en": "a. The new session is q = (3, 6) and the Euclidean distance is d(x,x') = sqrt(sum (x_i - x'_i)^2); the squared distances give the same ordering. A (12,10): (3-12)^2 + (6-10)^2 = 81 + 16 = 97, distance 9.849. B (4,6): (3-4)^2 + (6-6)^2 = 1 + 0 = 1, distance 1.000. C (1,8): (3-1)^2 + (6-8)^2 = 4 + 4 = 8, distance 2.828. D (9,4): (3-9)^2 + (6-4)^2 = 36 + 4 = 40, distance 6.325. E (8,3): (3-8)^2 + (6-3)^2 = 25 + 9 = 34, distance 5.831. F (3,3): (3-3)^2 + (6-3)^2 = 0 + 9 = 9, distance 3.000. Sorting by distance gives B (1.000), C (2.828), F (3.000), E (5.831), D (6.325), A (9.849); all six distances are different, so there is no tie. With k = 3 the nearest neighbours are B (+1), C (+1) and F (-1). The vote is 2 to 1 in favour of +1, so the predicted label is +1. (With k = 1 the single nearest neighbour is B, which also gives +1.)\nb. With k = 5 the nearest neighbours are B (+1), C (+1), F (-1), E (-1) and D (-1): the vote is 2 to 3 and the predicted label becomes -1. A larger k smooths the decision boundaries, because neighbours that are far away from the test data sample are taken into account, and the local evidence for the positive class is now outvoted by the majority class of the larger neighbourhood. A smaller k does the opposite: it is very sensitive to noisy samples and produces noisy decision boundaries, which is why the course selects k with cross validation.\nc. Membership tier is a categorical feature, so it must first be one-hot encoded into a vector whose size is the number of possible choices before it can take part in the distance computation. Annual spend is a quantitative feature, so it must be normalized (min-max, z-score or decimal), because features with large ranges would otherwise dominate the calculation of the distance. The algorithm has two stages: in the training stage there is no training process at all, it just stores all the training data in memory, which is why k-NN is called a lazy learning algorithm; in the prediction stage the new sample is compared with every stored training sample, the k nearest neighbours are taken and a majority vote is taken, so the computational cost of the algorithm sits in the prediction stage.",
+     "check_zh": "a 检查六个距离有没有算错（平方与开根号都对），并确认 k = 3 的近邻是 B、C、F；投票数必须是 2 比 1。b 检查 k = 5 的近邻集合（B、C、F、E、D）与票数 2 比 3。c 检查有没有说清 lazy learning 的两个阶段与代价所在，以及定类用 one-hot、数值要归一化。",
+     "rubric": [
+      {
+       "criterion": "写对六个平方距离（97、1、8、40、34、9）并给出排序 B < C < F < E < D < A",
+       "marks": 2
+      },
+      {
+       "criterion": "指出 k = 3 的最近邻是 B、C、F",
+       "marks": 1
+      },
+      {
+       "criterion": "正确投票 2 比 1 并给出预测标签 +1",
+       "marks": 2
+      },
+      {
+       "criterion": "k = 5 时近邻为 B、C、F、E、D，投票 2 比 3，预测变为 -1",
+       "marks": 2
+      },
+      {
+       "criterion": "解释 k 变大导致边界过度平滑、远距离邻居进入投票",
+       "marks": 1
+      },
+      {
+       "criterion": "说明定类特征 one-hot、数值特征归一化",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 lazy learning 的训练/预测两阶段与代价落在预测阶段",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "6 个训练点的距离与投票，并比较 k=3 与 k=5 的结果变化",
+     "confidence": 0.85,
+     "knowledge": "程序",
+     "cognitive": "apply,analyze"
+    }
+   },
+   {
+    "id": "MOCK-B-Q7",
+    "unit_ids": [
+     "U12"
+    ],
+    "marks": 10,
+    "role": "mother",
+    "level": 4,
+    "kind": "analysis",
+    "prompt_en": "Q7. (10%) A hospital group wants an interactive dashboard for its managers.\na. (4%) The dashboard must answer four questions. Name a suitable chart type for each and justify your choice:\n    (i) How many patients did each hospital treat in each month of the year?\n    (ii) What is the average waiting time in each hospital?\n    (iii) Which districts have the highest rate of readmission per 1,000 patients?\n    (iv) How does each hospital compare with the government target for waiting time?\nb. (3%) Describe the six interface functionalities that the course lists, and the workflow rule that connects them. Name the two interaction paradigms the course distinguishes and give one example of each.\nc. (3%) Give two practical rules the course states about colour and one about size. Why should the choice of colour be driven by the data rather than by personal preference?",
+    "hint_zh": "a 把四个问题分别归到「部分与整体」「单个数字重要」「地理空间」「与基准比较」；b Shneiderman 六项：Overview、Zoom、Filtering、Details on demand、Relate、History，口诀 overview first, zoom and filter, then details-on-demand；两种范式是 overview+detail 与 focus+context；c 颜色由数据驱动、避免红绿等组合、用纹理符号补充，尺寸要点是突出重点而非遮蔽。",
+    "answer": {
+     "approach_zh": "B 卷的可视化题比 A 卷更强调迁移：图表类型要能同时说清「适合什么类型的问题」与「为什么」；交互部分要背出六个功能与口诀，并区分两种交互范式；颜色与尺寸部分要给出可操作的规则。",
+     "steps_zh": [
+      "a.1 (i) 同时看各医院的构成与随时间的变化 -> 堆叠柱状图（Stacked Column）或堆叠图（Stacked graph）；堆叠图 illustrates individual and total trends，折线图则适合只显示趋势。",
+      "a.2 (ii) 每个医院一个数字 -> 简单文本大数字（Simple text with a single large number）、图标数组（Icon Array）、饼/环形图或柱状图；重点是要让各医院之间容易比较。",
+      "a.3 (iii) 地理空间的问题（哪几个区最高）-> 地图类，其中分级设色地图（Choropleth map）represents data variables such as densities, ratios, or rates by proportionally colored or patterned areas，正好对应「每千人再入院率」这种比率。",
+      "a.4 (iv) 与基准（政府目标）比较 -> 基准线（Benchmark Line）、组合图（Combo chart）、子弹图（Bullet Chart）或指标点（Indicator Dots）。",
+      "b.1 Shneiderman (1996) 总结的六种界面功能：Overview、Zoom、Filtering、Details on demand、Relate、History。",
+      "b.2 串起来的规则：Overview first, zoom and filter, then details-on-demand —— 先给全局概览，再缩放与筛选，最后才给出细节。",
+      "b.3 两种交互范式：(1) Overview + detail —— 先给整体模式，再显示感兴趣部分的细节，通常用空间缩放与语义缩放（spatial zooming & semantic zooming）；例：Information Landscape（Andrews, 1995）。(2) Focus + context —— 细节（焦点）与全局（上下文）在同一视图上动态共存，用户可动态改变焦点区域；例：Cone Tree（Robertson et al., 1991）、Fish-eye（Furnas, 1986）。",
+      "b.4 商业例子：Gapminder World（Hans Rosling）用动态叙事把数据变成故事。",
+      "c.1 颜色规则一：色彩是最有力量的审美特征之一，是 attention-grabber，能立刻突出重点或识别离群值；规则二：配色应由数据决定，而不是个人偏好或品牌色；无障碍上要避免红绿、绿棕、绿蓝组合、选色盲友好调色板、用纹理与图案、用符号与图标补充颜色、保持高对比度、保持极简。",
+      "c.2 尺寸规则：粗大的形状与颜色在条形图与面积图里效果好，但用在树图这类图上会显得花哨（gaudy and garish），所以尺寸应用来突出关键信息，而不是遮蔽信息。",
+      "c.3 为什么颜色由数据驱动：颜色的作用是让特定洞察立刻跳出来或标出离群点；如果按个人偏好配色，颜色就成了装饰，读者无法从颜色里读出信息，还可能误导解读。"
+     ],
+     "answer_zh": "a (i) 堆叠柱状图/堆叠图（同时看构成与趋势）；(ii) 简单大数字、图标数组或柱状图（每个医院一个数字）；(iii) 分级设色地图（choropleth map，按密度、比率或比例着色，适合再入院率）；(iv) 基准线、组合图、子弹图或指标点。b 六个交互功能是 Overview、Zoom、Filtering、Details on demand、Relate、History，规则是「Overview first, zoom and filter, then details-on-demand」；两种范式是 overview + detail（用空间缩放与语义缩放，如 Information Landscape）与 focus + context（细节与全局同屏动态共存，如 Cone Tree、Fish-eye）。c 颜色方面：颜色能立刻突出重点或标出离群值，配色应由数据而不是个人偏好或品牌色决定，并要避免红绿等组合、用纹理图案与符号图标补充、保持高对比度与极简；尺寸方面：粗大形状在条形图/面积图有效，用在树图上会显得花哨，尺寸应用来突出重点而非遮蔽信息。",
+     "answer_en": "a. (i) A Stacked Column chart (or a Stacked graph), because it illustrates individual and total trends and shows how many patients each hospital treated in each month of the year. (ii) Simple text with a single large number, an Icon Array, a Pie/Donut Graph or a Bar or Column chart, since the key message is one number per hospital and the reader must be able to compare the hospitals. (iii) A Geospatial map, specifically a Choropleth map, which represents data variables such as densities, ratios, or rates by proportionally colored or patterned areas - exactly what is needed for a readmission rate per 1,000 patients. (iv) A Benchmark Line, a Combo chart, a Bullet Chart or Indicator Dots, because the question is performance against a pre-established target.\nb. Shneiderman (1996) summarizes six types of interface functionality: Overview, Zoom, Filtering, Details on demand, Relate and History, and the rule that connects them is Overview first, zoom and filter, then details-on-demand. The course distinguishes two interaction paradigms. The first is Overview + detail: the overview first provides the overall patterns and then details about the part of interest are displayed, usually with spatial zooming and semantic zooming; the Information Landscape of Andrews (1995) is an example. The second is Focus + context: details (focus) and overview (context) appear dynamically on the same view and the user can change the region of focus dynamically; the Cone Tree of Robertson et al. (1991) and the Fish-eye view of Furnas (1986) are examples. The commercial case study in the course is Gapminder World, where Hans Rosling uses dynamic narrative.\nc. On colour: colour is one of the most powerful aesthetic features because it is an attention-grabber - it can immediately highlight specific insights or identify outliers; and the data, not personal favourites or brand colours, should drive the use of colour, while accessibility rules ask us to avoid red/green, green/brown and green/blue combinations, choose a colour-blind friendly palette, use texture and pattern, add symbols and icons, keep high contrast and keep the design minimal. On size: bold shapes and colours work well with bar charts and area charts but may look gaudy and garish in a chart like a treemap, so size should be used to draw emphasis to the key message, not to obscure it. Colour has to be driven by the data because the purpose of colour is to make a specific insight jump out or to expose an outlier; if it follows personal taste it becomes decoration, the reader can no longer read information out of it, and it may even lead to a wrong interpretation.",
+     "check_zh": "a 检查四个问题有没有归错类型：（iii）地理空间问题要用地图/分级设色地图，（iv）与基准比较要用基准线/子弹图而不是柱状图。b 检查六个功能是否按 Overview、Zoom、Filtering、Details on demand、Relate、History 写全，以及口诀有没有写出。c 检查颜色的规则里有没有「由数据驱动」这条，尺寸的规则有没有落到「突出重点而不是遮蔽信息」。",
+     "rubric": [
+      {
+       "criterion": "(i) 选堆叠柱状图/堆叠图并说明同时体现构成与趋势",
+       "marks": 1
+      },
+      {
+       "criterion": "(ii) 选适合「每个医院一个数字」的图表（大数字、图标数组、饼/环图、柱状图之一）",
+       "marks": 1
+      },
+      {
+       "criterion": "(iii) 选分级设色地图并说明它适合密度/比率型数据",
+       "marks": 1
+      },
+      {
+       "criterion": "(iv) 选与基准比较的图表（基准线、组合图、子弹图、指标点之一）",
+       "marks": 1
+      },
+      {
+       "criterion": "写出六个交互功能并写出「Overview first, zoom and filter, then details-on-demand」",
+       "marks": 2
+      },
+      {
+       "criterion": "区分 overview + detail 与 focus + context 两种范式并各举一例",
+       "marks": 1
+      },
+      {
+       "criterion": "给出两条颜色规则并说明颜色应由数据驱动而非个人偏好",
+       "marks": 2
+      },
+      {
+       "criterion": "给出尺寸规则：突出重点信息而不是遮蔽信息（在树图上会显得花哨）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "图表选型 + 交互范式 + 颜色与尺寸规则，全部迁移到医疗看板",
+     "confidence": 0.82,
+     "knowledge": "概念",
+     "cognitive": "understand,apply"
+    }
+   },
+   {
+    "id": "MOCK-B-Q8",
+    "unit_ids": [
+     "U13",
+     "U14"
+    ],
+    "marks": 12,
+    "role": "mother",
+    "level": 4,
+    "kind": "procedure",
+    "prompt_en": "Q8. (12%) A school admission system keeps its data in the tables prischools(pschoolID, Name, District), secschools(sschoolID, Name, District, Banding), students(StudentID, Name, pschoolID) and applications(StudentID, sschoolID, Status). The system now has to record the interviews that applicants attend.\na. (4%) Write the SQL statement that creates the table Interviews with the columns interviewID, StudentID, sschoolID, interviewDate and outcome. Use a primary key on interviewID, a foreign key from StudentID to students(StudentID) with ON DELETE CASCADE, and a foreign key from sschoolID to secschools(sschoolID).\nb. (2%) Write the INSERT statement that records interview 1 for student S00001 at secondary school 1 on 2026-11-15 with outcome 'Offer'.\nc. (2%) Only 'Offer', 'Reject' and 'Pending' are valid outcomes. Write the constraint that enforces this and explain, in one sentence, what the DBMS will do if an interview with a different outcome is inserted.\nd. (3%) Write the SQL statements that (i) change the status of the application of student S00001 to secondary school 2 from 'Rejected' to 'Pending', and (ii) delete the application row for student S00001 applying to secondary school 4. What happens to the rows of this student in the Interviews table if the student row itself is deleted from the students table?\ne. (1%) State what a NULL value is and why the course says a NULL is ambiguous.",
+    "hint_zh": "a 照课件 L10 p.47–p.53：列名 + 类型 + NOT NULL + CONSTRAINT 主键 + 两条 FOREIGN KEY ... REFERENCES ... 级联动作；b 非数值要用单引号，日期用 'YYYY-MM-DD'；c 课件 L11 p.52 的 ALTER TABLE ... ADD CONSTRAINT ... CHECK；d 用 UPDATE ... WHERE 与 DELETE FROM ... WHERE，并想清楚级联方向；e NULL 表示没有数据，但可能是未知、未决定或不适用。",
+    "answer": {
+     "approach_zh": "按课件 L10/L11 的 DDL/DML 语法写；所有语句都在 sql/comp7105_practice.db 的临时副本上实际执行过，执行结果写在步骤里。SQLite 不支持 ALTER TABLE ADD CONSTRAINT ... CHECK，所以等价约束改在 CREATE TABLE 内声明并实测其拒绝行为，这一点在步骤与自检里都注明。",
+     "steps_zh": [
+      "a.1 CREATE TABLE Interviews (interviewID Integer NOT NULL, StudentID VARCHAR(10) NOT NULL, sschoolID Integer NOT NULL, interviewDate DATE NOT NULL, outcome VARCHAR(20), CONSTRAINT interviewPk PRIMARY KEY(interviewID), CONSTRAINT interviewStudentFk FOREIGN KEY(StudentID) REFERENCES students(StudentID) ON DELETE CASCADE, CONSTRAINT interviewSchoolFk FOREIGN KEY(sschoolID) REFERENCES secschools(sschoolID));",
+      "a.2 已在临时库执行成功，.schema 输出确认 interviewID 为主键、StudentID 外键带 ON DELETE CASCADE、sschoolID 外键不带级联。",
+      "a.3 级联方向的意义：删学生行时 Interviews 里该学生的行会被自动删掉；删 secondary school 行时不会自动删（因为没有声明级联），这正符合「档案记录不应被悄悄抹掉」的业务要求。",
+      "b.1 INSERT INTO Interviews (interviewID, StudentID, sschoolID, interviewDate, outcome) VALUES (1, 'S00001', 1, '2026-11-15', 'Offer'); —— 字符串与日期都要用单引号。",
+      "b.2 执行结果：Interviews 中出现 interviewID = 1、StudentID = 'S00001'、sschoolID = 1、interviewDate = 2026-11-15、outcome = Offer 一行。",
+      "c.1 课件写法（L11 p.52）：ALTER TABLE Interviews ADD CONSTRAINT interviewOutcomeChk CHECK (outcome IN ('Offer','Reject','Pending'));",
+      "c.2 实测说明：SQLite 不接受 ALTER TABLE ... ADD CONSTRAINT，所以把同一个约束写进 CREATE TABLE —— CONSTRAINT interviewOutcomeChk CHECK (outcome IN ('Offer','Reject','Pending')) —— 并执行成功。",
+      "c.3 实测行为：插入 outcome = 'Unknown' 时 DBMS 拒绝该记录，报 CHECK constraint failed: interviewOutcomeChk —— 这就是约束的作用：只允许规定的取值进入该列。",
+      "d.1 (i) UPDATE applications SET Status = 'Pending' WHERE StudentID = 'S00001' AND sschoolID = 2; 执行后 S00001 对学校 2 的那一行 Status 由 Rejected 变为 Pending，另外两行（学校 1 与学校 4 的 Accepted）不变。",
+      "d.2 (ii) DELETE FROM applications WHERE StudentID = 'S00001' AND sschoolID = 4; 执行后 S00001 只剩 2 行（学校 1 与学校 2）。若省略 WHERE，DELETE FROM applications 会删掉 applications 表的所有行。",
+      "d.3 删除学生行时：实测 DELETE FROM students WHERE StudentID = 'S00001'; 之后，该学生的 applications 行归 0（applications 的 appStudentFk 本身就是 ON DELETE CASCADE），Interviews 里该学生的行也归 0（interviewStudentFk 带 ON DELETE CASCADE）。",
+      "e.1 NULL 表示没有数据（一个空单元格），与 0、空格字符、空字符串都不同；NULL 之所以含糊，是因为它可能表示「该列值未知」「该列值尚未决定」或「该列值不适用」，三种含义完全不同。"
+     ],
+     "answer_zh": "a 用 CREATE TABLE Interviews ... CONSTRAINT interviewPk PRIMARY KEY(interviewID) 与两条 FOREIGN KEY（StudentID ON DELETE CASCADE、sschoolID 不带级联）；b INSERT INTO Interviews (interviewID, StudentID, sschoolID, interviewDate, outcome) VALUES (1, 'S00001', 1, '2026-11-15', 'Offer');；c 约束写法 ALTER TABLE Interviews ADD CONSTRAINT interviewOutcomeChk CHECK (outcome IN ('Offer','Reject','Pending'))（SQLite 不支持该 ALTER 语法，实测时把同一 CHECK 写进 CREATE TABLE，插入 'Unknown' 被拒绝，报 CHECK constraint failed）；d (i) UPDATE applications SET Status = 'Pending' WHERE StudentID = 'S00001' AND sschoolID = 2；(ii) DELETE FROM applications WHERE StudentID = 'S00001' AND sschoolID = 4；实测删除该学生行后，其 applications 行与 Interviews 行都被级联清空；e NULL 表示没有数据，但可能意为未知、未决定或不适用，因而含糊。",
+     "answer_en": "a. CREATE TABLE Interviews (interviewID Integer NOT NULL, StudentID VARCHAR(10) NOT NULL, sschoolID Integer NOT NULL, interviewDate DATE NOT NULL, outcome VARCHAR(20), CONSTRAINT interviewPk PRIMARY KEY(interviewID), CONSTRAINT interviewStudentFk FOREIGN KEY(StudentID) REFERENCES students(StudentID) ON DELETE CASCADE, CONSTRAINT interviewSchoolFk FOREIGN KEY(sschoolID) REFERENCES secschools(sschoolID));\nb. INSERT INTO Interviews (interviewID, StudentID, sschoolID, interviewDate, outcome) VALUES (1, 'S00001', 1, '2026-11-15', 'Offer');\nc. ALTER TABLE Interviews ADD CONSTRAINT interviewOutcomeChk CHECK (outcome IN ('Offer','Reject','Pending'));  If an interview with a different outcome is inserted, the DBMS refuses the record because the CHECK constraint fails, so only the permitted values can enter the column. (Note: SQLite, which is used for the practice database, does not accept ADD CONSTRAINT in ALTER TABLE, so the equivalent constraint was verified by declaring the same CHECK inside CREATE TABLE, and inserting 'Unknown' was indeed rejected with a CHECK constraint failure.)\nd. (i) UPDATE applications SET Status = 'Pending' WHERE StudentID = 'S00001' AND sschoolID = 2;  (ii) DELETE FROM applications WHERE StudentID = 'S00001' AND sschoolID = 4;  If the WHERE clause is omitted from the DELETE, every row of applications is removed. If the student row itself is deleted from the students table, the rows of this student are removed from the Interviews table automatically by the cascade delete, and his or her application rows are cascaded away as well.\ne. A null value means that no data exists - an empty cell - and it is different from a zero, a space character or an empty string. A null is often ambiguous because the column value may be unknown, may not have been decided yet, or may not be applicable.",
+     "check_zh": "a 检查列名与类型（interviewID Integer、StudentID VARCHAR(10)、interviewDate DATE）、主键写在 interviewID 上、两条外键的级联方向（StudentID 带 ON DELETE CASCADE，sschoolID 不带）。b 检查字符串与日期都用单引号。c 检查约束里把三个合法值都列全；注意 SQLite 上要用内联 CHECK 才能实测。d 检查 WHERE 条件同时限定了 StudentID 与 sschoolID，否则会误改该学生的其它申请行；级联结论要区分「删学生行」与「删 secondary school 行」。e 检查有没有写出 NULL 的三种可能含义。",
+     "rubric": [
+      {
+       "criterion": "写出 CREATE TABLE，列名与数据类型正确（Integer / VARCHAR(10) / DATE）",
+       "marks": 1
+      },
+      {
+       "criterion": "主键 PRIMARY KEY(interviewID) 正确",
+       "marks": 1
+      },
+      {
+       "criterion": "StudentID 外键指向 students(StudentID) 且带 ON DELETE CASCADE",
+       "marks": 1
+      },
+      {
+       "criterion": "sschoolID 外键指向 secschools(sschoolID) 正确",
+       "marks": 1
+      },
+      {
+       "criterion": "INSERT 语句语法正确、字符串与日期加引号",
+       "marks": 2
+      },
+      {
+       "criterion": "写出 CHECK 约束并说明插入非法取值会被拒绝",
+       "marks": 2
+      },
+      {
+       "criterion": "UPDATE 与 DELETE 两条语句正确且 WHERE 同时限定 StudentID 与 sschoolID",
+       "marks": 2
+      },
+      {
+       "criterion": "说明删除学生行会级联清空该学生的 Interviews 行（及 applications 行）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 NULL 表示没有数据并列出未知/未决定/不适用三种含义",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "DDL/DML 与级联行为题，每条语句都已在练习库临时副本上执行验证",
+     "confidence": 0.85,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "MOCK-B-Q9",
+    "unit_ids": [
+     "U15"
+    ],
+    "marks": 18,
+    "role": "mother",
+    "level": 4,
+    "kind": "procedure",
+    "prompt_en": "Q9. (18%) Use the tables prischools, secschools, students and applications to answer the following.\na. (4%) For each secondary school, show its name, its banding and the number of Accepted applications it received from students whose primary school is in the Kowloon Tong district. Keep only the schools with at least three such acceptances and order the result by that number in descending order.\nb. (4%) List the names of the students, their primary school and the number of Accepted applications they received, keeping only the students whose number of Accepted applications is greater than the average number of Accepted applications per student in their own primary school. Write the average as a correlated subquery.\nc. (4%) (i) List the names of the secondary schools that have received at least one Accepted application from a student of ABC Primary School (pschoolID = 1). (ii) List the names of the secondary schools that have received no Accepted application at all from students of primary schools in the Tuen Mun district.\nd. (3%) Show each primary school district with the number of students in it, ordered by the number of students in descending order, showing only the three districts with the most students.\ne. (3%) List the secondary schools in the Kowloon Tong district with the number of distinct students who applied to them, keeping only the schools that received applications from more than five distinct students, ordered by that number in descending order.",
+    "hint_zh": "a 四表连接 + WHERE + GROUP BY + HAVING；b 分组后用 HAVING 与相关子查询比较（子查询内层用 st2.pschoolID = st.pschoolID 引用外层）；c (i) 用 IN 子查询，(ii) 用 NOT IN 子查询（注意 NULL 会让 NOT IN 出问题）；d 用 GROUP BY + ORDER BY + LIMIT 3；e 用 COUNT(DISTINCT ...) 与 HAVING。",
+    "answer": {
+     "approach_zh": "这是 B 卷 SQL 的重头题（18 分），覆盖连接、分组、相关子查询、IN / NOT IN、DISTINCT、COUNT(DISTINCT)、ORDER BY 与 LIMIT。所有查询都在 sql/comp7105_practice.db 上执行过，实际结果写在步骤里。",
+     "steps_zh": [
+      "a.1 SELECT ss.Name AS secondarySchool, ss.Banding, COUNT(*) AS acceptedFromKowloonTong FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE ps.District = 'Kowloon Tong' AND a.Status = 'Accepted' GROUP BY ss.sschoolID, ss.Name, ss.Banding HAVING COUNT(*) >= 3 ORDER BY acceptedFromKowloonTong DESC;",
+      "a.2 四张表依次连起来：applications -> students -> prischools（用来取 District）-> secschools（用来取 Name 与 Banding）。WHERE 先筛出「九龙城区小学 + 已录取」，HAVING 再筛出「至少 3 封录取」。",
+      "a.3 执行结果（8 行）：DEF Secondary School (Band 1) 8、RST Secondary School (Band 1) 7、YUI Secondary School (Band 2) 4、KLT Secondary School (Band 2) 4、HKB Secondary School (Band 1) 3、TSW Secondary School (Band 3) 3、WST Secondary School (Band 2) 3、ISL Secondary School (Band 3) 3。",
+      "b.1 SELECT st.Name, ps.Name AS primarySchool, COUNT(*) AS acceptedOffers FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID WHERE a.Status = 'Accepted' GROUP BY st.StudentID, st.Name, ps.Name HAVING COUNT(*) > (SELECT AVG(c) FROM (SELECT COUNT(*) AS c FROM applications a2 JOIN students st2 ON a2.StudentID = st2.StudentID WHERE a2.Status = 'Accepted' AND st2.pschoolID = st.pschoolID GROUP BY a2.StudentID)) ORDER BY acceptedOffers DESC, st.Name;",
+      "b.2 内层子查询用 st2.pschoolID = st.pschoolID 引用外层当前学生的所属小学，所以是相关子查询：外层每换一组小学，内层就重算一次该小学学生的平均录取数；内层先按学生分组得到每人录取数，再取平均。",
+      "b.3 执行结果（12 行）：Tony (MNO Primary) 4；Erin、Frank、Ryan (ABC Primary) 各 3；Jack (MNO Primary) 3；Irene、Nathan (HKL Primary) 各 3；Mandy (XYZ Primary) 3；Gary、Susan (XYZ Primary) 各 2；Julia (QWE Primary) 2；Queenie (PQR Primary) 2。",
+      "c.1 (i) SELECT DISTINCT ss.Name FROM applications a JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE a.Status = 'Accepted' AND a.StudentID IN (SELECT StudentID FROM students WHERE pschoolID = 1) ORDER BY ss.Name;  非相关子查询先查出 ABC Primary School 的学生，再用 IN 过滤；DISTINCT 去掉同一所中学的重复行。执行结果（8 所）：DEF、HKB、ISL、KLT、RST、TSW、WST、YUI Secondary School。",
+      "c.2 (ii) SELECT ss.Name FROM secschools ss WHERE ss.sschoolID NOT IN (SELECT a.sschoolID FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID WHERE ps.District = 'Tuen Mun' AND a.Status = 'Accepted') ORDER BY ss.Name;  用 NOT IN 表达「没有收过」。执行结果（4 所）：KLT、RST、TSW、YUI Secondary School。",
+      "c.3 提醒：NOT IN 在子查询结果含 NULL 时会返回空集，所以子查询里要保证列不为 NULL（例如上面用 sschoolID 这一非空外键）。",
+      "d.1 SELECT ps.District, COUNT(*) AS numberOfStudents FROM students st JOIN prischools ps ON st.pschoolID = ps.pschoolID GROUP BY ps.District ORDER BY numberOfStudents DESC LIMIT 3;  执行结果：Kowloon Tong 17、Tseung Kwan O 7、Tuen Mun 6。（课程提醒：有些 SQL 服务器不支持 LIMIT，答案里说明即可。）",
+      "e.1 SELECT ss.Name, COUNT(DISTINCT a.StudentID) AS distinctApplicants FROM applications a JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE ss.District = 'Kowloon Tong' GROUP BY ss.sschoolID, ss.Name HAVING COUNT(DISTINCT a.StudentID) > 5 ORDER BY distinctApplicants DESC;  执行结果（3 行）：DEF Secondary School 20、HKB Secondary School 14、WST Secondary School 11。",
+      "e.2 COUNT(DISTINCT a.StudentID) 与 COUNT(*) 的区别：同一个学生可以申请同一所中学多次（不同申请记录），要统计「不同的申请人」必须用 COUNT(DISTINCT ...)。"
+     ],
+     "answer_zh": "a 四表连接 + WHERE（九龙城区小学 + Accepted）+ GROUP BY + HAVING >= 3 + ORDER BY DESC，8 行（DEF 8、RST 7、YUI 4、KLT 4、HKB 3、TSW 3、WST 3、ISL 3）。b 相关子查询，内层用 st2.pschoolID = st.pschoolID 引用外层，先按学生分组求录取数再取平均，12 行（Tony 4，其余为 3 或 2）。c (i) 用 IN 子查询 + DISTINCT，8 所中学；(ii) 用 NOT IN 子查询，4 所（KLT、RST、TSW、YUI）。d GROUP BY district + ORDER BY DESC + LIMIT 3：Kowloon Tong 17、Tseung Kwan O 7、Tuen Mun 6。e COUNT(DISTINCT StudentID) + HAVING > 5：DEF 20、HKB 14、WST 11。",
+     "answer_en": "a. SELECT ss.Name AS secondarySchool, ss.Banding, COUNT(*) AS acceptedFromKowloonTong FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE ps.District = 'Kowloon Tong' AND a.Status = 'Accepted' GROUP BY ss.sschoolID, ss.Name, ss.Banding HAVING COUNT(*) >= 3 ORDER BY acceptedFromKowloonTong DESC;  The four tables are joined in the order applications -> students -> prischools (for the district) -> secschools (for the name and the banding). The result has 8 rows: DEF Secondary School (banding 1) 8, RST Secondary School (banding 1) 7, YUI Secondary School (banding 2) 4, KLT Secondary School (banding 2) 4, HKB Secondary School (banding 1) 3, TSW Secondary School (banding 3) 3, WST Secondary School (banding 2) 3 and ISL Secondary School (banding 3) 3.\nb. SELECT st.Name, ps.Name AS primarySchool, COUNT(*) AS acceptedOffers FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID WHERE a.Status = 'Accepted' GROUP BY st.StudentID, st.Name, ps.Name HAVING COUNT(*) > (SELECT AVG(c) FROM (SELECT COUNT(*) AS c FROM applications a2 JOIN students st2 ON a2.StudentID = st2.StudentID WHERE a2.Status = 'Accepted' AND st2.pschoolID = st.pschoolID GROUP BY a2.StudentID)) ORDER BY acceptedOffers DESC, st.Name;  The inner query uses st2.pschoolID = st.pschoolID, a value from the outer query, so it is a correlated subquery that is recomputed for each primary school; inside it the applications are first grouped per student and the average of those counts is taken. 12 students qualify, for example Tony of MNO Primary School with 4 accepted offers, and Erin, Frank and Ryan of ABC Primary School with 3 each.\nc. (i) SELECT DISTINCT ss.Name FROM applications a JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE a.Status = 'Accepted' AND a.StudentID IN (SELECT StudentID FROM students WHERE pschoolID = 1) ORDER BY ss.Name;  This is a non-correlated subquery: the students of ABC Primary School are found first and the IN operator filters the applications; DISTINCT removes the repeated schools. It returns 8 schools: DEF, HKB, ISL, KLT, RST, TSW, WST and YUI Secondary School. (ii) SELECT ss.Name FROM secschools ss WHERE ss.sschoolID NOT IN (SELECT a.sschoolID FROM applications a JOIN students st ON a.StudentID = st.StudentID JOIN prischools ps ON st.pschoolID = ps.pschoolID WHERE ps.District = 'Tuen Mun' AND a.Status = 'Accepted') ORDER BY ss.Name;  The NOT IN expresses 'received no offer'. It returns 4 schools: KLT, RST, TSW and YUI Secondary School. Note that NOT IN returns an empty set if the subquery can produce a NULL, so the subquery should project a NOT NULL column such as sschoolID.\nd. SELECT ps.District, COUNT(*) AS numberOfStudents FROM students st JOIN prischools ps ON st.pschoolID = ps.pschoolID GROUP BY ps.District ORDER BY numberOfStudents DESC LIMIT 3;  The result is Kowloon Tong 17, Tseung Kwan O 7 and Tuen Mun 6. Some SQL servers do not support the LIMIT keyword, which should be mentioned in the answer.\ne. SELECT ss.Name, COUNT(DISTINCT a.StudentID) AS distinctApplicants FROM applications a JOIN secschools ss ON a.sschoolID = ss.sschoolID WHERE ss.District = 'Kowloon Tong' GROUP BY ss.sschoolID, ss.Name HAVING COUNT(DISTINCT a.StudentID) > 5 ORDER BY distinctApplicants DESC;  The result is DEF Secondary School 20, HKB Secondary School 14 and WST Secondary School 11. COUNT(DISTINCT a.StudentID) is required because one student may create several application rows for the same school, and we want the number of different applicants.",
+     "check_zh": "a 检查四张表是否都连上（applications -> students -> prischools -> secschools），以及 WHERE 与 HAVING 是否分工正确。b 检查内层子查询有没有引用外层的 pschoolID（没有引用就不是相关子查询），并检查内层是否先按学生分组再取平均。c (i) 检查有没有用 DISTINCT；(ii) 检查用的是 NOT IN 而不是 LEFT JOIN ... IS NULL。d 检查有没有 ORDER BY + LIMIT 3。e 检查是不是用 COUNT(DISTINCT StudentID) 而不是 COUNT(*)。",
+     "rubric": [
+      {
+       "criterion": "a 四表连接正确并用 WHERE 过滤（九龙城区 + Accepted）",
+       "marks": 1
+      },
+      {
+       "criterion": "a 用 GROUP BY + HAVING >= 3 + ORDER BY DESC，结构完整",
+       "marks": 1
+      },
+      {
+       "criterion": "a 结果正确（8 行，DEF 8、RST 7、YUI 4、KLT 4、HKB/TSW/WST/ISL 各 3）",
+       "marks": 2
+      },
+      {
+       "criterion": "b 写出相关子查询，内层引用外层的 pschoolID 且先按学生分组再平均",
+       "marks": 2
+      },
+      {
+       "criterion": "b 结果正确（12 位学生，Tony 4 封）",
+       "marks": 1
+      },
+      {
+       "criterion": "b 说明相关子查询为何要反复执行",
+       "marks": 1
+      },
+      {
+       "criterion": "c (i) 用 IN 子查询 + DISTINCT，结果 8 所中学",
+       "marks": 3
+      },
+      {
+       "criterion": "c (ii) 用 NOT IN 子查询，结果 4 所中学（KLT、RST、TSW、YUI）",
+       "marks": 2
+      },
+      {
+       "criterion": "d GROUP BY + ORDER BY DESC + LIMIT 3，结果正确（17 / 7 / 6）",
+       "marks": 2
+      },
+      {
+       "criterion": "e 用 COUNT(DISTINCT StudentID) 与 HAVING > 5，结果正确（20 / 14 / 11）",
+       "marks": 3
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "SQL 五小问含相关子查询、IN/NOT IN、DISTINCT 与 LIMIT，结果已实际跑出",
+     "confidence": 0.85,
+     "knowledge": "程序",
+     "cognitive": "apply,analyze"
+    }
+   }
+  ]
+ }
+]
