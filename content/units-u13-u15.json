@@ -1,0 +1,1794 @@
+[
+ {
+  "id": "U13",
+  "title_zh": "数据库与关系模型",
+  "title_en": "Databases and the Relational Model",
+  "scope": "core",
+  "lecture": "L10 p.3–p.41",
+  "weight": "约 6 分（概念解释为主）",
+  "prerequisites": [],
+  "goals": [
+   "能解释用简单文件存数据的冗余问题，以及由它引起的删除、更新、插入三种修改异常",
+   "能说出关系数据库与 NoSQL 各自的适用条件，并解释关系数据库带来的三点好处",
+   "能说出数据库系统的四个组成部分、DBMS 的角色与数据库所包含的内容",
+   "能区分候选键、主键、复合键、代理键与外键，并解释参照完整性",
+   "能说明关系的性质（什么才算一张关系表）以及空值的三种可能含义"
+  ],
+  "intuition": "招生办用一张 Excel 维护学生与中学名单时，同一位中学的名字和 Band 要在每个学生的行里抄一遍：改一次 Band 要改几十格，删掉一行学生记录就连中学的资料也一起没了。关系数据库做的事就是把这张表按概念拆开，并用键和约束把拆开后的表重新管住。",
+  "terms": [
+   {
+    "zh": "冗余",
+    "en": "Redundancy",
+    "def": "同一信息在文件中被重复存放；一位讲师教 4 门课，其姓名、ID、办公室就出现 4 次（L10 p.4）",
+    "confuse": "冗余本身不是错，问题是它会引出三种修改异常"
+   },
+   {
+    "zh": "修改异常",
+    "en": "Modification anomalies",
+    "def": "删除异常、更新异常、插入异常（L10 p.6–p.8）",
+    "confuse": "三种异常都由「冗余 + 一行含多个业务概念」共同造成"
+   },
+   {
+    "zh": "实体",
+    "en": "Entity",
+    "def": "对用户或组织有重要意义、需以属性形式捕捉并存储的事物；一个实体只代表一个概念，如 course、instructor（L10 p.25）",
+    "confuse": "实体的属性会变成关系中的列"
+   },
+   {
+    "zh": "关系",
+    "en": "Relation",
+    "def": "满足特定性质的二维表（L10 p.26）",
+    "confuse": "所有表都是关系？不——只有满足性质的表才是关系（L10 p.28）"
+   },
+   {
+    "zh": "元数据",
+    "en": "Metadata",
+    "def": "描述数据库中数据结构的数据，例如 Instructor ID 的数据类型是 Integer（L10 p.20）",
+    "confuse": "元数据是「关于数据的数据」，不是用户业务数据"
+   },
+   {
+    "zh": "候选键",
+    "en": "Candidate key",
+    "def": "能唯一标识一行的一个或多个列；之所以叫「候选」是因为它有潜力成为主键（L10 p.33）",
+    "confuse": "候选键与主键的区别只在于「有没有被选中」"
+   },
+   {
+    "zh": "主键",
+    "en": "Primary key",
+    "def": "被选为该关系主键的候选键；知道主键值即可唯一确定一行（L10 p.33–34）",
+    "confuse": "主键不能为空、不能重复"
+   },
+   {
+    "zh": "复合键",
+    "en": "Composite key",
+    "def": "由两个或多个属性组合而成、用以保证唯一性的键，如航班号 + 日期（L10 p.33、p.35）",
+    "confuse": "复合键不等于外键；外键也可以由多列组成"
+   },
+   {
+    "zh": "代理键",
+    "en": "Surrogate key",
+    "def": "由 DBA 人为加入关系、专门充当主键的唯一数值，对用户无意义；常用于避免使用复合键（L10 p.36–37）",
+    "confuse": "代理键不是外键，它不指向任何其他表"
+   },
+   {
+    "zh": "外键",
+    "en": "Foreign key",
+    "def": "一张表中唯一标识另一表某行（即另一表主键）的字段或字段集合（L10 p.39）",
+    "confuse": "外键值本身不唯一（可以重复），它只是被引用的那把「钥匙」"
+   },
+   {
+    "zh": "参照完整性",
+    "en": "Referential integrity",
+    "def": "外键的每一个取值都必须匹配另一个表中已有主键的取值（L10 p.40）",
+    "confuse": "没有匹配的父行时，DBMS 不允许插入该子行"
+   },
+   {
+    "zh": "空值",
+    "en": "Null",
+    "def": "表示没有数据，与 0、空格字符、空字符串或制表符都不同（L10 p.41）",
+    "confuse": "空值含义有歧义：可能是未知、尚未决定、不适用"
+   },
+   {
+    "zh": "无模式数据库",
+    "en": "NoSQL",
+    "def": "非关系数据库；当数据结构相对简单、数据量极大、可以接受轻微数据不一致时有用（L10 p.10）",
+    "confuse": "NoSQL 不是「不要用 SQL」，而是不用关系表/固定模式"
+   }
+  ],
+  "principles": [
+   {
+    "title": "文件式存储的三个修改异常",
+    "body": "文件中每一行只代表一条记录，同一信息会重复出现（冗余），且一行可能包含多个业务概念。两者叠加产生三种修改异常：删除异常——删掉一条课程记录时，讲师信息也一并丢失；更新异常——讲师改名要同步改 ID、办公室、电话，每行都要改，漏改一处数据就不一致；插入异常——想登记一位尚未开课的新讲师，还得填入无意义的课程信息。",
+    "formula": "删除异常 / 更新异常 / 插入异常",
+    "conditions": "课件 L10 p.4–p.8 的讲师-课程例子；补救办法是拆表（L10 p.9）"
+   },
+   {
+    "title": "关系数据库与 NoSQL 的取舍",
+    "body": "关系数据库把一个文件拆成若干表，一个概念一张表，需要时再用匹配的键值把表连接起来（L10 p.9、p.12）。它最小化数据冗余、保留概念之间的复杂关系、允许部分数据（空值），并为表单和报表提供稳固基础（L10 p.14）。NoSQL 用于大数据与机器学习场景，当数据结构相对简单、数据量极大、可以接受轻微数据不一致时更合适（L10 p.10）。",
+    "formula": "关系库：拆表 → 最小冗余 + 保留复杂关系；NoSQL：简单结构 + 超大数据 + 可容忍小不一致",
+    "conditions": "课件未讲具体 NoSQL 产品与适用例子，考试写课件层面的理由即可"
+   },
+   {
+    "title": "数据库系统的四个组成部分与 DBMS 职责",
+    "body": "四个组成部分是：数据库应用（Database applications）、数据库（Databases）、用户（Users）、数据库管理系统（DBMS）（L10 p.15）。数据库应用是用户与 DBMS 之间的中介（网站、移动应用），不能直接访问数据，必须经由 DBMS（L10 p.16、p.18）。DBMS 是守门人（gatekeeper）：创建、处理并管理它所控制的数据库（L10 p.19），其职责包括创建数据库/表/表间关系、读取数据、修改数据、维护结构、执行规则、控制并发、提供安全、备份与恢复（L10 p.22）。",
+    "formula": "用户 → 数据库应用 → DBMS（守门人）→ 数据库",
+    "conditions": "「DBMS 负责什么、应用程序不负责什么」是常考辨析点"
+   },
+   {
+    "title": "数据库的内容与自描述性",
+    "body": "数据库是「自描述的相关记录集合」（self-describing collection of related records）：结构定义本身也在数据库里（L10 p.20）。数据库内容包括：用户数据、元数据、索引与其他开销数据、应用元数据（L10 p.21）。元数据是描述数据结构的数据，例如某个列的数据类型。",
+    "formula": "数据库内容 = 用户数据 + 元数据 + 索引/开销数据 + 应用元数据",
+    "conditions": "「元数据 = 关于数据的数据」是标准答法"
+   },
+   {
+    "title": "关系的性质与键的分类",
+    "body": "关系是二维表，且满足：行是实体实例、列是实体属性、单元格只放一个值、同列同类型、每列列名唯一、列的顺序无关、行的顺序无关、不存在两行完全相同（L10 p.26）。违反者如重复行、一个单元格放多个值（L10 p.27–28）都不是关系。键分为唯一键与不唯一键：唯一键包括候选键、主键、复合键、代理键；不唯一键指外键（L10 p.30–33）。",
+    "formula": "候选键 → 被选为 → 主键；候选键可由多列构成 → 复合键；人为加的唯一数值键 → 代理键",
+    "conditions": "「所有表都是关系」是错的；代理键要能说明「为何加」（避免复合键、无自然主键）"
+   },
+   {
+    "title": "参照完整性、级联与空值",
+    "body": "参照完整性规定外键的每个取值都必须匹配已有主键取值；若 Instructor ID 4 在 INSTRUCTOR 表不存在，DBMS 不允许插入该新记录（L10 p.23、p.40）。空值表示没有数据（L10 p.41）。SQL 中可用 CONSTRAINT … PRIMARY KEY / FOREIGN KEY … REFERENCES 表达这些规则（L10 p.49–p.51），并可配合 ON DELETE CASCADE / ON UPDATE CASCADE（L10 p.53–55）——这属于 U14 的内容。",
+    "formula": "外键值 ∈ 父表主键值集合",
+    "conditions": "空值有三种不同含义：未知、尚未决定、不适用——回答时要说明它与 0/空串的区别"
+   }
+  ],
+  "demo": {
+   "title": "示范：把一张「课程 + 讲师」文件拆成三张表（L10 p.6–p.13）",
+   "steps": [
+    "原始文件一行含课程信息（Course ID、Course Name）与讲师信息（Instructor ID、Instructor Name、Office、Phone），一位讲师教 4 门课就被抄 4 遍。",
+    "按概念拆分：COURSE 表（Course ID、Course Name）、INSTRUCTOR 表（Instructor ID、Instructor Name、Office、Phone Number）、COURSE_INSTRUCTOR 表（Course ID、Instructor ID）。",
+    "重复信息只保留一份：LIU, Yang 只在 INSTRUCTOR 表出现一次，其办公室 RRS631 也只出现一次。",
+    "多对多关系用中间表表达：COURSE_INSTRUCTOR 里 (COMP7990,3)、(COMP4125,3)、(COMP7820,3)、(COMP4115,3)、(COMP4405,2) 五行表示五门课的授课关系。",
+    "需要完整信息时再连接：INSTRUCTOR 与 COURSE_INSTRUCTOR 用 InstructorID 匹配、COURSE 与 COURSE_INSTRUCTOR 用 CourseID 匹配，即可还原原来的视图。",
+    "删除 COMP4405 只会删掉 COURSE_INSTRUCTOR 的一行，LIU, Yang 的资料仍在 INSTRUCTOR 表里，删除异常消失。"
+   ],
+   "note": "通用步骤：识别文件中的业务概念 → 一概念一表 → 用外键/中间表表达关系 → 查询时再连接。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "写「所有表都是关系」",
+    "why": "课件 L10 p.28：所有关系都是表，但不是所有表都是关系（存在重复行、一个单元格放多个值的表）",
+    "right": "要说出关系的性质清单，并举出反例（重复行、多值单元格）"
+   },
+   {
+    "wrong": "把代理键说成外键，或说代理键有业务含义",
+    "why": "课件 L10 p.36：代理键是唯一数值、对用户无意义，常用于避免复合键",
+    "right": "代理键与外键分属两类：代理键是唯一键，外键是不唯一键"
+   },
+   {
+    "wrong": "说「空值就是 0 或空字符串」",
+    "why": "课件 L10 p.41：空值表示没有数据，与 0、空格、空字符串、Tab 都不同",
+    "right": "说明空值含义有歧义：未知 / 尚未决定 / 不适用"
+   },
+   {
+    "wrong": "说参照完整性只禁止插入孤儿记录",
+    "why": "课件 L10 p.23 强调的是 DBMS 会拒绝不满足条件的操作",
+    "right": "可以补充：父行被删除或主键被更新时的行为由外键的 ON DELETE / ON UPDATE 规则决定（U14 内容）"
+   },
+   {
+    "wrong": "说 NoSQL 一定比关系数据库先进",
+    "why": "课件 L10 p.10 只给出 NoSQL 适用的三个条件",
+    "right": "按课件写适用条件：结构相对简单、数据量极大、可接受轻微不一致"
+   },
+   {
+    "wrong": "把索引、事务、范式化（3NF/BCNF）、存储过程写进本单元答案",
+    "why": "课件 L10 未讲这些内容",
+    "right": "本单元只答：冗余与三种异常、关系库 vs NoSQL、数据库系统四组件、DBMS 职责、数据库内容与元数据、关系性质、键、参照完整性、空值"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U13-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "冗余与三种修改异常",
+    "prompt_en": "Explain the problems of storing data in simple files. What is redundancy, and what are the three modification anomalies it causes? Give one short example of each.",
+    "hint_zh": "先讲文件里为什么会重复存同一信息（L10 p.4），再按「删／改／插」三种操作分别说明会出什么错（L10 p.6–p.8），每个都扣在讲师-课程例子上。",
+    "answer": {
+     "approach_zh": "三问三答：什么是冗余、它带来哪三种修改异常、每种的具体后果是什么。",
+     "steps_zh": [
+      "冗余：文件中每一行只代表一条记录，同一信息被重复输入；讲师教 4 门课，其姓名、ID、办公室就在文件中出现 4 次，浪费存储空间（L10 p.4）。",
+      "删除异常：若 COMP4405 停课并删掉该行，讲师 LIU, Yang 的信息也一并丢失（L10 p.6）。",
+      "更新异常：讲师 Zhang, Lu 改成 LIU, YANG，必须同时改该行的 Instructor ID、Office、Phone Number，漏改任何一处数据就不一致（L10 p.7）。",
+      "插入异常：登记一位尚未开课的新讲师，必须先填入课程 ID 与课程名等无意义信息（L10 p.8）。",
+      "根源：冗余 + 一行包含多个业务概念（讲师信息 + 课程信息），补救办法是按概念拆表（L10 p.9）。"
+     ],
+     "answer_zh": "文件存储的同一信息会重复存放（冗余）；由此产生删除异常、更新异常、插入异常；拆成按概念分开的表即可消除。",
+     "answer_en": "In a simple file each row stands for one record on its own, so the same information may be entered several times: if an instructor teaches 4 courses, the instructor's name, ID and office appear 4 times, which costs more storage space than necessary. Redundancy and multiple business concepts in one row create three modification anomalies. Deletion anomaly: if course COMP4405 is cancelled and its row is deleted, the instructor's information is also lost. Update anomaly: if an instructor's name is changed, the instructor ID, office and phone number must also be changed in every duplicated row, and any missed row leaves inconsistent data. Insertion anomaly: to record a new instructor who is not yet teaching, dummy course ID and course name information has to be entered. The remedy is to break the file up into separate tables, one per business concept.",
+     "check_zh": "自检：三种异常各占一分、例子里是否出现了「重复信息被同步修改」「删了一行连带丢别的信息」「插新记录要填空信息」这三个特征；不要把三种异常写混。",
+     "rubric": [
+      {
+       "criterion": "正确解释冗余（同一信息重复存放、浪费空间）并给出课程/讲师例子",
+       "marks": 1
+      },
+      {
+       "criterion": "准确说明删除异常与更新异常（含漏改导致不一致的后果）",
+       "marks": 1
+      },
+      {
+       "criterion": "准确说明插入异常并指出解决方向是拆表",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "只需回忆课件 L10 p.4–p.9 的定义与三个例子，无计算",
+     "confidence": 0.92,
+     "knowledge": "概念",
+     "cognitive": "remember, understand"
+    }
+   },
+   {
+    "id": "U13-Q02",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "数据库系统四组件、DBMS 职责、数据库内容",
+    "prompt_en": "What are the four components of a database system? What is the role of the DBMS, and what does a database contain?",
+    "hint_zh": "四个组件照 L10 p.15 写；DBMS 的角色用「gatekeeper」这个词；数据库内容照 L10 p.21 的四类写。",
+    "answer": {
+     "approach_zh": "先列四组件与数据流向，再说明 DBMS 是守门人并列举其职责，最后说明数据库里装了哪些东西。",
+     "steps_zh": [
+      "四个组件：数据库应用（Database applications）、数据库（Databases）、用户（Users）、数据库管理系统（DBMS）（L10 p.15）。",
+      "数据流向：用户使用数据库应用（网站、移动 App、报表表单）→ 应用不能直接访问数据 → 必须经过 DBMS → 才能存取数据库（L10 p.16–p.18）。",
+      "DBMS 是守门人（gatekeeper）：创建、处理并管理它所控制的数据库（L10 p.19）；职责包括创建数据库/表/表间关系、读取数据、修改数据（插入、更新、删除）、维护数据库结构、执行规则、控制并发、提供安全、执行备份与恢复（L10 p.22）。",
+      "数据库是「自描述的相关记录集合」，结构定义本身也存放在库里（L10 p.20）。",
+      "数据库内容包括四类：用户数据、元数据、索引与其他开销数据、应用元数据（L10 p.21）；元数据是描述数据结构的数据，例如 Instructor ID 的数据类型是 Integer。"
+     ],
+     "answer_zh": "四组件：数据库应用、数据库、用户、DBMS；DBMS 是应用与数据库之间的守门人，负责建库建表建关系、增删改查、维护结构、执行规则、控制并发、安全与备份恢复；数据库内含用户数据、元数据、索引与其他开销数据、应用元数据。",
+     "answer_en": "The four components of a database system are database applications, databases, users, and the Database Management System (DBMS). Users interact with the system through database applications such as data-driven websites, mobile apps and report forms; these applications cannot directly access the data and must go through the DBMS. The DBMS serves as a gatekeeper: it creates, processes and administers the databases it controls, creating databases, tables and relationships between tables, reading data, modifying data (insert, update, delete), maintaining database structures, enforcing rules, controlling concurrency, providing security, and performing data backup and recovery. The database is a self-describing collection of related records, and its contents are user data, metadata (data describing the structure of the data, e.g. the data type of Instructor ID is Integer), indexes and other overhead data, and application metadata.",
+     "check_zh": "自检：四个组件是否齐（少一个就扣分）；有没有说清「应用程序不能直接访问数据」；数据库内容是否写了四类而不是只写「用户数据」。",
+     "rubric": [
+      {
+       "criterion": "正确列出数据库系统的四个组成部分",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 DBMS 作为守门人的角色并列举主要职责",
+       "marks": 1
+      },
+      {
+       "criterion": "说明数据库的自描述性与四类内容（含元数据含义）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "课件 L10 p.15–p.22 的清单式内容，属于直接回忆",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "remember, understand"
+    }
+   },
+   {
+    "id": "U13-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "explanation",
+    "marks": 6,
+    "topic": "关系的性质与键的分类、参照完整性",
+    "prompt_en": "Explain what a relation is and state its characteristics. Then explain the difference between a candidate key, a primary key, a composite key and a surrogate key. Finally, explain what referential integrity means.",
+    "hint_zh": "关系性质按 L10 p.26 的八条逐条写；四种键按 L10 p.30–p.37 分别写，并点出代理键「无业务含义、用来避免复合键」；参照完整性用 L10 p.40 的原话：外键的每个取值必须匹配已有主键的取值。",
+    "answer": {
+     "approach_zh": "把题目拆成三块：关系的判定条件 → 四种键的差别 → 参照完整性。答键时用「定义 + 例子 + 差别」三段式，避免只罗列名词。",
+     "steps_zh": [
+      "关系 = 满足特定性质的二维表（L10 p.26）：行存放实体实例的数据，列存放实体属性的数据，单元格只放一个值，同一列所有值同类型，每列列名唯一，列的顺序无关，行的顺序无关，不允许存在两行完全相同。",
+      "反例（L10 p.27–28）：出现两行完全相同、或一个单元格塞了多个值（如电话 '34112001,51091111'）的表不是关系。",
+      "键的总分类（L10 p.30–32）：唯一键（候选键、主键、复合键、代理键）与不唯一键（外键）。",
+      "候选键：能唯一标识一行的一个或多个列；叫「候选」是因为它有潜力成为主键（L10 p.33）。",
+      "主键：被选出来充当该关系主键的候选键；知道主键值即可唯一确定一行（L10 p.33–34）。",
+      "复合键：由两个或多个属性组合起来保证唯一的键，例如航班号 + 日期（L10 p.33、p.35）。",
+      "代理键：由 DBA 人为加入关系的唯一数值，专门充当主键，对用户没有意义；常用于避免使用复合键或本就没有自然主键时（L10 p.36–37）。",
+      "外键：另一表中某行（通常是主键）的标识字段；外键值本身可以不唯一（L10 p.39）。",
+      "参照完整性：外键的每一个取值都必须匹配另一个表中已存在主键的取值；若 Instructor ID 4 在 INSTRUCTOR 表不存在，DBMS 不会允许插入该新记录（L10 p.23、p.40）。"
+     ],
+     "answer_zh": "关系是满足八条性质的二维表；键分唯一键（候选键、主键、复合键、代理键）与外键；候选键是未被选中的唯一键，主键是被选中的候选键，复合键由多列组成，代理键是人为加入、对用户无意义的唯一数值键；参照完整性要求外键每个取值都匹配父表已有主键取值。",
+     "answer_en": "A relation is a two-dimensional table with specific characteristics: rows contain data about instances of an entity, columns contain data about attributes of the entity, cells of the table hold a single value, all values in a column are of the same data type, each column has a unique name, the order of the columns is unimportant, the order of the rows is unimportant, and no two rows can be identical. All relations are tables, but not all tables are relations: a table with identical rows, or with multiple values in a cell, is not a relation. Keys are divided into unique keys and non-unique keys. A candidate key is one or more columns whose values uniquely identify a row; it is called candidate because it has the potential to become the primary key. A primary key is the candidate key that has been chosen as the main key of the relation, so that knowing its value uniquely identifies a single row. A composite key is a key composed of two or more attributes for uniqueness, e.g. flight number plus date. A surrogate key is a unique numeric value added to a relation by the database administrator to serve as the primary key; its values have no meaning to users, and surrogate keys are often used to avoid the use of a composite key or when no column can naturally serve as the primary key. A foreign key is a field or collection of fields in one table that uniquely identifies a row of another table (i.e. a primary key in another table). Referential integrity states that every value of a foreign key must match a value of an existing primary key; if Instructor ID 4 does not exist in the INSTRUCTOR table, the DBMS will not allow the new record to be added.",
+     "check_zh": "自检：① 关系性质有没有漏掉「单元格单值」「同列同类型」「无两行相同」；② 四种键是不是都点出了彼此差别（尤其候选键 vs 主键、代理键 vs 复合键）；③ 参照完整性有没有落到「外键值必须匹配已有主键值」这句可判定的规则上。",
+     "rubric": [
+      {
+       "criterion": "准确说明关系的性质并指出反例（重复行 / 多值单元格）",
+       "marks": 2
+      },
+      {
+       "criterion": "区分候选键、主键、复合键、代理键并说明各自用途",
+       "marks": 2
+      },
+      {
+       "criterion": "正确说明外键与参照完整性的含义",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "综合三块课件内容（L10 p.26–p.40），需要组织与区分但不需要计算",
+     "confidence": 0.88,
+     "knowledge": "概念",
+     "cognitive": "understand, analyze"
+    }
+   },
+   {
+    "id": "U13-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "analysis",
+    "marks": 5,
+    "topic": "在真实表结构上识别各类键",
+    "prompt_en": "Consider the table applications(StudentID, sschoolID, Status) with PRIMARY KEY (StudentID, sschoolID), FOREIGN KEY (StudentID) REFERENCES students(StudentID) and FOREIGN KEY (sschoolID) REFERENCES secschools(sschoolID). (a) Which columns are candidate keys of this table, and what kind of key is the declared PRIMARY KEY? (b) Which columns are foreign keys? (c) If the administrator wanted to avoid carrying a composite key into related tables, what could be added, and why is it called a surrogate key?",
+    "hint_zh": "逐条问自己：单独一列够不够唯一？（StudentID 单独不唯一，因为一个学生可申请多间中学）再对照 L10 p.33、p.35–p.37 的定义。",
+    "answer": {
+     "approach_zh": "先判断候选键（唯一且最小），再归类主键/外键，最后套用代理键的定义与用途。",
+     "steps_zh": [
+      "逐列检验：StudentID 单独不能唯一标识一行（一个学生可申请多间中学，applications 的主键正是用两者组合），sschoolID 单独同样不唯一（同一间中学可收到多个申请），Status 更不唯一。因此唯一的候选键只有 {StudentID, sschoolID} 这一组合。",
+      "被声明为主键的 PRIMARY KEY (StudentID, sschoolID) 因此是一个复合键（composite key），同时也是候选键中被选中当主键的那一个。",
+      "外键：StudentID 是指向 students(StudentID) 的外键，sschoolID 是指向 secschools(sschoolID) 的外键；两者都不唯一，属于不唯一键。",
+      "代理键方案：加入一个对用户无意义的唯一数值列（例如 applicationID INT），把它声明为 PRIMARY KEY，而 (StudentID, sschoolID) 降为 UNIQUE 约束（L10 p.36–37）。",
+      "理由：当没有自然列可充当主键、或主键是复合键时，代理键让子表只需带一个简单列，避免到处携带复合键（L10 p.37）。",
+      "本机验证：用 sqlite3 建表并插入两行相同 StudentID、不同 sschoolID 的记录，复合主键可正常插入；若把主键误写成 PRIMARY KEY(empId) 单列，第二行会被拒（实测报 UNIQUE constraint failed: EmployeeSkill.empId）。"
+     ],
+     "answer_zh": "候选键只有 {StudentID, sschoolID}；声明的主键是复合键；StudentID 与 sschoolID 都是外键；若要避免复合键，可加入对用户无意义的唯一数值代理键并把原组合改为 UNIQUE。",
+     "answer_en": "In applications(StudentID, sschoolID, Status) neither StudentID nor sschoolID alone identifies a row uniquely: a student may apply to several secondary schools and a secondary school may receive many applications, so the only candidate key is the combination {StudentID, sschoolID}. The declared PRIMARY KEY (StudentID, sschoolID) is therefore a composite key, and it is the candidate key that has been chosen as the primary key. StudentID is a foreign key referencing students(StudentID) and sschoolID is a foreign key referencing secschools(sschoolID); both are non-unique keys. If the administrator wanted to avoid carrying a composite key into related tables, a surrogate key could be added: a unique numeric column such as applicationID that has no meaning to users and is declared as the PRIMARY KEY, while (StudentID, sschoolID) becomes a UNIQUE constraint. Surrogate keys are used when no column can naturally serve as the primary key or when the primary key would otherwise be a composite key, because the child tables then need to carry only one simple column.",
+     "check_zh": "自检：有没有误说 StudentID 是本表的候选键（它在 students 表是主键，在 applications 表不是）；有没有说明代理键「无业务含义」且可用于避免复合键。",
+     "rubric": [
+      {
+       "criterion": "正确判定唯一候选键为 {StudentID, sschoolID} 并说明单列为何不唯一",
+       "marks": 2
+      },
+      {
+       "criterion": "正确判定主键为复合键、识别两个外键",
+       "marks": 1
+      },
+      {
+       "criterion": "给出代理键方案并说明其用途与无业务含义的特征",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "把课件上的键分类套到具体表结构上，属于迁移应用",
+     "confidence": 0.85,
+     "knowledge": "概念, 应用",
+     "cognitive": "analyze, apply"
+    },
+    "mother_id": "U13-Q03",
+    "transformation": {
+     "type": "representation",
+     "invariants": "候选键/主键/复合键/代理键/外键/参照完整性的定义完全不变（U13-Q03 的内容）",
+     "changes": "不再问抽象定义，而是给出一张真实表 applications 及其已声明的约束，要求逐条判定各类键并设计代理键",
+     "purpose": "检验学生能否把键的理论分类落到具体表结构上，而不是只会背定义"
+    }
+   },
+   {
+    "id": "U13-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 5,
+    "topic": "诊断违反关系性质的表结构",
+    "prompt_en": "A company stores its training records in one table: course(courseID, courseName, instructorID, instructorName, office, phone). The table contains two identical rows for instructor Zhang, Lu, and in one row the phone column stores '34112001,51091111'. (a) Which characteristics of a relation does this table violate? (b) Which modification anomalies will occur? (c) How should the design be changed?",
+    "hint_zh": "逐条对照 L10 p.26 的关系性质清单（尤其「单元格只放一个值」「不允许两行完全相同」），再对照 L10 p.6–p.8 的三种异常。",
+    "answer": {
+     "approach_zh": "先判「是不是关系」（对照性质清单），再判「拆表前会有哪些异常」，最后给拆法。",
+     "steps_zh": [
+      "违反的性质：① 单元格只放一个值——phone 存了 '34112001,51091111' 两个号码（L10 p.28）；② 不允许两行完全相同——出现了两行完全一致的 Zhang, Lu 记录（L10 p.28）。因此它不是关系，只是一张表（L10 p.28：所有关系都是表，但并非所有表都是关系）。",
+      "冗余：一行里同时含课程信息与讲师信息，讲师的姓名、办公室、电话被重复存放（L10 p.5）。",
+      "删除异常：删掉 Zhang, Lu 的其中一条课程记录，另一条课程就失去了对应的讲师信息；若某位讲师只教一门课，删课即失人（L10 p.6）。",
+      "更新异常：讲师改名/换办公室/换电话，要同时改所有重复行；漏改一处数据就矛盾（L10 p.7）。",
+      "插入异常：登记一位尚未开课的新讲师必须填入课程 ID、课程名等无意义信息（L10 p.8）。",
+      "改法：按概念拆表——COURSE(courseID, courseName)、INSTRUCTOR(instructorID, instructorName, office, phone)、COURSE_INSTRUCTOR(courseID, instructorID)（L10 p.9–p.13）；多值电话则拆成 INSTRUCTOR_PHONE(instructorID, phone) 或每行一个号码。",
+      "本机验证（把一个单元格里的多值拆成两行）：",
+      "CREATE TABLE InstructorPhone (",
+      "  instructorID INT NOT NULL,",
+      "  phone VARCHAR(20) NOT NULL,",
+      "  CONSTRAINT insPhonePk PRIMARY KEY (instructorID, phone)",
+      ");",
+      "INSERT INTO InstructorPhone (instructorID, phone) VALUES (2, '34112001');",
+      "INSERT INTO InstructorPhone (instructorID, phone) VALUES (2, '51091111');",
+      "查询结果为两行：2|34112001 与 2|51091111；再执行 DELETE FROM InstructorPhone WHERE instructorID = 2 AND phone = '34112001'; 后只剩 2|51091111 —— 一位讲师可以有多行电话，删掉其中一行不影响另一行。"
+     ],
+     "answer_zh": "它违反了「单元格只放单一值」与「不允许两行完全相同」两条性质，因此不是关系；因为讲师信息在行间重复，会产生删除、更新、插入三种异常；应拆成 COURSE、INSTRUCTOR、COURSE_INSTRUCTOR（必要时再加一张存放多电话的表）。",
+     "answer_en": "The table violates two characteristics of a relation: each cell must hold a single value, but the phone column stores '34112001,51091111', and no two rows can be identical, but two identical rows for instructor Zhang, Lu exist. Therefore the table is not a relation: all relations are tables, however not all tables are relations. Because instructor name, office and phone are repeated in every row that mentions the instructor, the three modification anomalies occur. Deletion anomaly: deleting one course row of an instructor also destroys the instructor information, or deleting the only course of an instructor loses that instructor. Update anomaly: if the instructor changes name, office or phone number, every duplicated row must be changed, and any missed row leaves inconsistent data. Insertion anomaly: to record a new instructor who teaches no course, dummy course information must be entered. The design should therefore be broken up by business concept into a COURSE table (courseID, courseName), an INSTRUCTOR table (instructorID, instructorName, office, phone) and a COURSE_INSTRUCTOR table (courseID, instructorID) that expresses the many-to-many relationship; if one instructor may have several phone numbers, those numbers are stored one per row in a separate table such as INSTRUCTOR_PHONE(instructorID, phone).",
+     "check_zh": "自检：有没有点名「重复行」和「单元格多值」这两条具体性质；三种异常是否都出现；拆表方案里有没有把多对多关系放到中间表。",
+     "rubric": [
+      {
+       "criterion": "指出被违反的关系性质（单元格单值、不允许重复行）",
+       "marks": 2
+      },
+      {
+       "criterion": "结合该表说明删除、更新、插入三种异常",
+       "marks": 2
+      },
+      {
+       "criterion": "给出按概念拆表（含中间表与多值处理）的改法",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "需要先判断「是否关系」再推异常，属于诊断型任务",
+     "confidence": 0.85,
+     "knowledge": "概念, 应用",
+     "cognitive": "analyze, evaluate"
+    },
+    "mother_id": "U13-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "关系性质清单、键的分类、参照完整性的定义不变",
+     "changes": "给出一个具体但错误的表结构（含重复行与多值单元格），要求判断它违反了哪些关系性质、会产生哪些异常、应如何拆表",
+     "purpose": "训练学生从「设计错误」反推概念，而不是正向背诵定义"
+    }
+   },
+   {
+    "id": "U13-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 5,
+    "topic": "参照完整性的执行与关系库/NoSQL 的选型",
+    "prompt_en": "(a) How does the DBMS enforce referential integrity in practice? Show a SQL statement that the DBMS would reject and explain why. (b) When is a NoSQL database a better choice than a relational database, and what trade-off does that choice make?",
+    "hint_zh": "用学案的 applications 表举例：插入一个不存在于 students 表的 StudentID。执行本机 sqlite3 时先开 PRAGMA foreign_keys = ON; 否则外键不会被检查（SQLite 默认关闭外键强制）。",
+    "answer": {
+     "approach_zh": "先讲规则（外键值必须匹配父表主键值）→ 用一条会被拒绝的 SQL 说明 → 再讲选型取舍。",
+     "steps_zh": [
+      "规则：参照完整性规定外键的每个取值都必须匹配另一个表中已有主键的取值（L10 p.40）；由 DBMS 在写入时强制执行（L10 p.23）。",
+      "被拒绝的语句（对应本机 sqlite3 实测）：",
+      "PRAGMA foreign_keys = ON;",
+      "INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S99999', 1, 'Accepted');",
+      "本机实测报错信息：Runtime error near line 12: FOREIGN KEY constraint failed (19)；该行被拒绝写入，因为 students 表中不存在 StudentID = 'S99999'。",
+      "反过来插入合法行则成功：INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S00004', 3, 'Pending');（S00004 与 sschoolID 3 都存在）。",
+      "父行被删除/主键被更新时的行为由外键规则决定（ON DELETE CASCADE / ON UPDATE CASCADE，见 U14；L10 p.53–p.55）。",
+      "选型（L10 p.10、p.14）：关系数据库把文件拆成按概念分的表，最小化冗余、保留概念间复杂关系、允许部分数据（空值），并为表单与报表提供稳固基础；NoSQL 在数据结构相对简单、数据量极大（效率重要）、且可以接受轻微数据不一致时更合适。",
+      "取舍：用 NoSQL 换来可扩展性与效率，代价是失去严格的结构约束与参照完整性保证，必须由应用层处理数据一致性。"
+     ],
+     "answer_zh": "DBMS 在写入时强制参照完整性：外键值必须匹配父表已有主键值，否则拒绝写入（实测插入不存在的 S99999 报 FOREIGN KEY constraint failed）；关系库能最小化冗余、保留复杂关系并允许空值，NoSQL 适合结构简单、超大数据、可容忍轻微不一致的场景，代价是牺牲严格约束与一致性。",
+     "answer_en": "Referential integrity is enforced by the DBMS at the time of the write: every value of a foreign key must match a value of an existing primary key in the parent table, otherwise the DBMS refuses the operation. For example, in the practice database the statement INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S99999', 1, 'Accepted'); is rejected with the error FOREIGN KEY constraint failed, because no student with StudentID 'S99999' exists in the students table, while the same statement with an existing StudentID succeeds. When the parent row is deleted or the parent key is updated, the behaviour is decided by the referential action declared on the foreign key (ON DELETE CASCADE, ON UPDATE CASCADE). A relational database splits the data into one table per business concept, which minimises redundancy, preserves complex relationships among concepts and allows partial data (null values), and it provides a solid foundation for user interface forms and reports. NoSQL is the better choice when the data structure is relatively simple, the amount of data is extremely large (efficiency is important) and some minor data inconsistency is acceptable. The trade-off is that the scalability and efficiency are gained at the cost of strict structural constraints and guaranteed referential integrity, so data consistency must be handled by the application.",
+     "check_zh": "自检：有没有给出可判定的拒绝理由（父表无此主键值）而不是泛泛说「外键无效」；有没有说明关系库与 NoSQL 各自的取舍理由（三个适用条件）。",
+     "rubric": [
+      {
+       "criterion": "说明参照完整性由 DBMS 在写入时强制执行，并给出被拒绝的语句与报错",
+       "marks": 2
+      },
+      {
+       "criterion": "给出关系库的三点好处与 NoSQL 的三个适用条件",
+       "marks": 2
+      },
+      {
+       "criterion": "说明选型取舍（效率与可扩展性 vs 严格约束与一致性）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "需要把「参照完整性」的定义落到一条真实会被拒绝的语句上，并作出选型判断",
+     "confidence": 0.83,
+     "knowledge": "概念, 应用",
+     "cognitive": "apply, evaluate"
+    },
+    "mother_id": "U13-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "参照完整性的定义、关系库与 NoSQL 的课件结论不变",
+     "changes": "把抽象概念换成「在真实练习库上写一条会被拒绝的 INSERT」并加上选型判断",
+     "purpose": "检验学生能否验证概念（真的跑出一条报错）并把概念迁移到技术选型场景"
+    }
+   }
+  ],
+  "mastery": [
+   "不看答案能解释冗余如何导致删除、更新、插入三种异常，并各举一例子",
+   "能说出关系数据库与 NoSQL 各自的适用条件与取舍",
+   "能区分候选键、主键、复合键、代理键、外键，并判断一个给定表结构中各列的角色",
+   "能解释参照完整性为什么会让某条 INSERT 被拒绝"
+  ]
+ },
+ {
+  "id": "U14",
+  "title_zh": "SQL 数据定义与数据修改",
+  "title_en": "SQL DDL and DML",
+  "scope": "core",
+  "lecture": "L10 p.42–p.67",
+  "weight": "约 8 分",
+  "prerequisites": [
+   "U13"
+  ],
+  "goals": [
+   "能说出 SQL 的三个子语言（DDL/DML/DCL）并各写一条语句",
+   "能按课件写法建表：列名、数据类型、NOT NULL、CONSTRAINT 命名、PRIMARY KEY、复合主键、FOREIGN KEY + REFERENCES",
+   "能说清 ON DELETE CASCADE 与 ON UPDATE CASCADE 的效果",
+   "能用 ALTER TABLE 给已有表加约束，并知道本机 SQLite 不支持 ADD CONSTRAINT",
+   "能安全地写 INSERT / UPDATE / DELETE，特别是理解 WHERE 缺失时的后果"
+  ],
+  "intuition": "建表就像给公司的档案柜画格子：格子怎么分、哪一格必须填、哪一格必须指向另一个柜子的编号，先定好规则，后面插资料、改资料才不会把柜子弄乱；CASCADE 就是「主柜子抽掉某份资料时，附带的资料自动一起清走」。",
+  "terms": [
+   {
+    "zh": "数据定义语言",
+    "en": "Data Definition Language (DDL)",
+    "def": "定义与管理数据库结构：CREATE、ALTER、DROP（L10 p.44、p.46）",
+    "confuse": "DDL 管结构，不动数据内容"
+   },
+   {
+    "zh": "数据操作语言",
+    "en": "Data Manipulation Language (DML)",
+    "def": "插入、更新、删除数据，以及查询取数（L10 p.44、p.60）",
+    "confuse": "SELECT 在课件里归入 DML 的「data retrieval」部分"
+   },
+   {
+    "zh": "数据控制语言",
+    "en": "Data Control Language (DCL)",
+    "def": "建立用户账号、管理权限（L10 p.44）",
+    "confuse": "课件只提一句，不展开具体语句"
+   },
+   {
+    "zh": "建表语句",
+    "en": "CREATE TABLE",
+    "def": "表名 + 括号内逐列写「列名 数据类型 [NOT NULL]」，末尾用 CONSTRAINT 写主键与外键（L10 p.47–p.51）",
+    "confuse": "列名在前、数据类型在后，顺序不能反"
+   },
+   {
+    "zh": "常用数据类型",
+    "en": "Common data types",
+    "def": "CHARACTER(n)/CHAR(n) 定长字符串、CHARACTER 等同 CHARACTER(1)、VARCHAR(n) 变长字符串、INTEGER 整数、DECIMAL(p,s) 精确小数、DATE 格式 YYYY-MM-DD（L10 p.48）",
+    "confuse": "CHARACTER 与 CHAR 同义；CHARACTER 单独写长度是 1"
+   },
+   {
+    "zh": "约束",
+    "en": "CONSTRAINT",
+    "def": "给约束命名，如 CONSTRAINT empPk PRIMARY KEY(empId)、CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId)（L10 p.49–p.51）",
+    "confuse": "CONSTRAINT 是给约束起名字，不写也能建表，但课件与考试都要求命名"
+   },
+   {
+    "zh": "主键",
+    "en": "PRIMARY KEY",
+    "def": "唯一且非空地标识一行；写在 CONSTRAINT 后或直接写在列定义后（L10 p.49）",
+    "confuse": "列级写法 PRIMARY KEY 与表级 CONSTRAINT … PRIMARY KEY 等价"
+   },
+   {
+    "zh": "复合主键",
+    "en": "Composite primary key",
+    "def": "PRIMARY KEY(empId, skillId)，由两列共同保证唯一（L10 p.50）",
+    "confuse": "少了任何一列都不构成复合键"
+   },
+   {
+    "zh": "外键",
+    "en": "FOREIGN KEY … REFERENCES",
+    "def": "FOREIGN KEY(empId) REFERENCES Employee(empId)，把本表列绑定到另一表的主键（L10 p.51）",
+    "confuse": "REFERENCES 后面写的是父表及其主键列"
+   },
+   {
+    "zh": "级联删除",
+    "en": "ON DELETE CASCADE",
+    "def": "父表记录被删除时，相关子表记录自动删除（L10 p.53–p.54）",
+    "confuse": "「删除 Employee 里的 Dan」→ EmployeeSkill 中 Dan 的技能行自动清空"
+   },
+   {
+    "zh": "级联更新",
+    "en": "ON UPDATE CASCADE",
+    "def": "父表主键值被更新时，子表中相同外键值自动跟着更新（L10 p.53、p.55）",
+    "confuse": "改 Skill 的 skillId 101→105，EmployeeSkill 中对应 skillId 自动变为 105"
+   },
+   {
+    "zh": "修改表结构",
+    "en": "ALTER TABLE",
+    "def": "给已有表加约束：ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId)（L10 p.57–p.59）",
+    "confuse": "本机 SQLite 不支持 ADD CONSTRAINT（见 pitfalls）"
+   },
+   {
+    "zh": "插入",
+    "en": "INSERT INTO",
+    "def": "INSERT INTO 表(列名) VALUES(值) 添加新行；非数值数据必须用单引号（L10 p.60–p.61）",
+    "confuse": "列名与值的个数、顺序必须一一对应"
+   },
+   {
+    "zh": "更新",
+    "en": "UPDATE",
+    "def": "UPDATE 表 SET 列=值 WHERE 条件，改变符合条件的行（L10 p.63–p.64）",
+    "confuse": "WHERE 是筛选条件，缺了会改全表"
+   },
+   {
+    "zh": "删除",
+    "en": "DELETE FROM",
+    "def": "DELETE FROM 表 WHERE 条件，删除符合条件的行（L10 p.66）",
+    "confuse": "DELETE FROM Employee;（无 WHERE）会删光整张表"
+   }
+  ],
+  "principles": [
+   {
+    "title": "SQL 的三个子语言",
+    "body": "SQL 不是编程语言，而是数据子语言（data sub-language），由三部分组成（L10 p.44）：数据定义语言 DDL 用于定义与管理数据库结构（CREATE、ALTER、DROP，L10 p.46）；数据操作语言 DML 用于数据定义与更新（INSERT INTO、UPDATE、DELETE FROM）以及数据检索（SELECT，L10 p.60）；数据控制语言 DCL 用于创建用户账号、管理权限等。",
+    "formula": "SQL = DDL（结构） + DML（数据/查询） + DCL（权限）",
+    "conditions": "SQL 源于 IBM 1970 年代的 SEQUEL，是访问关系数据库的标准查询语言（L10 p.43）"
+   },
+   {
+    "title": "CREATE TABLE 的骨架与常用数据类型",
+    "body": "CREATE TABLE 表名( 列名 数据类型 [NOT NULL], …, CONSTRAINT 名 PRIMARY KEY(列) [, CONSTRAINT 名 FOREIGN KEY(列) REFERENCES 父表(主键列)] );（L10 p.47–p.51）。常用类型：CHARACTER(n)/CHAR(n) 定长、CHARACTER 等同 CHARACTER(1)、VARCHAR(n) 变长、INTEGER 整数、DECIMAL(p,s) 精确小数（p 位数字、最多 s 位小数）、DATE 用 YYYY-MM-DD（L10 p.48）。",
+    "formula": "CHARACTER(n) / CHAR(n) | CHARACTER(=CHARACTER(1)) | VARCHAR(n) | INTEGER | DECIMAL(p,s) | DATE",
+    "conditions": "课件提醒：不同平台对表名列名大小写可能敏感也可能不敏感，本课程请按题目给出的写法书写；句末分号不是必需的（L10 p.45）"
+   },
+   {
+    "title": "用 CONSTRAINT 命名主键与外键",
+    "body": "课件统一用 CONSTRAINT 给约束命名：CONSTRAINT empPk PRIMARY KEY(empId)（L10 p.49）；复合主键 CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId)（L10 p.50）；外键 CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId)、CONSTRAINT skillFk FOREIGN KEY(skillId) REFERENCES Skill(skillId)（L10 p.51）。技能表 Skill 的标准写法见 L10 p.52 的随堂问答。",
+    "formula": "CONSTRAINT 约束名 PRIMARY KEY(列1, 列2)",
+    "conditions": "复合主键必须写全参与列；少了列会变成另一个（错误）的键"
+   },
+   {
+    "title": "外键的级联行为",
+    "body": "在外键后加 ON DELETE CASCADE，父表记录被删除时子表相关记录自动删除（L10 p.53–p.54，例：删除 Employee 的 Dan，EmployeeSkill 中 Dan 的技能行一并消失）；加 ON UPDATE CASCADE，父表主键值被更新时子表外键值自动跟随（L10 p.55，例：Skill 的 skillId 101 改成 105，EmployeeSkill 中对应行自动改成 105）。课件 L10 p.56 提问「删掉这批数据会发生什么级联」，答时应分别说明两种级联是否成立。",
+    "formula": "FOREIGN KEY(col) REFERENCES Parent(pk) ON DELETE CASCADE | ON UPDATE CASCADE",
+    "conditions": "级联方向要分别看：empFk 挂的是 empId，skillFk 挂的是 skillId；另外本机 SQLite 默认不强制外键，做级联演示前要先在本会话执行 PRAGMA foreign_keys = ON;（setup.sql 开头已有这一行）"
+   },
+   {
+    "title": "用 ALTER TABLE 给已有表加约束",
+    "body": "课件给出三种 ALTER 用法：ALTER TABLE Employee ADD CONSTRAINT empPk PRIMARY KEY(empId)（L10 p.57）；ALTER TABLE EmployeeSkill ADD CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId)（L10 p.58）；ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId)（L10 p.59）。可选内容还有 ALTER TABLE Employee DROP CONSTRAINT empFk（L11 p.51）与 ALTER TABLE Project ADD CONSTRAINT projectCheckDates CHECK (startDate < endDate)（L11 p.52）。",
+    "formula": "ALTER TABLE 表 ADD CONSTRAINT 名 PRIMARY KEY(列) / FOREIGN KEY(列) REFERENCES 父表(主键)",
+    "conditions": "本机 SQLite 只支持 ALTER TABLE … ADD COLUMN / RENAME TO / DROP COLUMN；实测 ADD CONSTRAINT 报 Parse error near 「CONSTRAINT」: syntax error（见 pitfalls）"
+   },
+   {
+    "title": "INSERT / UPDATE / DELETE 的语义与 WHERE 的缺失后果",
+    "body": "INSERT INTO 表(列) VALUES(值) 添加新行，非数值数据必须用单引号（L10 p.61）；UPDATE 表 SET 列=值 WHERE 条件 改变符合条件的行（L10 p.63–p.64，可用 LIKE 做模糊匹配）；DELETE FROM 表 WHERE 条件 删除符合条件的行（L10 p.66）。课件 L10 p.65 专门追问：如果 UPDATE 不写 WHERE 会怎样——那会更新表中的每一行；L10 p.66 的 DELETE FROM Employee; 则删除全部记录。",
+    "formula": "UPDATE Employee SET deptId = 5;  → 全表被改；DELETE FROM Employee; → 全表被清空",
+    "conditions": "WHERE、LIKE 属于「下周」内容（L10 p.64 注），在 U15 会完整讲"
+   }
+  ],
+  "demo": {
+   "title": "示范：给技能登记表建表并验证级联（Employee + Skill + EmployeeSkill）",
+   "steps": [
+    "建表（一次性把约束写全）：",
+    "CREATE TABLE EmployeeSkill (",
+    "  empId      Integer NOT NULL,",
+    "  skillId    Integer NOT NULL,",
+    "  skillLevel Integer NULL,",
+    "  CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId),",
+    "  CONSTRAINT empFk      FOREIGN KEY(empId)  REFERENCES Employee(empId) ON DELETE CASCADE,",
+    "  CONSTRAINT skillFk    FOREIGN KEY(skillId) REFERENCES Skill(skillId)   ON UPDATE CASCADE",
+    ");",
+    "插入练习关联行：INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5); 再 VALUES (1, 102, 3);、VALUES (2, 103, 5);（本机执行成功）。",
+    "级联删除验证：DELETE FROM Employee WHERE empId = 1; 然后 SELECT COUNT(*) FROM EmployeeSkill WHERE empId = 1; 结果为 0 —— empFk 上的 ON DELETE CASCADE 自动清掉了两行。",
+    "级联更新验证（用练习库原有的 34 行关联数据）：UPDATE Skill SET skillId = 203 WHERE skillId = 103; 之后 EmployeeSkill 中 skillId=203 的行共 7 行（empId 2,4,6,9,12,14,18），原本 skillId=103 的行全部自动跟着改了。",
+    "结论：级联不是额外语句，而是写在 FOREIGN KEY 后面的选项；删父行看 empFk，改父键看 skillFk。"
+   ],
+   "note": "通用步骤：先建表写全约束 → 插数据 → 用「删父行 / 改父键」两个动作分别检验级联。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "写 INSERT INTO Employee VALUES (3, 2, 「Brown」)",
+    "why": "课件 L10 p.61–p.62：非数值数据必须用单引号；该页随堂问答的标准答案也是单引号写法",
+    "right": "写 'Brown'。（本机 SQLite 对双引号字符串宽容，但标准 SQL / MySQL 严格模式下双引号是标识符，写法不规范会失分）"
+   },
+   {
+    "wrong": "写 DELETE FROM Employee; 或 UPDATE Employee SET deptId = 5; 想表达「删除/更新某个人」",
+    "why": "L10 p.65、p.66：没有 WHERE 就是对全表操作；本机实测 UPDATE 不带 WHERE 后 18 行全部被改成 deptId=5，DELETE FROM Employee; 后表内剩余 0 行",
+    "right": "先写 WHERE 条件再执行；口述时明确说明「若省略 WHERE 将影响全部记录」"
+   },
+   {
+    "wrong": "复合主键只写一列，例如 PRIMARY KEY(empId)",
+    "why": "L10 p.50：EmployeeSkill 的主键是 (empId, skillId)；本机实测若误写成单列主键，插入同一 empId 的第二条技能记录时报 UNIQUE constraint failed: EmployeeSkill.empId",
+    "right": "PRIMARY KEY(empId, skillId)，两列都写上"
+   },
+   {
+    "wrong": "在本机 SQLite 上写 ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId); 然后说「已验证通过」",
+    "why": "本机实测：Parse error near 「CONSTRAINT」: syntax error —— SQLite 的 ALTER TABLE 不支持 ADD CONSTRAINT（只支持 ADD COLUMN / RENAME / DROP COLUMN）",
+    "right": "考卷按课件写 ALTER TABLE … ADD CONSTRAINT；本机要验证约束效果，用建表时内联约束，或「建新表 → INSERT INTO 新表 SELECT … → DROP TABLE 旧表 → ALTER TABLE 新表 RENAME TO 旧表」（本机已跑通）"
+   },
+   {
+    "wrong": "把表名列名写成自己习惯的大小写，或在句末加多余的分号",
+    "why": "L10 p.45：不同平台对大小写的处理可能不同，本课程请按题目给出的写法书写；句末分号不是必需的",
+    "right": "照抄题目的表名列名写法，分号加不加都可"
+   },
+   {
+    "wrong": "把事务（COMMIT/ROLLBACK）、索引、存储过程写进答案",
+    "why": "课件 L10 未讲这些内容",
+    "right": "本单元只答：DDL/DML/DCL、CREATE TABLE 与数据类型、CONSTRAINT 命名、主键与复合主键、外键与级联、ALTER TABLE、INSERT/UPDATE/DELETE"
+   },
+   {
+    "wrong": "以为插入失败时只会得到一种报错",
+    "why": "本机实测三种典型报错：主键/唯一性冲突 UNIQUE constraint failed、非空列缺值 NOT NULL constraint failed、外键找不到父行 FOREIGN KEY constraint failed",
+    "right": "答「哪条语句会失败」时写出具体原因：父表不存在对应主键 / 违反 NOT NULL / 键值重复"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U14-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "SQL 的三个子语言",
+    "prompt_en": "Explain the difference between DDL, DML and DCL in SQL. For each of the three, write one syntactically correct SQL statement.",
+    "hint_zh": "先写定义（L10 p.44），再各写一条语句：DDL 用 CREATE/ALTER/DROP；DML 用 INSERT/UPDATE/DELETE 或 SELECT；DCL 课件只说「管理用户与权限」，写 GRANT/REVOKE 即可。",
+    "answer": {
+     "approach_zh": "按「定义 + 例子」两栏写，三栏并列，直接照往年 Q3 的表格风格。",
+     "steps_zh": [
+      "SQL 不是编程语言，而是数据子语言（L10 p.44）。",
+      "DDL（Data Definition Language）用于定义和管理数据库结构：CREATE（创建数据库对象）、ALTER（修改已有对象的结构或特性）、DROP（删除数据库对象）（L10 p.46）。",
+      "DML（Data Manipulation Language）用于数据定义与更新（INSERT INTO、UPDATE、DELETE FROM）以及数据检索（SELECT）（L10 p.44、p.60）。",
+      "DCL（Data Control Language）用于创建用户账号、管理权限等（L10 p.44）。",
+      "例子（均为本机可执行的语句或课件标准写法）：",
+      "DDL: CREATE TABLE Skill ( skillId Integer NOT NULL, skillName VarChar(25) NOT NULL, CONSTRAINT skillPk PRIMARY KEY(skillId) );  （本机执行成功，出自 L10 p.52 随堂问答）",
+      "DML: UPDATE Employee SET phone = '34111001' WHERE empId = 29;  （L10 p.63）",
+      "DML 取数: SELECT empName FROM Employee WHERE empId = 29;  （L10 p.3）",
+      "DCL: GRANT SELECT ON Employee TO analyst;  （课件只说明用途，未给范例，属标准 SQL 写法）"
+     ],
+     "answer_zh": "DDL 管结构（CREATE/ALTER/DROP），DML 管数据与查询（INSERT/UPDATE/DELETE/SELECT），DCL 管账号与权限（GRANT/REVOKE）。",
+     "answer_en": "SQL is not a programming language but a data sub-language, and it is comprised of three parts. DDL (Data Definition Language) is used to define and manage database structures: CREATE to create database objects, ALTER to modify the structure and/or characteristics of existing database objects, and DROP to delete existing database objects. DML (Data Manipulation Language) is used to change data with INSERT INTO, UPDATE and DELETE FROM, and to retrieve data with SELECT. DCL (Data Control Language) is for creating user accounts and managing permissions, for example GRANT and REVOKE. Example statements: DDL - CREATE TABLE Skill (skillId Integer NOT NULL, skillName VarChar(25) NOT NULL, CONSTRAINT skillPk PRIMARY KEY(skillId)); DML - UPDATE Employee SET phone = '34111001' WHERE empId = 29; DML query - SELECT empName FROM Employee WHERE empId = 29; DCL - GRANT SELECT ON Employee TO analyst;",
+     "check_zh": "自检：三类各有一条例子且语法成立；DDL 的例子必须是建/改/删对象，不能写成 SELECT。",
+     "rubric": [
+      {
+       "criterion": "正确区分 DDL、DML、DCL 的用途",
+       "marks": 2
+      },
+      {
+       "criterion": "每类各写出一条语法正确的语句",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "与往年 Q3 的「解释关键字并写一个例子」同型，属直接回忆",
+     "confidence": 0.92,
+     "knowledge": "概念",
+     "cognitive": "remember, understand"
+    }
+   },
+   {
+    "id": "U14-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 5,
+    "topic": "CREATE TABLE 与 INSERT 的写法及约束报错",
+    "prompt_en": "(a) Write a SQL statement to create the table prischools with columns pschoolID, Name and District, where pschoolID is the primary key. (b) Write a SQL statement to insert the row (9, 'MNO Secondary School', 'Kowloon Tong', 1) into the table secschools. (c) What happens if a row with sschoolID = 4 is inserted while the table already contains that row, and why?",
+    "hint_zh": "(a) 参考往年 Q5(a) 的写法：列名 + 类型 + PRIMARY KEY（L10 p.47、p.49）；(b) 注意字符串要加单引号（L10 p.61）；(c) 想一想主键的唯一性。",
+    "answer": {
+     "approach_zh": "先写建表语句并说明主键的作用，再写插入语句并指出单引号规则，最后说明主键冲突。",
+     "steps_zh": [
+      "(a) 建表语句（与往年 Q5(a) 的官方答案同型）：",
+      "CREATE TABLE prischools (",
+      "  pschoolID INT PRIMARY KEY,",
+      "  Name VARCHAR(50),",
+      "  District VARCHAR(50)",
+      ");",
+      "本机在临时库（sqlite3 :memory: 先 .read setup.sql 再执行本语句）执行成功；若同名表已存在，会报 table prischools already exists。",
+      "(b) 插入语句：",
+      "INSERT INTO secschools (sschoolID, Name, District, Banding)",
+      "VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1);",
+      "本机执行成功：查询得到 9|MNO Secondary School|Kowloon Tong|1。字符串用单引号，数值不加引号（L10 p.61）。",
+      "(c) 若表里已有 sschoolID = 4 的记录，同样的插入会失败。本机实测报错信息：Runtime error near line 5: UNIQUE constraint failed: secschools.sschoolID (19)。",
+      "原因：sschoolID 是 PRIMARY KEY，主键值必须唯一（且非空）；插入重复值违反主键的唯一性约束，DBMS 拒绝该行。",
+      "补充：本机同类的报错还有 NOT NULL constraint failed（插入 Name 为 NULL 时）与 FOREIGN KEY constraint failed（插入父表不存在的 StudentID 时）。"
+     ],
+     "answer_zh": "(a) CREATE TABLE prischools (pschoolID INT PRIMARY KEY, Name VARCHAR(50), District VARCHAR(50));（b) INSERT INTO secschools (sschoolID, Name, District, Banding) VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1);（c) 若 sschoolID = 4 已存在，插入会被拒绝，报 UNIQUE constraint failed，因为主键值必须唯一。",
+     "answer_en": "(a) CREATE TABLE prischools ( pschoolID INT PRIMARY KEY, Name VARCHAR(50), District VARCHAR(50) ); (b) INSERT INTO secschools (sschoolID, Name, District, Banding) VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1); — non-numeric values must be enclosed in single quotes. (c) If a row with sschoolID = 4 already exists, the insert is rejected by the DBMS with an error such as UNIQUE constraint failed: secschools.sschoolID, because sschoolID is the PRIMARY KEY and primary key values must be unique and not null. The same kind of check gives NOT NULL constraint failed when a mandatory column is left empty, and FOREIGN KEY constraint failed when the value does not match an existing parent key.",
+     "check_zh": "自检：建表语句里是否把 PRIMARY KEY 写在 pschoolID 上；插入语句里字符串是否用了单引号；第 (c) 问有没有点明「主键唯一性」这个原因而不只是说「会出错」。",
+     "rubric": [
+      {
+       "criterion": "写出语法正确的 CREATE TABLE 并把 pschoolID 设为主键",
+       "marks": 2
+      },
+      {
+       "criterion": "写出 INSERT 语句并正确使用单引号",
+       "marks": 2
+      },
+      {
+       "criterion": "说明重复主键会被拒绝及其原因",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "直接对应往年 Q5(a)(b) 的题型，需要写出可执行语句",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U14-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "application",
+    "marks": 12,
+    "topic": "建表 + 插入 + 级联删除与级联更新",
+    "prompt_en": "The company keeps a table of the skills of each employee. (a) Write a SQL statement to create the table EmployeeSkill with columns empId, skillId and skillLevel, a composite primary key on (empId, skillId), a foreign key empFk referencing Employee(empId) with ON DELETE CASCADE and a foreign key skillFk referencing Skill(skillId) with ON UPDATE CASCADE. (b) Write the statements that insert the rows (1, 101, 5), (1, 102, 3) and (2, 103, 5), and also insert a new skill (107, 'Excel') with a link row (2, 107, 4). (c) Delete the employee with empId = 1 and state what happens to that employee's rows in EmployeeSkill. (d) Update Skill so that skillId 103 becomes 203, and state what happens to the EmployeeSkill rows that referenced skill 103.",
+    "hint_zh": "(a) 照 L10 p.51、p.53 的写法，CONSTRAINT 都要命名；(b) 字符串加单引号；(c)(d) 想清楚 empFk 与 skillFk 各自挂的是哪一列——一个管删、一个管改。",
+    "answer": {
+     "approach_zh": "四个小问按「写语句 → 说效果 → 给出实测结果」作答；级联的两个方向不要混。",
+     "steps_zh": [
+      "(a) 建表（4 分）：",
+      "CREATE TABLE EmployeeSkill (",
+      "  empId      Integer NOT NULL,",
+      "  skillId    Integer NOT NULL,",
+      "  skillLevel Integer NULL,",
+      "  CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId),",
+      "  CONSTRAINT empFk      FOREIGN KEY(empId)  REFERENCES Employee(empId) ON DELETE CASCADE,",
+      "  CONSTRAINT skillFk    FOREIGN KEY(skillId) REFERENCES Skill(skillId)   ON UPDATE CASCADE",
+      ");",
+      "(b) 插入（3 分）：",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5);",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 102, 3);",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (2, 103, 5);",
+      "INSERT INTO Skill (skillId, skillName) VALUES (107, 'Excel');",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (2, 107, 4);",
+      "本机实测（sqlite3 :memory: 先 .read setup.sql，再 DROP TABLE EmployeeSkill 后执行上述语句）：插入后 EmployeeSkill 中 empId=1 的行有 (1,101) 与 (1,102) 两条；Skill 中新增 107|Excel；EmployeeSkill 中出现 2|107|4。",
+      "(c) 级联删除（2 分）：",
+      "DELETE FROM Employee WHERE empId = 1;",
+      "SELECT COUNT(*) FROM EmployeeSkill WHERE empId = 1;",
+      "本机实测结果为 0：因为 empFk 声明了 ON DELETE CASCADE，删除父表 Employee 的记录时，EmployeeSkill 中该员工的两行 (1,101)、(1,102) 被自动删除。",
+      "做级联演示前先在本会话执行 PRAGMA foreign_keys = ON;（SQLite 默认不强制外键；setup.sql 开头也有这一行）——本机实测：未开启外键时 UPDATE Skill SET skillId = 203 之后那 7 行仍停在 103，开启后才会自动跟随。",
+      "UPDATE Skill SET skillId = 203 WHERE skillId = 103;",
+      "SELECT empId, skillId, skillLevel FROM EmployeeSkill WHERE skillId IN (103, 203);",
+      "本机实测：skillFk 声明了 ON UPDATE CASCADE，所以父表主键一改，子表外键自动跟随。在练习库原有的完整数据上，原先引用 skillId=103 的 7 行（empId 2,4,6,9,12,14,18）全部自动改成 skillId=203；若按上面 (a)(b) 重建并只插入 3 行的表来跑，则只有 (2,103,5) 这一行变成 (2,203,5)。",
+      "小结：级联写在 FOREIGN KEY 后面；empFk 管「父行被删」，skillFk 管「父键被改」。"
+     ],
+     "answer_zh": "(a) 用 CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId)、empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE、skillFk FOREIGN KEY(skillId) REFERENCES Skill(skillId) ON UPDATE CASCADE 建表；(b) 用 INSERT INTO 插入四行；(c) 删除 Employee 的 empId=1 后，其 EmployeeSkill 两行被级联删除（实测剩余 0 行）；(d) Skill 的 skillId 103 改为 203 后，7 行引用记录自动更新为 203。",
+     "answer_en": "(a) CREATE TABLE EmployeeSkill ( empId Integer NOT NULL, skillId Integer NOT NULL, skillLevel Integer NULL, CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId), CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE, CONSTRAINT skillFk FOREIGN KEY(skillId) REFERENCES Skill(skillId) ON UPDATE CASCADE ); (b) INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5); INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 102, 3); INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (2, 103, 5); INSERT INTO Skill (skillId, skillName) VALUES (107, 'Excel'); INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (2, 107, 4); (c) DELETE FROM Employee WHERE empId = 1; — because empFk is declared with ON DELETE CASCADE, the related rows in EmployeeSkill are automatically deleted, and a check of SELECT COUNT(*) FROM EmployeeSkill WHERE empId = 1 returns 0. (d) UPDATE Skill SET skillId = 203 WHERE skillId = 103; — because skillFk is declared with ON UPDATE CASCADE, the rows in EmployeeSkill that referenced skill 103 are updated automatically to skillId 203; in the practice data seven such rows (employees 2, 4, 6, 9, 12, 14 and 18) were changed. In short, the cascade options are written after the FOREIGN KEY clause: ON DELETE CASCADE handles the removal of a parent row, and ON UPDATE CASCADE handles the change of a parent key.",
+     "check_zh": "自检：① empFk 与 skillFk 的级联方向有没有写反（empFk→删除，skillFk→更新）；② 复合主键是否写了 (empId, skillId) 两列；③ 是否说明「级联是自动发生的，不需要额外语句」。",
+     "rubric": [
+      {
+       "criterion": "写出带命名约束、复合主键与两个级联外键的 CREATE TABLE",
+       "marks": 4
+      },
+      {
+       "criterion": "写出全部 INSERT 语句且字符串用单引号",
+       "marks": 3
+      },
+      {
+       "criterion": "正确说明并验证级联删除的效果",
+       "marks": 2
+      },
+      {
+       "criterion": "正确说明并验证级联更新的效果",
+       "marks": 3
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "多小问组合题，含建表、插入与两个方向的级联验证，与往年 Q5(a)(b) 同型",
+     "confidence": 0.87,
+     "knowledge": "程序, 应用",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U14-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "transfer",
+    "marks": 6,
+    "topic": "级联方向对调与 ALTER TABLE 加约束",
+    "prompt_en": "The company now wants the reverse cascade behaviour: if an employee record is updated the skill links must follow, and if a skill is deleted its links must be removed. (a) Rewrite the CREATE TABLE statement for EmployeeSkill with the cascade options reversed. (b) Write the ALTER TABLE statement that adds a foreign key empFk to the existing EmployeeSkill table, and say what it does. (c) If the DBMS you are using does not support that ALTER statement, state how you would achieve the same constraint and verify it.",
+    "hint_zh": "对照 L10 p.53 两种级联的写法，再对照 L10 p.59 的 ALTER 写法；第 (c) 问要先想想本机 SQLite 的 ALTER TABLE 能做什么。",
+    "answer": {
+     "approach_zh": "前两问按课件写；第 (c) 问要求学生把「考试写法」和「本机可执行写法」分开说，这是本题的关键。",
+     "steps_zh": [
+      "(a) 级联方向对调后的建表语句：",
+      "CREATE TABLE EmployeeSkill (",
+      "  empId      Integer NOT NULL,",
+      "  skillId    Integer NOT NULL,",
+      "  skillLevel Integer NULL,",
+      "  CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId),",
+      "  CONSTRAINT empFk      FOREIGN KEY(empId)  REFERENCES Employee(empId) ON UPDATE CASCADE,",
+      "  CONSTRAINT skillFk    FOREIGN KEY(skillId) REFERENCES Skill(skillId)   ON DELETE CASCADE",
+      ");",
+      "(b) 课件/标准 SQL 的加约束写法（L10 p.59）：",
+      "ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId);",
+      "作用：给已存在的 EmployeeSkill 表补上指向 Employee(empId) 的外键约束，此后插入的记录若 empId 在 Employee 中不存在就会被拒绝。",
+      "(c) 本机实测情况：SQLite 的 ALTER TABLE 只支持 ADD COLUMN / RENAME TO / DROP COLUMN；执行上面这句会报 Parse error near 「CONSTRAINT」: syntax error。",
+      "本机可行的等价做法（已跑通）：建新表时把约束内联 → 拷贝数据 → 删旧表 → 改名：",
+      "CREATE TABLE EmployeeSkillNew (",
+      "  empId Integer NOT NULL, skillId Integer NOT NULL, skillLevel Integer NULL,",
+      "  CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId),",
+      "  CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE",
+      ");",
+      "INSERT INTO EmployeeSkillNew (empId, skillId, skillLevel) SELECT empId, skillId, skillLevel FROM EmployeeSkill;",
+      "DROP TABLE EmployeeSkill;",
+      "ALTER TABLE EmployeeSkillNew RENAME TO EmployeeSkill;",
+      "验证：INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (999, 103, 1); 被拒绝，实测报 FOREIGN KEY constraint failed；再 DELETE FROM Employee WHERE empId = 2; 之后 SELECT COUNT(*) FROM EmployeeSkill WHERE empId = 2; 返回 0，说明级联删除生效。",
+      "答卷建议：考卷上写 (b) 的 ALTER 语句（这是评分点），并在 (c) 说明该语句是标准 SQL 写法，而本机 SQLite 需要用重建表的方式实现同等的约束。"
+     ],
+     "answer_zh": "(a) empFk 改用 ON UPDATE CASCADE、skillFk 改用 ON DELETE CASCADE；(b) ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId);，作用是给已有表补上外键约束；(c) 本机 SQLite 不支持 ADD CONSTRAINT（实测报 Parse error near 「CONSTRAINT」），可用「建新表内联约束 → INSERT…SELECT 拷贝 → DROP 旧表 → RENAME」实现并验证。",
+     "answer_en": "(a) With the cascade options reversed, the foreign key on empId carries ON UPDATE CASCADE and the foreign key on skillId carries ON DELETE CASCADE: CREATE TABLE EmployeeSkill ( empId Integer NOT NULL, skillId Integer NOT NULL, skillLevel Integer NULL, CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId), CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON UPDATE CASCADE, CONSTRAINT skillFk FOREIGN KEY(skillId) REFERENCES Skill(skillId) ON DELETE CASCADE ); (b) ALTER TABLE EmployeeSkill ADD CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId); — this adds the foreign key empFk to the existing EmployeeSkill table, so that from then on a row whose empId has no matching employee in Employee is rejected. (c) The ALTER TABLE ... ADD CONSTRAINT form is the standard SQL / lecture form and is the statement to write on the exam paper, but the SQLite build used for local practice does not support it: the statement fails with Parse error near 「CONSTRAINT」: syntax error, because SQLite's ALTER TABLE only supports ADD COLUMN, RENAME TO and DROP COLUMN. The equivalent, verifiable approach on this machine is to create a new table with the constraint written inline, copy the data with INSERT INTO new SELECT ... FROM old, drop the old table and rename the new one: CREATE TABLE EmployeeSkillNew (... CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE); INSERT INTO EmployeeSkillNew SELECT * FROM EmployeeSkill; DROP TABLE EmployeeSkill; ALTER TABLE EmployeeSkillNew RENAME TO EmployeeSkill;. This was executed successfully: inserting a row with empId 999 is then rejected with FOREIGN KEY constraint failed, and deleting employee 2 leaves 0 rows for that employee in EmployeeSkill, showing that the cascade is in force.",
+     "check_zh": "自检：① 两条级联方向有没有对调写反；② 第 (b) 问是否写出课件的 ALTER 写法；③ 第 (c) 问是否分清「考卷写法」与「本机可执行写法」，并说出实测报错。",
+     "rubric": [
+      {
+       "criterion": "正确写出级联方向对调后的 CREATE TABLE",
+       "marks": 3
+      },
+      {
+       "criterion": "写出 ALTER TABLE ADD CONSTRAINT 加外键的语句并说明作用",
+       "marks": 2
+      },
+      {
+       "criterion": "指出本机 SQLite 不支持 ADD CONSTRAINT，并给出可行的等价做法与验证",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "在母题上同时改条件（级联方向）与实现平台（SQLite 限制），需要分清考试写法与本机写法",
+     "confidence": 0.85,
+     "knowledge": "程序, 应用",
+     "cognitive": "apply, analyze, evaluate"
+    },
+    "mother_id": "U14-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "建表骨架、约束命名方式、复合主键、级联的含义不变",
+     "changes": "把两个外键的级联方向对调（empFk 改为 ON UPDATE CASCADE、skillFk 改为 ON DELETE CASCADE），并加问「如何给已有表加约束、在本机怎么验证」",
+     "purpose": "检验学生是否真正理解级联选项挂在哪条外键上，而不是照抄母题"
+    }
+   },
+   {
+    "id": "U14-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 6,
+    "topic": "找出并修正错误的建表与插入语句",
+    "prompt_en": "A student wrote the following statements: (1) CREATE TABLE EmployeeSkill ( empId Integer NOT NULL, skillId Integer NOT NULL, skillLevel Integer NULL, empSkillPk PRIMARY KEY(empId) ); (2) INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5); (3) INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 102, 3); (4) CREATE TABLE Skill2 ( skillId Integer NOT NULL, skillName VarChar(25) NOT NULL, skillPk PRIMARY KEY(skillId) ); Identify the errors, explain what each wrong statement causes, and write the corrected statements.",
+    "hint_zh": "逐条问：主键应该由几列组成？插入第二条同一员工不同技能的记录会不会冲突？PRIMARY KEY 前面少了什么关键字？",
+    "answer": {
+     "approach_zh": "逐条判断 → 说出报错信息 → 给出修正后的完整语句。",
+     "steps_zh": [
+      "语句 (1) 的错误：主键只写了一列 PRIMARY KEY(empId)。EmployeeSkill 的主键应是复合键 (empId, skillId)，因为一个员工可以有多项技能。",
+      "(1) 的后果（本机实测）：执行语句 (1) 后再执行语句 (3)（empId 同为 1、skillId 为 102）会被拒绝，报 Runtime error near line 12: UNIQUE constraint failed: EmployeeSkill.empId (19)。",
+      "语句 (2)、(3) 本身写法正确（数值不加引号，列名与值一一对应），但由于 (1) 的错误，第二条插入失败。",
+      "语句 (4) 的错误：表级主键前漏了 CONSTRAINT 关键字，应写成 CONSTRAINT skillPk PRIMARY KEY(skillId)。",
+      "(4) 的后果（本机实测）：原写法报错 Parse error near 「(」: syntax error —— PRIMARY KEY 前必须有 CONSTRAINT（或把主键直接写在列定义后面）。",
+      "另外，四个语句都缺少外键：EmployeeSkill(empId) 应引用 Employee(empId)、(skillId) 应引用 Skill(skillId)，否则参照完整性无法执行。",
+      "修正后的完整语句（均已在本机临时库执行通过）：",
+      "CREATE TABLE EmployeeSkill (",
+      "  empId      Integer NOT NULL,",
+      "  skillId    Integer NOT NULL,",
+      "  skillLevel Integer NULL,",
+      "  CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId),",
+      "  CONSTRAINT empFk      FOREIGN KEY(empId)  REFERENCES Employee(empId) ON DELETE CASCADE,",
+      "  CONSTRAINT skillFk    FOREIGN KEY(skillId) REFERENCES Skill(skillId)   ON UPDATE CASCADE",
+      ");",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5);",
+      "INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 102, 3);",
+      "CREATE TABLE Skill2 (",
+      "  skillId   Integer NOT NULL,",
+      "  skillName VarChar(25) NOT NULL,",
+      "  CONSTRAINT skillPk PRIMARY KEY(skillId)",
+      ");",
+      "另注：若把字符串写成双引号（如 VALUES (1, 101, 「C」)），本机 SQLite 会宽容接受，但标准 SQL 应写单引号（L10 p.61–p.62）。"
+     ],
+     "answer_zh": "错误有三处：① 主键只写一列，应为复合主键 (empId, skillId)，否则同一员工的第二条技能记录会报 UNIQUE constraint failed；② 表级主键前漏了 CONSTRAINT 关键字，SQLite 报 Parse error near 「(」；③ 完全缺少外键，无法执行参照完整性。",
+     "answer_en": "There are three errors. (i) The primary key is declared on one column only, PRIMARY KEY(empId). The primary key of EmployeeSkill must be the composite key (empId, skillId), because one employee may hold several skills; with the wrong declaration the second INSERT (empId 1, skillId 102) is rejected and the database reports UNIQUE constraint failed: EmployeeSkill.empId. (ii) In the table definition of Skill2 the CONSTRAINT keyword is missing before the primary key, so the statement is invalid — the database reports Parse error near 「(」: syntax error; the correct form is CONSTRAINT skillPk PRIMARY KEY(skillId), or the primary key written directly after the column definition. (iii) No foreign key is declared at all, so referential integrity cannot be enforced: EmployeeSkill(empId) should reference Employee(empId) and EmployeeSkill(skillId) should reference Skill(skillId). The corrected statements, all executed successfully on a temporary local database, are: CREATE TABLE EmployeeSkill ( empId Integer NOT NULL, skillId Integer NOT NULL, skillLevel Integer NULL, CONSTRAINT empSkillPk PRIMARY KEY(empId, skillId), CONSTRAINT empFk FOREIGN KEY(empId) REFERENCES Employee(empId) ON DELETE CASCADE, CONSTRAINT skillFk FOREIGN KEY(skillId) REFERENCES Skill(skillId) ON UPDATE CASCADE ); INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 101, 5); INSERT INTO EmployeeSkill (empId, skillId, skillLevel) VALUES (1, 102, 3); CREATE TABLE Skill2 ( skillId Integer NOT NULL, skillName VarChar(25) NOT NULL, CONSTRAINT skillPk PRIMARY KEY(skillId) ); Note also that string values must be written with single quotes, as in the lecture examples.",
+     "check_zh": "自检：① 有没有指出复合主键这一关键错误并说明它导致第二条插入失败；② 有没有点名 CONSTRAINT 关键字缺失；③ 有没有补上外键；④ 修正后的语句是否完整可执行。",
+     "rubric": [
+      {
+       "criterion": "指出主键应改为复合键并说明其导致的报错",
+       "marks": 2
+      },
+      {
+       "criterion": "指出 CONSTRAINT 关键字缺失导致的语法错误并修正",
+       "marks": 2
+      },
+      {
+       "criterion": "指出缺少外键并补上正确的 FOREIGN KEY 约束",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "需逐条诊断并重写语句，错误信息均在本机实测得到",
+     "confidence": 0.86,
+     "knowledge": "程序, 应用",
+     "cognitive": "analyze, evaluate"
+    },
+    "mother_id": "U14-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题要求的表结构、约束类型与插入数据完全相同",
+     "changes": "把正确语句换成含三处错误的版本，要求找出错误、说明后果并重写正确语句",
+     "purpose": "训练学生从报错信息定位语法与建模错误，避免写「看着像对」的 SQL"
+    }
+   },
+   {
+    "id": "U14-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 6,
+    "topic": "把 DDL/DML 迁移到学校申请数据模型",
+    "prompt_en": "The same school database stores applications(StudentID, sschoolID, Status) in which a student may apply to many secondary schools, so the primary key is the pair (StudentID, sschoolID). (a) Write the CREATE TABLE statement for applications with a composite primary key, a foreign key to students with ON DELETE CASCADE and a foreign key to secschools with ON UPDATE CASCADE. (b) Insert the row ('S00004', 3, 'Pending'). (c) The secondary school with sschoolID 3 is renumbered to 30. What happens to the application rows and why? (d) The student S00004 transfers away and is deleted from students. What happens to that student's application rows and why?",
+    "hint_zh": "与母题同一套路：先写约束再问两个动作——改父键（看 skillFk/appSchoolFk 的 ON UPDATE CASCADE）与删父行（看 appStudentFk 的 ON DELETE CASCADE）。",
+    "answer": {
+     "approach_zh": "先建表，再把 (c)(d) 两个动作分别对应到两条外键上，答案落在「哪条外键的哪个级联选项」。",
+     "steps_zh": [
+      "(a) 建表语句：",
+      "CREATE TABLE applications (",
+      "  StudentID VARCHAR(10) NOT NULL,",
+      "  sschoolID  INT NOT NULL,",
+      "  Status     VARCHAR(20) NOT NULL,",
+      "  CONSTRAINT appPk        PRIMARY KEY (StudentID, sschoolID),",
+      "  CONSTRAINT appStudentFk FOREIGN KEY (StudentID) REFERENCES students(StudentID) ON DELETE CASCADE,",
+      "  CONSTRAINT appSchoolFk  FOREIGN KEY (sschoolID)  REFERENCES secschools(sschoolID) ON UPDATE CASCADE",
+      ");",
+      "(b) 插入：",
+      "INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S00004', 3, 'Pending');",
+      "(c) 改父键：",
+      "UPDATE secschools SET sschoolID = 30 WHERE sschoolID = 3;",
+      "本机实测：该学生的申请行自动变为 S00004|30|Pending，因为 appSchoolFk 声明了 ON UPDATE CASCADE，父表主键值改变时子表外键值自动跟随。",
+      "(d) 删父行：",
+      "DELETE FROM students WHERE StudentID = 'S00004';",
+      "本机实测：SELECT COUNT(*) FROM applications WHERE StudentID = 'S00004'; 返回 0，因为 appStudentFk 声明了 ON DELETE CASCADE，父行被删时相关申请行一并删除。",
+      "设计点评：一个学生可申请多所中学、一所中学可收到多份申请，属多对多，用复合主键 + 中间表表达；Status 用 NOT NULL 保证申请必有状态。",
+      "提醒：若把 appStudentFk 写成 ON UPDATE CASCADE 而 appSchoolFk 写成 ON DELETE CASCADE，行为就会与题意相反——级联选项要挂在正确的外键上。"
+     ],
+     "answer_zh": "(a) 建表用复合主键 (StudentID, sschoolID)、appStudentFk ON DELETE CASCADE、appSchoolFk ON UPDATE CASCADE；(b) INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S00004', 3, 'Pending');；(c) sschoolID 3 改为 30 后该申请行自动变成 sschoolID=30（appSchoolFk 的 ON UPDATE CASCADE）；(d) 删除学生 S00004 后其申请行全部消失（appStudentFk 的 ON DELETE CASCADE，实测剩余 0 行）。",
+     "answer_en": "(a) CREATE TABLE applications ( StudentID VARCHAR(10) NOT NULL, sschoolID INT NOT NULL, Status VARCHAR(20) NOT NULL, CONSTRAINT appPk PRIMARY KEY (StudentID, sschoolID), CONSTRAINT appStudentFk FOREIGN KEY (StudentID) REFERENCES students(StudentID) ON DELETE CASCADE, CONSTRAINT appSchoolFk FOREIGN KEY (sschoolID) REFERENCES secschools(sschoolID) ON UPDATE CASCADE ); (b) INSERT INTO applications (StudentID, sschoolID, Status) VALUES ('S00004', 3, 'Pending'); (c) UPDATE secschools SET sschoolID = 30 WHERE sschoolID = 3; — the application row is updated automatically to sschoolID 30, because appSchoolFk is declared with ON UPDATE CASCADE, so when the parent key is updated the matching foreign key values in the child table follow automatically. (d) DELETE FROM students WHERE StudentID = 'S00004'; — the related application rows are deleted automatically, because appStudentFk is declared with ON DELETE CASCADE; a check of SELECT COUNT(*) FROM applications WHERE StudentID = 'S00004' then returns 0. Both behaviours were executed and verified on the local practice database. The design is a many-to-many relationship between students and secondary schools, expressed by the composite primary key on the linking table.",
+     "check_zh": "自检：① 复合主键两列都写了吗；② (c) 对应的是 ON UPDATE CASCADE、(d) 对应的是 ON DELETE CASCADE，有没有写反；③ 状态值 Status 有没有加 NOT NULL。",
+     "rubric": [
+      {
+       "criterion": "写出带复合主键与两条级联外键的 CREATE TABLE",
+       "marks": 3
+      },
+      {
+       "criterion": "写出插入语句并说明级联更新的效果",
+       "marks": 1
+      },
+      {
+       "criterion": "说明级联删除的效果及其对应的外键",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "把母题的级联套路迁移到学校申请模型，情形更贴近往年 Q5 的数据",
+     "confidence": 0.86,
+     "knowledge": "程序, 应用",
+     "cognitive": "apply, analyze"
+    },
+    "mother_id": "U14-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "建表语法、约束命名、级联选项的含义与母题完全一致",
+     "changes": "换成往年卷 Q5 的 applications 模型（复合主键 + 两条外键），并把验证动作换成「改父键编号」与「删父行学生」",
+     "purpose": "把同一套级联知识放进考试最可能出现的学校申请表语境，检查可迁移性"
+    }
+   }
+  ],
+  "mastery": [
+   "能默写带命名约束的 CREATE TABLE（主键、复合主键、外键、级联）",
+   "能解释 ON DELETE CASCADE 与 ON UPDATE CASCADE 各自在什么动作下触发",
+   "能说出 INSERT/UPDATE/DELETE 省略 WHERE 时的后果，并主动在答案中说明",
+   "能判断一句 SQL 报错的原因（唯一性、NOT NULL、外键）",
+   "知道考卷写法与本机 SQLite 支持范围的差别"
+  ]
+ },
+ {
+  "id": "U15",
+  "title_zh": "SQL 查询",
+  "title_en": "SQL Queries",
+  "scope": "core",
+  "lecture": "L11 全篇（L11 p.3–p.53）",
+  "weight": "约 18 分（全卷最重的 SQL 板块）",
+  "prerequisites": [
+   "U14"
+  ],
+  "goals": [
+   "能用 SELECT / FROM / WHERE 框架写查询，并用比较运算符、AND/OR/NOT、IN、BETWEEN、LIKE、DISTINCT 表达条件",
+   "能用 ORDER BY 排序、用 LIMIT 限制行数，并知道部分 SQL 服务器不支持 LIMIT",
+   "能用 COUNT/MIN/MAX/SUM/AVG 做汇总，用 GROUP BY 分组、用 HAVING 过滤分组，并说清 WHERE 与 HAVING 的分工",
+   "能写非相关子查询与相关子查询，并说出两者的区别",
+   "能写 INNER / LEFT / RIGHT / FULL OUTER JOIN，并判断在什么条件下哪些 JOIN 结果等价"
+  ],
+  "intuition": "从数据库取答案通常分三步：先说「要从哪张表拿」（FROM），再说「要哪几列、怎么算」（SELECT），最后说「符合什么条件才算数」（WHERE / GROUP BY / HAVING）。分不清 WHERE 和 HAVING，或把 LEFT JOIN 的条件写错位置，答案就会整批错掉。",
+  "terms": [
+   {
+    "zh": "查询框架",
+    "en": "SELECT / FROM / WHERE",
+    "def": "SELECT 指定取哪些列，FROM 指定从哪张关系取，WHERE 指定行的筛选条件（L11 p.3、p.8）",
+    "confuse": "查询结果本身也是一张关系，可以作为子查询喂给另一条查询（L11 p.4）"
+   },
+   {
+    "zh": "去重",
+    "en": "DISTINCT",
+    "def": "抑制重复行的显示（L11 p.7）",
+    "confuse": "DISTINCT 作用于 SELECT 后面的整个列组合，不是只对第一列"
+   },
+   {
+    "zh": "比较运算符",
+    "en": "Comparison operators",
+    "def": "=、<>（或 !=）、>、<、>=、<=（L11 p.9）",
+    "confuse": "SQL 用 = 表示相等，不是 =="
+   },
+   {
+    "zh": "逻辑运算符",
+    "en": "AND / OR / NOT",
+    "def": "AND 表示数据集的交集，OR 表示并集（来自关系代数）；NOT 用于反转条件（L11 p.10、p.14）",
+    "confuse": "NOT IN 与 <> 不完全等价：NULL 存在时行为不同"
+   },
+   {
+    "zh": "列表匹配",
+    "en": "IN / NOT IN",
+    "def": "IN 让某列的值匹配括号中列表的任一值，比一串 OR 方便（L11 p.13、p.14）",
+    "confuse": "NOT IN 在列表含 NULL 时会返回空集"
+   },
+   {
+    "zh": "区间匹配",
+    "en": "BETWEEN",
+    "def": "一行写出一个最小值与最大值，且两端都包含（L11 p.15）",
+    "confuse": "等价于 >= 下界 AND <= 上界，不是开区间"
+   },
+   {
+    "zh": "模糊匹配",
+    "en": "LIKE",
+    "def": "对部分字符串做匹配；% 匹配任意多个字符，_ 匹配单个字符（L11 p.16）",
+    "confuse": "'Da%' 匹配以 Da 开头；'%01' 匹配以 01 结尾；'_' 只代表一个字符"
+   },
+   {
+    "zh": "排序",
+    "en": "ORDER BY",
+    "def": "排序查询结果，默认升序，加 DESC 为降序（L11 p.18）",
+    "confuse": "多个排序键按书写顺序依次生效，如 ORDER BY Banding, Name"
+   },
+   {
+    "zh": "限制行数",
+    "en": "LIMIT",
+    "def": "限制显示的最大行数（L11 p.19），LIMIT 偏移, 行数 表示跳过若干行后再取（L11 p.20）",
+    "confuse": "课件明确提醒：部分 SQL 服务器不支持 LIMIT"
+   },
+   {
+    "zh": "聚合函数",
+    "en": "Aggregate functions",
+    "def": "COUNT（计行数）、MIN、MAX、SUM、AVG、STDEV（数值列标准差）（L11 p.22）",
+    "confuse": "本机 SQLite 未实现 STDEV（实测报 no such function: STDEV），其他五种可直接运行"
+   },
+   {
+    "zh": "分组",
+    "en": "GROUP BY",
+    "def": "按列把行分组，对每组做汇总（L11 p.25）",
+    "confuse": "SELECT 里出现的非聚合列必须出现在 GROUP BY 中"
+   },
+   {
+    "zh": "分组过滤",
+    "en": "HAVING",
+    "def": "与 GROUP BY 连用，过滤掉不达标的分组（L11 p.27）",
+    "confuse": "WHERE 过滤原始行、HAVING 过滤分组结果；HAVING 作用于聚合值（L11 p.28）"
+   },
+   {
+    "zh": "子查询",
+    "en": "Subquery",
+    "def": "把一条查询的结果当作另一条查询的输入（L11 p.33）",
+    "confuse": "非相关子查询只跑一次；相关子查询内层要用到外层的值，要反复执行（L11 p.34–35）"
+   },
+   {
+    "zh": "连接",
+    "en": "Join",
+    "def": "把多张表的数据组合起来的另一种方式（L11 p.38）",
+    "confuse": "内连接要求两表值匹配；外连接允许一侧没有匹配"
+   },
+   {
+    "zh": "外连接",
+    "en": "Outer join",
+    "def": "LEFT OUTER JOIN 保留左表全部行；RIGHT OUTER JOIN 保留右表全部行；FULL OUTER JOIN 两侧未匹配的行都保留（L11 p.42–p.47）",
+    "confuse": "LEFT JOIN 的过滤条件要写在 ON 后面，写到 WHERE 会退化成内连接"
+   }
+  ],
+  "principles": [
+   {
+    "title": "SELECT / FROM / WHERE 框架",
+    "body": "SELECT 是最广为人知的 SQL 语句，用 SELECT/FROM/WHERE 框架取出符合条件的信息（L11 p.3）：SELECT 指定列（单列、逗号分隔的多列，或 * 表示全部列，L11 p.5–p.6），FROM 指定关系，WHERE 指定行的匹配/过滤条件（L11 p.8）。一条查询会从一张或多张关系中取出信息，并（暂时）生成一张新的关系（L11 p.4）。",
+    "formula": "SELECT 列 FROM 表 WHERE 条件",
+    "conditions": "查询结果本身是关系，可以再作为子查询使用（L11 p.4）"
+   },
+   {
+    "title": "匹配条件：比较、逻辑、IN、BETWEEN、LIKE、DISTINCT",
+    "body": "WHERE 里的比较可用 =、<>（或 !=）、>、<、>=、<=（L11 p.9）；多个条件用 AND（交集）与 OR（并集）组合（L11 p.10–p.11），任何条件前可加 NOT 反转（L11 p.14）。IN 让某列值匹配列表中任一值（deptId IN (4,8,9) 等价于一串 OR，L11 p.13）；BETWEEN 给出上下界且包含边界（L11 p.15）；LIKE 配合通配符做部分匹配，% 匹配任意多个字符、_ 匹配单个字符（L11 p.16）。DISTINCT 放在 SELECT 后抑制重复行（L11 p.7）。",
+    "formula": "BETWEEN a AND b  ≡  >= a AND <= b；LIKE 'Da%' 以 Da 开头；LIKE '%01' 以 01 结尾；LIKE '3411_ _ _ _' 恰好 8 位",
+    "conditions": "非数值常量必须用单引号；本机实测 BETWEEN 50000 AND 62000 同时包含 50000 与 62000 两个边界"
+   },
+   {
+    "title": "ORDER BY 与 LIMIT",
+    "body": "ORDER BY 对结果排序，可加 ASC（默认）或 DESC（L11 p.18）；多个排序键按书写顺序依次生效，例如 ORDER BY Banding, Name 表示先按 Banding 排、同 Band 内再按 Name 排。LIMIT 限制显示的最大行数（L11 p.19），LIMIT 偏移, 行数 表示跳过前若干行后再取若干行（L11 p.20）。课件明确提醒：Warning! Some SQL servers do not support the LIMIT keyword。",
+    "formula": "ORDER BY 列 DESC; LIMIT 3; LIMIT 2, 3;",
+    "conditions": "LIMIT 常与 ORDER BY 搭配才有意义；排序相同的行次序不确定，需要稳定输出时要加一个次级排序键"
+   },
+   {
+    "title": "聚合函数与 GROUP BY",
+    "body": "SQL 提供内置聚合函数：COUNT 计符合条件��行数，MIN/MAX 求指定列的最小值与最大值，SUM 求和，AVG 求算术平均，STDEV 求数值列的标准差（L11 p.22–p.23）。GROUP BY 把行按某列分类并在每类上做小计，SELECT 中可以配合别名（L11 p.25–p.26）。",
+    "formula": "COUNT(*) / MIN(col) / MAX(col) / SUM(col) / AVG(col) / STDEV(col)",
+    "conditions": "本机 SQLite 实测：Project 表 8 个项目，hours 的 MIN=35、MAX=200、SUM=780、AVG=97.5；STDEV 在本机未实现（no such function: STDEV）"
+   },
+   {
+    "title": "WHERE 与 HAVING 的分工",
+    "body": "WHERE 用于过滤原始数据，过滤后的数据再被显示与处理（L11 p.28）；HAVING 与 GROUP BY 连用，用于过滤分组结果，把不达标的组去掉（L11 p.27）。HAVING 总是作用于聚合值（SUM、AVG、COUNT 等），WHERE 不能作用于聚合值（L11 p.28）。课件随堂问答（L11 p.29–p.32）给出判断法：要「先筛人再分组」用 WHERE（例如 WHERE salary > 20000 GROUP BY deptID），要「先分组再筛组」用 HAVING（例如 GROUP BY deptID HAVING COUNT(*) > 5）。",
+    "formula": "WHERE salary > 50000 → 先留下高薪员工; GROUP BY deptID → 再按部门分组; HAVING count(*) > 5 → 再筛掉人数不足的部门",
+    "conditions": "HAVING 里可以用别名（L11 p.27 的 numberOfEmployees）；把 HAVING 写成 WHERE 且在 WHERE 里放聚合函数会直接报错（实测 misuse of aggregate: COUNT()）"
+   },
+   {
+    "title": "子查询：非相关与相关",
+    "body": "查询结果是一张关系，因此一条查询的结果可以作为另一条查询的输入，这叫子查询（L11 p.33）。非相关子查询（noncorrelated）的内层查询只需运行一次，例如用 deptId IN (SELECT deptId FROM Department WHERE deptName LIKE 'Account%') 找出属于 Account 开头的部门的员工（L11 p.34）。相关子查询（correlated）的内层查询要用到外层查询的值，因此要为每一行反复运行，典型写法是给外层表取别名 e，内层用 e.deptId 引用（L11 p.35–p.37）。",
+    "formula": "非相关：WHERE deptId IN (SELECT … ); 相关：WHERE salary > (SELECT AVG(salary) FROM Employee e2 WHERE e2.deptId = e.deptId)",
+    "conditions": "相关子查询必须写别名，否则外层列无法被内层引用（L11 p.35 注）"
+   },
+   {
+    "title": "各类 JOIN 与它们的等价性",
+    "body": "内连接（INNER JOIN）要求两表有匹配值，可用 WHERE 写连接条件（L11 p.39）或 JOIN … ON 写法（L11 p.40）。外连接允许一侧没有匹配：LEFT OUTER JOIN 保留左表全部行（L11 p.42–43）、RIGHT OUTER JOIN 保留右表全部行（L11 p.44–45）、FULL OUTER JOIN 把两侧未匹配的行都保留（L11 p.46–47）。课件随堂问答（L11 p.48–p.49）给出等价性：若 Employee.deptId 为 NOT NULL 且是 Department(deptId) 的外键，则 (a) Employee 内连接 Department 与 (b) Employee 左外连接 Department 等价；而 (c) Department 左外连接 Employee、(d) Employee 右外连接 Department、(e) Employee 全外连接 Department 三者等价。",
+    "formula": "INNER ⊂ LEFT（当外键 NOT NULL 时两者相等）；Department LEFT Employee = Employee RIGHT Department = Employee FULL OUTER Department",
+    "conditions": "本机练习库实测：Employee 与 Department 的 INNER 与 LEFT 都得 18 行，RIGHT 与 FULL 都得 19 行，多出来的 1 行是没有员工的 Legal 部门"
+   },
+   {
+    "title": "SELECT 语句的完整书写顺序",
+    "body": "课件给出的完整结构（L11 p.53）是：SELECT → FROM → JOIN / LEFT JOIN / RIGHT JOIN / FULL OUTER JOIN … ON → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT。写题时按这个顺序组织语句：先说取什么、从哪来、怎么连，再筛选、再分组、再过滤分组、最后排序与限制行数。",
+    "formula": "SELECT … FROM … JOIN … ON … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT",
+    "conditions": "L11 p.54 总结：数据定义用 CREATE / ALTER / DROP；数据修改用 INSERT INTO / UPDATE / DELETE FROM；取数用 SELECT … WHERE"
+   }
+  ],
+  "demo": {
+   "title": "示范：一个查询从「取数」到「分组筛选」的完整链路",
+   "steps": [
+    "第一步，选列与取表：SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\" FROM applications JOIN secschools ON applications.sschoolID = secschools.sschoolID",
+    "第二步，筛行（WHERE）：WHERE applications.Status = 'Accepted' AND applications.StudentID IN (SELECT StudentID FROM students WHERE pschoolID = 1)",
+    "第三步，分组并聚合（GROUP BY）：GROUP BY secschools.Name",
+    "第四步，排序（ORDER BY）：ORDER BY COUNT(applications.StudentID) DESC",
+    "本机实测结果：RST Secondary School 5、DEF Secondary School 5、YUI Secondary School 2、TSW Secondary School 2、ISL Secondary School 2、HKB Secondary School 2、WST Secondary School 1、KLT Secondary School 1。",
+    "若要排序结果稳定，加一个次级排序键：ORDER BY COUNT(applications.StudentID) DESC, secschools.Name，此时结果为 DEF 5、RST 5、HKB 2、ISL 2、TSW 2、YUI 2、KLT 1、WST 1（并列的行按名称先后）。",
+    "通用步骤：SELECT → FROM → JOIN … ON → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT（L11 p.53）。"
+   ],
+   "note": "先定筛选口径（WHERE），再定汇总口径（GROUP BY/HAVING），最后才是排序与取前 N 行。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "在统计「获录取的学校」时漏掉 Status = 'Accepted'",
+    "why": "applications 表的 Status 有 Accepted、Rejected、Pending 三种（练习库实测 65 / 22 / 16 行）；往年 Q5(c) 的官方答案就带这个条件",
+    "right": "凡题目说「accept / 获录取 / 收到 offer」，都要写 applications.Status = 'Accepted'；漏了会把被拒绝的学校也算进去（实测母题 (d) 加与不加该条件，DEF 的计数由 6 变 5、ISL 由 4 变 2）"
+   },
+   {
+    "wrong": "把 HAVING 的条件写进 WHERE（或在 WHERE 里放聚合函数）",
+    "why": "WHERE 不能作用于聚合值（L11 p.28）；本机实测 WHERE secschools.Banding = 1 AND COUNT(applications.sschoolID) >= 3 直接报错：Parse error near line 11: misuse of aggregate: COUNT()",
+    "right": "先 WHERE 后 GROUP BY 再 HAVING：「先筛人再分组」用 WHERE，「先分组再筛组」用 HAVING"
+   },
+   {
+    "wrong": "GROUP BY 漏列（选了 prischools.Name 却只 GROUP BY students.Name）",
+    "why": "SELECT 中出现的非聚合列必须出现在 GROUP BY 中；本机 SQLite 宽容放行（实测仍返回 6 行），但标准 SQL 与 MySQL 严格模式会直接报错",
+    "right": "写成 GROUP BY students.StudentID, students.Name, prischools.Name；用 students.StudentID 分组比用姓名分组更严谨，因为不同学生可能同名"
+   },
+   {
+    "wrong": "ORDER BY 忘记写 DESC",
+    "why": "题目要求「按人数降序」时默认是升序（L11 p.18）",
+    "right": "写 ORDER BY COUNT(applications.StudentID) DESC；并列时加次级排序键保证结果稳定"
+   },
+   {
+    "wrong": "LEFT JOIN 的过滤条件写在 WHERE 里",
+    "why": "WHERE 在连接之后生效，把没匹配上的行（其左表列为 NULL）也过滤掉，LEFT JOIN 就退化成 INNER JOIN",
+    "right": "LEFT JOIN 的额外条件写在 ON 后面。本机实测：Band 2 学校 × 屯门小学学生的题目，条件写在 ON 里得到 WST 1、YUI 0、KLT 0；条件写在 WHERE 里只剩 WST 1，YUI 与 KLT 两行凭空消失"
+   },
+   {
+    "wrong": "以为 BETWEEN 是开区间",
+    "why": "课件 L11 p.15 明确 BETWEEN is inclusive",
+    "right": "BETWEEN a AND b 含 a 与 b，等价于 >= a AND <= b（实测 BETWEEN 50000 AND 62000 同时返回 50000 与 62000）"
+   },
+   {
+    "wrong": "字符串常量不加引号",
+    "why": "课件 L10 p.61–p.62：非数值数据必须用单引号",
+    "right": "写 'Accepted'、'Kowloon Tong'；数值 1、10、3 直接写不加引号"
+   },
+   {
+    "wrong": "默认所有服务器都支持 LIMIT",
+    "why": "课件 L11 p.19 提醒 Warning! Some SQL servers do not support the LIMIT keyword",
+    "right": "答卷可写 LIMIT 3，并补一句「部分 SQL 服务器不支持 LIMIT」，必要时用 ORDER BY 加子查询或 TOP 写法说明替代方案"
+   },
+   {
+    "wrong": "表名、列名大小写与题目不一致，或漏写分号",
+    "why": "课件 L10 p.45：不同平台对大小写的处理可能不同，本课程请按题目给出的写法书写；句末分号不是必需的",
+    "right": "照题目写法书写表名列名；分号加不加都可"
+   },
+   {
+    "wrong": "在答案里使用窗口函数（ROW_NUMBER 等）、CTE（WITH）、CASE WHEN、索引、事务、存储过程",
+    "why": "课件 L11/L10 未讲这些内容",
+    "right": "只使用课件讲过的写法；若题目问到排序取前 N 名，用 ORDER BY + LIMIT（并注明并非所有服务器都支持）"
+   },
+   {
+    "wrong": "写 STDEV 时声称已在本机执行成功",
+    "why": "STDEV 是课件列出的聚合函数（L11 p.22），但本机 SQLite 未实现：实测报 no such function: STDEV",
+    "right": "可以解释 STDEV 的作用（数值列的标准差），但不要谎称已运行；可执行的聚合函数是 COUNT、MIN、MAX、SUM、AVG"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U15-Q01",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 5,
+    "topic": "SELECT/FROM/WHERE 框架与 WHERE 的匹配条件",
+    "prompt_en": "Explain the SELECT / FROM / WHERE framework of a SQL query. For the WHERE clause, explain the difference between the BETWEEN keyword and the IN keyword, and state what the wildcards % and _ do in the LIKE keyword. Write one SQL statement that uses BETWEEN and one that uses LIKE.",
+    "hint_zh": "框架照 L11 p.3、p.8；BETWEEN 含边界（L11 p.15），IN 是列表匹配（L11 p.13）；通配符是 % 任意多字符、_ 单个字符（L11 p.16）。例子可以用 Employee 表的 salary 与 empName。",
+    "answer": {
+     "approach_zh": "先讲框架三部分各管什么，再对比 BETWEEN 与 IN 的语义，最后给出两个可运行的例子并说明结果。",
+     "steps_zh": [
+      "SELECT / FROM / WHERE 框架（L11 p.3）：SELECT 指定要显示的列，FROM 指定从哪张关系取数据，WHERE 指定行的匹配（筛选）条件；查询会生成一张新的关系（L11 p.4）。",
+      "比较运算符（L11 p.9）：=、<>（或 !=）、>、<、>=、<=；多个条件用 AND（交集）、OR（并集）组合（L11 p.10–p.11），NOT 可反转条件（L11 p.14）。",
+      "BETWEEN 与 IN 的差别（L11 p.13、p.15）：IN 检查某列的值是否等于列表中的某一个值（deptId IN (4, 8, 9) 等价于一串 OR）；BETWEEN 给出数值区间的下界与上界，且两端都包含（等价于 >= 下界 AND <= 上界）。",
+      "LIKE 与通配符（L11 p.16）：LIKE 对字符串做部分匹配；% 匹配任意多个字符，_ 恰好匹配一个字符。'Da%' 匹配以 Da 开头，'%01' 匹配以 01 结尾，'3411_ _ _ _' 匹配该前缀后恰好四个字符。",
+      "DISTINCT（L11 p.7）：SELECT DISTINCT 用于抑制重复行；作用于所选列的整个组合。",
+      "例子一（BETWEEN）：",
+      "SELECT empName, salary FROM Employee WHERE salary BETWEEN 50000 AND 62000 ORDER BY salary;",
+      "本机实测结果：Raj 50000、Bernadette 52000、Daisy 58000、Oscar 62000 —— 可见 50000 与 62000 两个边界都被包含。",
+      "例子二（LIKE）：",
+      "SELECT empId, empName FROM Employee WHERE empName LIKE 'Da%';",
+      "本机实测结果：1 Dan、14 Daisy —— 以 Da 开头的两名员工都被匹配到。",
+      "补充实测：SELECT empName, deptId FROM Employee WHERE deptId IN (4, 8, 9); 返回 Stuart(4)、Emily(4)，说明 IN 只匹配列表中实际存在的值。"
+     ],
+     "answer_zh": "SELECT 取列、FROM 取表、WHERE 筛行；IN 是「等于列表中任一值」，BETWEEN 是「落在含边界的区间内」；LIKE 的 % 匹配任意多字符、_ 匹配一个字符；DISTINCT 用来去重。",
+     "answer_en": "A query follows the SELECT / FROM / WHERE framework: SELECT specifies the columns to display, FROM specifies the relation the data comes from, and WHERE specifies the matching or filtering criteria for the rows to be displayed; the query returns a new relation. In the WHERE clause, the IN keyword checks whether the value of a column equals one of the values in a list, which is much more convenient than a series of OR operators, e.g. deptId IN (4, 8, 9). The BETWEEN keyword specifies a minimum and a maximum value on one line and is inclusive, so salaryCode BETWEEN 10 AND 45 is equivalent to salaryCode >= 10 AND salaryCode <= 45. The LIKE keyword allows searches on partial data values and can be paired with wildcards: the multiple character wildcard is the percent sign (%) and the single character wildcard is the underscore (_), so 'Da%' finds the names that start with Da and '%01' finds the values that end with 01. DISTINCT may be added to the SELECT statement to suppress the display of duplicate rows. Example using BETWEEN: SELECT empName, salary FROM Employee WHERE salary BETWEEN 50000 AND 62000 ORDER BY salary; which returns Raj 50000, Bernadette 52000, Daisy 58000 and Oscar 62000, showing that both boundaries are included. Example using LIKE: SELECT empId, empName FROM Employee WHERE empName LIKE 'Da%'; which returns Dan and Daisy.",
+     "check_zh": "自检：① BETWEEN 的两个边界在不在答案里；② IN 与 OR 的等价关系写没写；③ % 与 _ 的区别（多字符 vs 单字符）有没有说反；④ 两个例子的实际结果与你的说明是否一致。",
+     "rubric": [
+      {
+       "criterion": "正确说明 SELECT / FROM / WHERE 三部分的作用",
+       "marks": 1
+      },
+      {
+       "criterion": "正确区分 IN（列表匹配）与 BETWEEN（含边界的区间）",
+       "marks": 2
+      },
+      {
+       "criterion": "正确说明 LIKE 的 % 与 _ 通配符及 DISTINCT 的作用",
+       "marks": 1
+      },
+      {
+       "criterion": "给出两个语法正确且结果与说明一致的例子",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "基础概念题 + 两个可验证的小查询，本机实测结果已附",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序",
+     "cognitive": "understand, apply"
+    }
+   },
+   {
+    "id": "U15-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 5,
+    "topic": "聚合函数、GROUP BY 与 HAVING 的分工",
+    "prompt_en": "(a) Explain the difference between the WHERE clause and the HAVING clause. (b) Write a SQL statement that shows each deptId together with the number of employees in that department, keeping only the departments that have more than two employees, and sorting the result by the number of employees in descending order. (c) Write a SQL statement that reports the number of projects and the minimum, maximum and average number of hours recorded in the Project table.",
+    "hint_zh": "WHERE 过滤原始行、HAVING 过滤分组（L11 p.28）；分组用 GROUP BY，计数用 COUNT(*) 并起别名（L11 p.25、p.27）；(c) 参考 L11 p.23 的 MIN/MAX/AVG 例子。",
+    "answer": {
+     "approach_zh": "(a) 用「过滤的对象不同」一句话说清；(b)(c) 直接写语句并附本机实测结果。",
+     "steps_zh": [
+      "(a) WHERE 与 HAVING（L11 p.28）：WHERE 用于过滤原始数据，WHERE 作用后过滤掉的数据再被显示和进一步处理；HAVING 与 GROUP BY 连用，用于过滤分组结果，把不达标的组去掉。HAVING 总是作用于聚合值（SUM、AVG、COUNT 等），WHERE 不能作用于聚合值。",
+      "判断口诀（L11 p.29–p.32）：要「先筛人再分组」用 WHERE（例如 WHERE salary > 20000 GROUP BY deptID）；要「先分组再筛组」用 HAVING（例如 GROUP BY deptID HAVING COUNT(*) > 5）。",
+      "(b) 语句：",
+      "SELECT deptId, COUNT(*) AS numberOfEmployees",
+      "FROM Employee",
+      "GROUP BY deptId",
+      "HAVING numberOfEmployees > 2",
+      "ORDER BY numberOfEmployees DESC;",
+      "本机实测结果：deptId 5 → 4 人，3 → 4 人，2 → 4 人，1 → 4 人；deptId 4（2 人）被 HAVING 过滤掉。",
+      "(c) 语句：",
+      "SELECT COUNT(*) AS numberOfProjects,",
+      "       MIN(hours) AS minimumHours,",
+      "       MAX(hours) AS maximumHours,",
+      "       AVG(hours) AS averageHours",
+      "FROM Project;",
+      "本机实测结果：8 个项目，hours 最小 35、最大 200、平均 97.5。",
+      "补充：同一套聚合函数还包括 SUM（求和）与 STDEV（标准差，L11 p.22）；本机 SQLite 未实现 STDEV（实测报 no such function: STDEV），COUNT/MIN/MAX/SUM/AVG 均可直接执行。",
+      "补充：若还要限制返回行数可在末尾加 LIMIT，但课件提醒部分 SQL 服务器不支持 LIMIT（L11 p.19）。"
+     ],
+     "answer_zh": "(a) WHERE 过滤原始行、不能作用于聚合值；HAVING 与 GROUP BY 连用、过滤分组结果、作用于聚合值。(b) SELECT deptId, COUNT(*) AS numberOfEmployees FROM Employee GROUP BY deptId HAVING numberOfEmployees > 2 ORDER BY numberOfEmployees DESC;（实测 5、3、2、1 各 4 人）。(c) SELECT COUNT(*), MIN(hours), MAX(hours), AVG(hours) FROM Project;（实测 8、35、200、97.5）。",
+     "answer_en": "(a) WHERE is used to filter the original data; after applying WHERE, the filtered data will be displayed and further processed. HAVING is used with a GROUP BY to filter which categories are displayed, i.e. it filters the grouped result and removes the groups that do not meet the requirement. HAVING always applies to aggregated values (SUM, AVG, COUNT, etc.), whereas WHERE does not apply to aggregated values. In practice, use WHERE when the rows must be filtered before they are grouped (for example WHERE salary > 50000 GROUP BY deptID) and use HAVING when the groups themselves must be filtered (for example GROUP BY deptID HAVING COUNT(*) > 5). (b) SELECT deptId, COUNT(*) AS numberOfEmployees FROM Employee GROUP BY deptId HAVING numberOfEmployees > 2 ORDER BY numberOfEmployees DESC; On the practice data this returns deptId 5, 3, 2 and 1, each with 4 employees, while deptId 4 with 2 employees is removed by the HAVING condition. (c) SELECT COUNT(*) AS numberOfProjects, MIN(hours) AS minimumHours, MAX(hours) AS maximumHours, AVG(hours) AS averageHours FROM Project; which returns 8 projects with a minimum of 35 hours, a maximum of 200 hours and an average of 97.5 hours. The same set of aggregate functions also includes SUM and STDEV; note that some SQL servers do not support the LIMIT keyword.",
+     "check_zh": "自检：① (a) 有没有说清 WHERE 与 HAVING 各自过滤的对象；② (b) HAVING 是不是放在 GROUP BY 之后、ORDER BY 有没有写 DESC；③ (b)(c) 的数字与你写的结果是否一致。",
+     "rubric": [
+      {
+       "criterion": "正确说明 WHERE 与 HAVING 的过滤对象与适用范围",
+       "marks": 2
+      },
+      {
+       "criterion": "写出含 GROUP BY、COUNT 别名、HAVING 与 ORDER BY DESC 的语句",
+       "marks": 2
+      },
+      {
+       "criterion": "写出含 COUNT/MIN/MAX/AVG 的汇总语句并给出正确数值",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "概念辨析 + 两个可运行的汇总查询，结果均在本机实测",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序",
+     "cognitive": "understand, apply"
+    }
+   },
+   {
+    "id": "U15-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "application",
+    "marks": 18,
+    "topic": "往年卷 Q5 同构大题：建表、插入、连接筛选排序、分组计数、GROUP BY + HAVING",
+    "prompt_en": "This data management question is about primary school students applying to secondary schools. Each student belongs to exactly one primary school. A student can apply to zero to unlimited number of secondary schools, and each secondary school will accept a number of students who apply for it. The data is stored in the tables prischools(pschoolID, Name, District), secschools(sschoolID, Name, District, Banding), students(StudentID, Name, pschoolID) and applications(StudentID, sschoolID, Status). (a) Write a SQL statement to create the table prischools. (b) Write a SQL statement to insert a row of data (9, 'MNO Secondary School', 'Kowloon Tong', 1) into the table secschools. (c) Write a SQL statement to list the name of secondary schools and their banding that accept the student Alice (S00001), sorted by their banding and school name. (d) Write a SQL statement to list all secondary schools that accept students from ABC Primary School (pschoolID = 1) and the number of students accepted by each school. The list should be sorted by the number of students accepted in descending order. The columns should be named as 'Secondary School' and 'Number of Students'. (e) Write a SQL statement that outputs the name of students who receive at least three offers from Band 1 secondary schools. The list should contain the name of the student, their primary school name, and the number of offers received.",
+    "hint_zh": "这是往年 A 卷 Q5 的同构题，分值可照搬 (a)2 (b)2 (c)3 (d)5 (e)6。写之前先理清四条主线：建表要设主键；插入要注意字符串单引号；(c)(d)(e) 都要在 JOIN 之后用 WHERE 过滤；(d) 要 GROUP BY + COUNT + ORDER BY DESC 并用 AS 起别名；(e) 要 GROUP BY + HAVING >= 3。",
+    "answer": {
+     "approach_zh": "按五个小问依次作答，每问都是「完整语句 + 一句话说明 + 本机实测结果」。注意 (c) 必须带 Status = 'Accepted'，否则被拒绝的学校也会被列出。",
+     "steps_zh": [
+      "(a) 2 分 —— 建表（与往年官方答案同型）：",
+      "CREATE TABLE prischools (",
+      "  pschoolID INT PRIMARY KEY,",
+      "  Name VARCHAR(50),",
+      "  District VARCHAR(50)",
+      ");",
+      "本机在临时库（sqlite3 :memory: 先 .read setup.sql）执行成功。",
+      "(b) 2 分 —— 插入：",
+      "INSERT INTO secschools (sschoolID, Name, District, Banding)",
+      "VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1);",
+      "本机执行成功，查询结果为 9|MNO Secondary School|Kowloon Tong|1；字符串用单引号、整数不加引号。",
+      "(c) 3 分 —— 连接 + 过滤 + 排序：",
+      "SELECT secschools.Name, secschools.Banding",
+      "FROM applications JOIN secschools",
+      "  ON applications.sschoolID = secschools.sschoolID",
+      "WHERE applications.StudentID = 'S00001' AND applications.Status = 'Accepted'",
+      "ORDER BY secschools.Banding, secschools.Name;",
+      "本机实测结果：DEF Secondary School（Band 1）、HKB Secondary School（Band 1）。Alice 另有一次申请是 Rejected，被 Status = 'Accepted' 过滤掉；若漏写这个条件，会多出一间 RST Secondary School（Band 1）。",
+      "(d) 5 分 —— 子查询 + 分组计数 + 降序 + 别名：",
+      "SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\"",
+      "FROM applications JOIN secschools",
+      "  ON applications.sschoolID = secschools.sschoolID",
+      "WHERE applications.Status = 'Accepted'",
+      "  AND applications.StudentID IN (SELECT StudentID FROM students WHERE pschoolID = 1)",
+      "GROUP BY secschools.Name",
+      "ORDER BY COUNT(applications.StudentID) DESC;",
+      "本机实测结果：RST Secondary School 5、DEF Secondary School 5、YUI Secondary School 2、TSW Secondary School 2、ISL Secondary School 2、HKB Secondary School 2、WST Secondary School 1、KLT Secondary School 1。",
+      "若并列人数次序要稳定，加次级排序键 ORDER BY COUNT(applications.StudentID) DESC, secschools.Name（实测变成 DEF 5、RST 5、HKB 2、ISL 2、TSW 2、YUI 2、KLT 1、WST 1）。",
+      "(e) 6 分 —— 三重连接 + GROUP BY + HAVING：",
+      "SELECT students.Name, prischools.Name AS \"Primary School\", COUNT(applications.sschoolID) AS \"Number of Offers\"",
+      "FROM applications JOIN students ON applications.StudentID = students.StudentID",
+      "JOIN prischools ON students.pschoolID = prischools.pschoolID",
+      "JOIN secschools ON applications.sschoolID = secschools.sschoolID",
+      "WHERE secschools.Banding = 1",
+      "GROUP BY students.Name, prischools.Name",
+      "HAVING COUNT(applications.sschoolID) >= 3",
+      "ORDER BY COUNT(applications.sschoolID) DESC;",
+      "本机实测结果（与往年官方答案一致，不加 Status 过滤）：Alice(ABC Primary School,3)、Eric(PQR Primary School,3)、Erin(ABC Primary School,3)、Irene(HKL Primary School,3)、Ivan(MNO Primary School,3)、Mandy(XYZ Primary School,3)，共 6 人。",
+      "答题提醒：题目说 receive offers 若严格理解成「收到录取通知」，应再加 AND applications.Status = 'Accepted'；本机实测加上该条件后只剩 Erin(ABC,3)、Irene(HKL,3)、Mandy(XYZ,3) 三人。考试按评分标准作答（官方答案未加该条件），但能指出这一差异是加分点。",
+      "另外，按姓名分组不够严谨，写 GROUP BY students.StudentID, students.Name, prischools.Name 更安全（实测结果相同）。",
+      "五个小问的失分点自查：漏 Status = 'Accepted'（(c)(d) 必查）、把 HAVING 写成 WHERE、GROUP BY 漏列、ORDER BY 忘记 DESC、字符串没加单引号。"
+     ],
+     "answer_zh": "(a) CREATE TABLE prischools (pschoolID INT PRIMARY KEY, Name VARCHAR(50), District VARCHAR(50));（b) INSERT INTO secschools (sschoolID, Name, District, Banding) VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1);（c) 连接 applications 与 secschools，用 WHERE StudentID='S00001' AND Status='Accepted'，按 Banding、Name 排序，得 DEF 与 HKB 两间 Band 1 中学；（d) 用子查询选出 pschoolID=1 的学生，GROUP BY secschools.Name 并 COUNT 录取人数，ORDER BY COUNT(...) DESC，得 RST 5、DEF 5、YUI 2、TSW 2、ISL 2、HKB 2、WST 1、KLT 1；（e) 三重连接 students、prischools、applications、secschools，WHERE Banding = 1，GROUP BY 学生与小学名，HAVING COUNT(...) >= 3，OFFER 数降序，共 6 名学生各 3 个 offer。",
+     "answer_en": "(a) CREATE TABLE prischools ( pschoolID INT PRIMARY KEY, Name VARCHAR(50), District VARCHAR(50) ); (b) INSERT INTO secschools (sschoolID, Name, District, Banding) VALUES (9, 'MNO Secondary School', 'Kowloon Tong', 1); (c) SELECT secschools.Name, secschools.Banding FROM applications JOIN secschools ON applications.sschoolID = secschools.sschoolID WHERE applications.StudentID = 'S00001' AND applications.Status = 'Accepted' ORDER BY secschools.Banding, secschools.Name; This returns DEF Secondary School (1) and HKB Secondary School (1); the application of Alice that was rejected is removed by the Status condition. (d) SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\" FROM applications JOIN secschools ON applications.sschoolID = secschools.sschoolID WHERE applications.Status = 'Accepted' AND applications.StudentID IN (SELECT StudentID FROM students WHERE pschoolID = 1) GROUP BY secschools.Name ORDER BY COUNT(applications.StudentID) DESC; This returns RST Secondary School 5, DEF Secondary School 5, YUI Secondary School 2, TSW Secondary School 2, ISL Secondary School 2, HKB Secondary School 2, WST Secondary School 1 and KLT Secondary School 1. (e) SELECT students.Name, prischools.Name AS \"Primary School\", COUNT(applications.sschoolID) AS \"Number of Offers\" FROM applications JOIN students ON applications.StudentID = students.StudentID JOIN prischools ON students.pschoolID = prischools.pschoolID JOIN secschools ON applications.sschoolID = secschools.sschoolID WHERE secschools.Banding = 1 GROUP BY students.Name, prischools.Name HAVING COUNT(applications.sschoolID) >= 3 ORDER BY COUNT(applications.sschoolID) DESC; This returns six students, each with 3 offers: Alice (ABC Primary School), Eric (PQR Primary School), Erin (ABC Primary School), Irene (HKL Primary School), Ivan (MNO Primary School) and Mandy (XYZ Primary School). Note that the WHERE clause filters individual rows before the grouping, while the HAVING clause filters the groups; grouping by students.StudentID, students.Name and prischools.Name is more rigorous than grouping by the name only, and the sort must be written as DESC.",
+     "check_zh": "自检：① (c)(d) 有没有 Status = 'Accepted'；② (e) 的 HAVING 有没有写成 WHERE；③ (e) 的 GROUP BY 有没有包含所选的 prischools.Name；④ (d)(e) 的 ORDER BY 有没有 DESC；⑤ 别名用了双引号包住含空格的列名。",
+     "rubric": [
+      {
+       "criterion": "(a) 写出语法正确的 CREATE TABLE 并设 pschoolID 为主键",
+       "marks": 2
+      },
+      {
+       "criterion": "(b) 写出 INSERT 语句并正确使用单引号",
+       "marks": 2
+      },
+      {
+       "criterion": "(c) 写出连接 + Status 过滤 + 两级排序的语句",
+       "marks": 3
+      },
+      {
+       "criterion": "(d) 写出子查询 + GROUP BY + COUNT + ORDER BY DESC + 指定列别名",
+       "marks": 5
+      },
+      {
+       "criterion": "(e) 写出多重连接 + GROUP BY + HAVING >= 3 + 排序的语句",
+       "marks": 6
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "与往年 A 卷 Q5（18 分）同构，五小问全部在本机实跑并核对结果",
+     "confidence": 0.9,
+     "knowledge": "程序, 应用",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U15-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "analysis",
+    "marks": 6,
+    "topic": "改条件：Band 2 学校 × 屯门小学 与 LEFT OUTER JOIN 的位置",
+    "prompt_en": "Rework part (d) of the school question with different conditions: list every Band 2 secondary school together with the number of students from primary schools in the Tuen Mun district that it has accepted, so that a school that has accepted no such student must still appear in the output with a count of 0. Sort the list by the number of students in descending order. Explain why a LEFT OUTER JOIN is required, and state what happens to the result if the conditions on the application rows are written in the WHERE clause instead of the ON clause.",
+    "hint_zh": "先想清楚「要保留哪一侧的全部行」——是 Band 2 的中学，所以中学表放左边、未匹配条件写在 ON 后面；再用子查询选出屯门小学的学生（L11 p.42–p.43、L11 p.48）。",
+    "answer": {
+     "approach_zh": "先写正确语句（LEFT OUTER JOIN + 条件写在 ON），再解释为什么必须这样写，最后给出把条件误写到 WHERE 的对照结果。",
+     "steps_zh": [
+      "正确语句：",
+      "SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\"",
+      "FROM secschools LEFT OUTER JOIN applications",
+      "  ON secschools.sschoolID = applications.sschoolID",
+      " AND applications.Status = 'Accepted'",
+      " AND applications.StudentID IN (",
+      "        SELECT StudentID FROM students",
+      "        WHERE pschoolID IN (SELECT pschoolID FROM prischools WHERE District = 'Tuen Mun')",
+      "     )",
+      "WHERE secschools.Banding = 2",
+      "GROUP BY secschools.Name",
+      "ORDER BY COUNT(applications.StudentID) DESC;",
+      "本机实测结果：WST Secondary School 1、YUI Secondary School 0、KLT Secondary School 0 —— 两所零录取的中学照样出现在结果里。",
+      "为什么必须用 LEFT OUTER JOIN：题目要求「没有录取任何符合条件的学生的中学也要出现，计数为 0」，所以要保留左表（secschools）的全部行；INNER JOIN 会把这两行直接丢掉（L11 p.42–p.43 讲外连接用于取得一侧有、另一侧没有的数据）。",
+      "为什么条件要写在 ON：LEFT JOIN 的匹配条件写在 ON 里，只影响「配不配上」；若把 applications.Status = 'Accepted' 等条件写到 WHERE，WHERE 会在连接之后对结果整体过滤，而未匹配上的行其左表列为 NULL，这些行因不满足条件而被剔除，LEFT JOIN 就退化成 INNER JOIN。",
+      "对照实测：把同样三个条件改写到 WHERE 后，语句为",
+      "SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\"",
+      "FROM secschools LEFT OUTER JOIN applications",
+      "  ON secschools.sschoolID = applications.sschoolID",
+      "WHERE secschools.Banding = 2 AND applications.Status = 'Accepted'",
+      "  AND applications.StudentID IN (",
+      "        SELECT StudentID FROM students",
+      "        WHERE pschoolID IN (SELECT pschoolID FROM prischools WHERE District = 'Tuen Mun')",
+      "     )",
+      "GROUP BY secschools.Name",
+      "ORDER BY COUNT(applications.StudentID) DESC;",
+      "本机实测结果只剩 WST Secondary School 1，YUI 与 KLT 两行消失 —— 这就是退化成 INNER JOIN 的后果。",
+      "补充：WHERE secschools.Banding = 2 写在外侧没有这个问题，因为它是中学表自身的条件（该表的行不受连接是否匹配影响）；关键是针对子表（applications）行成立的条件必须放在 ON 后面。"
+     ],
+     "answer_zh": "语句：SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\" FROM secschools LEFT OUTER JOIN applications ON secschools.sschoolID = applications.sschoolID AND applications.Status = 'Accepted' AND applications.StudentID IN (SELECT StudentID FROM students WHERE pschoolID IN (SELECT pschoolID FROM prischools WHERE District = 'Tuen Mun')) WHERE secschools.Banding = 2 GROUP BY secschools.Name ORDER BY COUNT(applications.StudentID) DESC; 实测得 WST 1、YUI 0、KLT 0。必须用 LEFT OUTER JOIN 才有 0；条件若写到 WHERE，两所 0 的中学会被过滤掉，退化成 INNER JOIN。",
+     "answer_en": "SELECT secschools.Name AS \"Secondary School\", COUNT(applications.StudentID) AS \"Number of Students\" FROM secschools LEFT OUTER JOIN applications ON secschools.sschoolID = applications.sschoolID AND applications.Status = 'Accepted' AND applications.StudentID IN (SELECT StudentID FROM students WHERE pschoolID IN (SELECT pschoolID FROM prischools WHERE District = 'Tuen Mun')) WHERE secschools.Banding = 2 GROUP BY secschools.Name ORDER BY COUNT(applications.StudentID) DESC; Executed on the practice database this returns WST Secondary School 1, YUI Secondary School 0 and KLT Secondary School 0. A LEFT OUTER JOIN is required because the question asks for every Band 2 secondary school, including those that have accepted no such student, so all rows of the left table (secschools) must be preserved; an INNER JOIN would remove the two schools with no matching application row. The conditions that restrict the application rows (the accepted status and the students from the Tuen Mun district primary schools) must be written in the ON clause. If they are moved to the WHERE clause, the filter is applied to the joined result, the unmatched rows have NULL in the left table's columns and are therefore discarded, and the LEFT OUTER JOIN silently degenerates into an INNER JOIN: the same statement with the conditions in WHERE returns only WST Secondary School 1, and YUI and KLT disappear. A condition on the secondary school table itself, such as secschools.Banding = 2, may stay in WHERE, because the rows of that table exist whether or not they match.",
+     "check_zh": "自检：① 是否先写出了零录取也要出现的要求，再解释为什么用 LEFT；② 应用表相关的条件是否都在 ON 后面；③ 有没有给出「条件写到 WHERE 后结果变成只剩一行」的实测对照。",
+     "rubric": [
+      {
+       "criterion": "写出带 LEFT OUTER JOIN、子查询与 Banding 过滤的正确语句",
+       "marks": 3
+      },
+      {
+       "criterion": "正确解释 LEFT OUTER JOIN 的必要性并给出结果",
+       "marks": 2
+      },
+      {
+       "criterion": "正确解释条件写在 WHERE 会退化为 INNER JOIN 并给出对照结果",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "在母题基础上同时改条件与连接类型，并用实测对照证明 ON/WHERE 位置的差别",
+     "confidence": 0.88,
+     "knowledge": "程序, 应用",
+     "cognitive": "analyze, evaluate"
+    },
+    "mother_id": "U15-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "仍是同一套学校申请表、同一套 JOIN + GROUP BY + COUNT + ORDER BY DESC 骨架，分组计数与别名要求不变",
+     "changes": "把母题 (d) 的条件改为 Band 2 中学 × 屯门区小学的录取学生，并新增「零录取的学校也必须出现（计数为 0）」这一要求，因此连接方式由 INNER JOIN 改为 LEFT OUTER JOIN",
+     "purpose": "检验学生是否理解「要保留哪一侧的行」以及连接条件必须写在 ON 后面这一常见失分点"
+    }
+   },
+   {
+    "id": "U15-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 6,
+    "topic": "找出并修正一条写错的分组查询",
+    "prompt_en": "A student wrote the following answer to part (e) of the school question: SELECT students.Name, prischools.Name AS 'Primary School', COUNT(applications.sschoolID) AS 'Number of Offers' FROM applications JOIN students ON applications.StudentID = students.StudentID JOIN prischools ON students.pschoolID = prischools.pschoolID JOIN secschools ON applications.sschoolID = secschools.sschoolID WHERE secschools.Banding = 1 AND COUNT(applications.sschoolID) >= 3 GROUP BY students.Name ORDER BY COUNT(applications.sschoolID); Identify the errors in this statement, explain what each one causes, and write the corrected statement.",
+    "hint_zh": "逐句检查：WHERE 里能不能出现 COUNT？GROUP BY 有没有覆盖 SELECT 里的每一列？ORDER BY 是升序还是降序？题目里的 offer 对应 Status 的哪个值？",
+    "answer": {
+     "approach_zh": "按「错在哪 → 会有什么后果 → 怎么改」逐条作答，并把四种错误按严重程度排序。",
+     "steps_zh": [
+      "错误一（最严重）：把聚合条件写进了 WHERE —— WHERE secschools.Banding = 1 AND COUNT(applications.sschoolID) >= 3。WHERE 不能作用于聚合值（L11 p.28）。本机实测执行原语句直接报错：Parse error near line 11: misuse of aggregate: COUNT()，语句根本无法执行。正确做法是用 HAVING：HAVING COUNT(applications.sschoolID) >= 3（L11 p.27、p.30）。",
+      "错误二：GROUP BY 漏列 —— 只写了 GROUP BY students.Name，但 SELECT 里还取了 prischools.Name。SELECT 中出现的非聚合列必须出现在 GROUP BY 中，否则该列的值在组内不确定。本机 SQLite 宽容放行（实测原语句删掉 WHERE 里的聚合条件后仍能返回 6 行），但标准 SQL 与 MySQL 严格模式会直接报错；而且用姓名分组本身不严谨，不同学生可能同名。改为 GROUP BY students.StudentID, students.Name, prischools.Name。",
+      "错误三：ORDER BY 漏掉 DESC —— 题目要求「按 offer 数降序」，原语句按默认升序排列，方向错了。改为 ORDER BY COUNT(applications.sschoolID) DESC。",
+      "错误四（判断题）：题目说 receive offers，是否要加 Status 过滤。往年官方答案没有加该条件（它统计的是来自 Band 1 中学的全部申请记录）；但字面上「收到录取通知」对应 Status = 'Accepted'。本机实测两种写法的结果不同：按官方写法（不加 Status）得 6 人（Alice/ABC、Eric/PQR、Erin/ABC、Irene/HKL、Ivan/MNO、Mandy/XYZ，各 3 个 offer）；加上 AND applications.Status = 'Accepted' 后只剩 3 人（Erin/ABC、Irene/HKL、Mandy/XYZ，各 3 个）。考卷按评分标准作答，但在答卷中指出这一差异属于加分。",
+      "修正后的完整语句：",
+      "SELECT students.Name, prischools.Name AS \"Primary School\", COUNT(applications.sschoolID) AS \"Number of Offers\"",
+      "FROM applications JOIN students ON applications.StudentID = students.StudentID",
+      "JOIN prischools ON students.pschoolID = prischools.pschoolID",
+      "JOIN secschools ON applications.sschoolID = secschools.sschoolID",
+      "WHERE secschools.Banding = 1",
+      "GROUP BY students.StudentID, students.Name, prischools.Name",
+      "HAVING COUNT(applications.sschoolID) >= 3",
+      "ORDER BY COUNT(applications.sschoolID) DESC;",
+      "本机实测输出（不加 Status 过滤，与官方答案一致）：Alice|ABC Primary School|3、Eric|PQR Primary School|3、Erin|ABC Primary School|3、Irene|HKL Primary School|3、Ivan|MNO Primary School|3、Mandy|XYZ Primary School|3。",
+      "另注：别名含空格时要用双引号或单引号包起来；本机 SQLite 两者都接受。"
+     ],
+     "answer_zh": "四处错误：① 聚合条件 COUNT(...) >= 3 写在 WHERE 里，实测报 misuse of aggregate: COUNT()，应改为 HAVING；② GROUP BY 漏掉 prischools.Name（且用姓名分组不严谨），应改为 GROUP BY students.StudentID, students.Name, prischools.Name；③ ORDER BY 漏写 DESC，方向错；④ 是否要加 Status = 'Accepted' 需说明：官方答案未加（实测 6 人），按字面「收到 offer」应加（实测 3 人）。",
+     "answer_en": "The statement contains four problems. First, and most seriously, the aggregated condition is written in the WHERE clause: WHERE secschools.Banding = 1 AND COUNT(applications.sschoolID) >= 3. WHERE cannot be applied to aggregated values, and executing the statement on the local database fails with Parse error near line 11: misuse of aggregate: COUNT(), so the query does not even run; the condition must be written with HAVING (HAVING COUNT(applications.sschoolID) >= 3), because HAVING always applies to aggregated values while WHERE does not. Second, the GROUP BY clause omits a column: only students.Name is grouped, yet prischools.Name is also selected, and every non-aggregated column in the SELECT list must appear in the GROUP BY clause; SQLite is tolerant here and still returns six rows, but standard SQL and MySQL in strict mode reject the statement, and grouping by the student name alone is unsafe because two students may share a name, so it should be GROUP BY students.StudentID, students.Name, prischools.Name. Third, the ORDER BY clause is missing DESC, so the offers are listed in ascending order although the question asks for descending order. Fourth, the answer must discuss whether the status condition is needed: the official answer counts every application row from a Band 1 secondary school and does not filter the status, which on the practice data returns six students with 3 offers each (Alice of ABC Primary School, Eric of PQR Primary School, Erin of ABC Primary School, Irene of HKL Primary School, Ivan of MNO Primary School and Mandy of XYZ Primary School); if receive an offer is read strictly as applications.Status = 'Accepted', only Erin, Irene and Mandy remain, which is the point worth mentioning in the exam answer. The corrected statement is: SELECT students.Name, prischools.Name AS 'Primary School', COUNT(applications.sschoolID) AS 'Number of Offers' FROM applications JOIN students ON applications.StudentID = students.StudentID JOIN prischools ON students.pschoolID = prischools.pschoolID JOIN secschools ON applications.sschoolID = secschools.sschoolID WHERE secschools.Banding = 1 GROUP BY students.StudentID, students.Name, prischools.Name HAVING COUNT(applications.sschoolID) >= 3 ORDER BY COUNT(applications.sschoolID) DESC;",
+     "check_zh": "自检：① 有没有指出 WHERE 里不能放聚合函数及其报错信息；② GROUP BY 有没有补齐所选列；③ DESC 有没有补上；④ 有没有把「官方答案未加 Status」与「字面应加 Status」两种结果都说清楚。",
+     "rubric": [
+      {
+       "criterion": "指出聚合条件必须用 HAVING 而非 WHERE，并说明其报错",
+       "marks": 2
+      },
+      {
+       "criterion": "指出 GROUP BY 漏列（含严格 SQL 会报错）并给出更严谨的分组",
+       "marks": 2
+      },
+      {
+       "criterion": "指出 ORDER BY 漏 DESC",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 Status = 'Accepted' 的取舍并给出两种结果",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "错误与报错信息均在本机实测，复现了学生常见失分点",
+     "confidence": 0.88,
+     "knowledge": "程序, 应用",
+     "cognitive": "analyze, evaluate"
+    },
+    "mother_id": "U15-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题 (e) 的表结构、连接方式、筛选条件与输出列全部不变",
+     "changes": "给出一条含四处典型错误的 SQL，要求指出错误、说明后果并写出正确语句",
+     "purpose": "把「会写」升级为「会检查」，直接对应考卷上最常见的四个失分点"
+    }
+   },
+   {
+    "id": "U15-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 7,
+    "topic": "连接类型与等价性、子查询在另一套表上的迁移",
+    "prompt_en": "(a) Explain the difference between an INNER JOIN, a LEFT OUTER JOIN, a RIGHT OUTER JOIN and a FULL OUTER JOIN. Suppose that deptId in the Employee table is NOT NULL and is a foreign key referencing Department(deptId). Which of the following joins return exactly the same rows: (i) Employee INNER JOIN Department, (ii) Employee LEFT OUTER JOIN Department, (iii) Department LEFT OUTER JOIN Employee, (iv) Employee RIGHT OUTER JOIN Department, (v) Employee FULL OUTER JOIN Department? (b) Write a non-correlated subquery that lists the names of the employees whose department is one whose name ends with 'Service'. (c) Write a correlated subquery that lists the employees whose salary is greater than the average salary of their own department, together with the name of their department.",
+    "hint_zh": "(a) 课件 L11 p.48–p.49 给了等价性结论：NOT NULL 外键时 (a)=(b)，(c)=(d)=(e)；本机练习库中 Employee 有 18 行且 deptId 全部有效、Department 有 6 个部门但 Legal 没有员工，可用行数验证。(b) 非相关子查询：IN + 一次算完（L11 p.34）；(c) 相关子查询：内层要用外层的 deptId，必须写别名（L11 p.35）。",
+    "answer": {
+     "approach_zh": "(a) 先分别讲四种连接保留哪些行，再套用 NOT NULL 外键的前提给出等价组，并用练习库的行数佐证；(b)(c) 写语句并给出实测结果，最后点明相关/非相关的差别。",
+     "steps_zh": [
+      "(a) 四种连接（L11 p.38–p.47）：内连接（INNER JOIN）要求两表都有匹配值才输出这一行；左外连接（LEFT OUTER JOIN）保留左表的全部行，右表没有匹配时其列为 NULL；右外连接（RIGHT OUTER JOIN）保留右表的全部行；全外连接（FULL OUTER JOIN）把两侧未匹配的行都保留。",
+      "等价性（L11 p.48–p.49）：当 Employee.deptId 为 NOT NULL 且是 Department(deptId) 的外键时，每个员工必定都能在 Department 中找到匹配的部门，因此 (i) Employee 内连接 Department 与 (ii) Employee 左外连接 Department 结果完全相同；反过来看 Department 一侧，(iii) Department 左外连接 Employee、(iv) Employee 右外连接 Department、(v) Employee 全外连接 Department 三者结果完全相同。",
+      "本机练习库佐证（实测）：INNER = 18 行，LEFT = 18 行（相等，印证 (i)=(ii)）；RIGHT = 19 行，FULL OUTER = 19 行（相等，印证 (iii)=(iv)=(v)）；多出的 1 行是没有员工的 Legal 部门（deptId 6）。",
+      "(b) 非相关子查询（L11 p.34）：",
+      "SELECT empName, deptId",
+      "FROM Employee",
+      "WHERE deptId IN (SELECT deptId FROM Department WHERE deptName LIKE '%Service%')",
+      "ORDER BY deptId, empName;",
+      "本机实测结果：Leonard(2)、Oscar(2)、Raj(2)、Rajesh(2) 属于 Customer Service，Bernad(5)、Dan(5)、Kelly(5)、Sheldon(5) 属于 Account Service，共 8 人。内层查询只用 Department 表的 deptName，与外层无关，所以只需运行一次。",
+      "(c) 相关子查询（L11 p.35–p.37）：",
+      "SELECT e.empName, d.deptName, e.salary",
+      "FROM Employee e JOIN Department d ON e.deptId = d.deptId",
+      "WHERE e.salary > (",
+      "  SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId",
+      ")",
+      "ORDER BY d.deptName, e.salary DESC;",
+      "本机实测结果：Bernad(Account Service,120000)、Sheldon(Account Service,110000)、Oscar(Customer Service,62000)、Raj(Customer Service,50000)、Emily(Human Resource,41000)、Penny(Marketing,90000)、Marcus(Marketing,88000)、Nora(Research,95000)，共 8 行。",
+      "关键差别：相关子查询的内层要用到外层的 e.deptId，所以要为外层表取别名 e、内层另取别名 e2，并对每一行重复执行；非相关子查询只需执行一次（L11 p.33–p.35）。",
+      "另一种等价写法：用 GROUP BY + HAVING 也可以表达 (c) 的「高于本组平均」：SELECT deptId, AVG(salary) FROM Employee GROUP BY deptId HAVING salary > AVG(salary) 这类写法不被支持，应改用相关子查询或自连接。",
+      "注意：课件未讲窗口函数（如 RANK() OVER），不要用那种写法作答。"
+     ],
+     "answer_zh": "(a) 内连接要求两表都匹配；左外连接保留左表全部行；右外连接保留右表全部行；全外连接两侧未匹配行都保留。当 Employee.deptId 为 NOT NULL 外键时，(i)=(ii)（本机实测都是 18 行），(iii)=(iv)=(v)（本机实测都是 19 行，多出的 1 行是没有员工的 Legal 部门）。(b) 非相关子查询：WHERE deptId IN (SELECT deptId FROM Department WHERE deptName LIKE '%Service%')，实测 8 人。(c) 相关子查询：WHERE e.salary > (SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId)，实测 8 行（Bernad、Sheldon、Oscar、Raj、Emily、Penny、Marcus、Nora）。",
+     "answer_en": "(a) An inner join requires matching values from both tables, so a row is returned only when the two tables can be matched. A left outer join keeps every row of the left table and returns NULL for the unmatched right side, a right outer join keeps every row of the right table, and a full outer join includes the unmatched data from either table. Because deptId in Employee is NOT NULL and is a foreign key referencing Department(deptId), every employee must have a matching department, so Employee INNER JOIN Department and Employee LEFT OUTER JOIN Department return exactly the same rows, and Department LEFT OUTER JOIN Employee, Employee RIGHT OUTER JOIN Department and Employee FULL OUTER JOIN Department also return exactly the same rows among themselves. This is confirmed on the practice database: the inner join and the left outer join both return 18 rows, while the right outer join and the full outer join both return 19 rows, the extra row being the Legal department, which has no employee. (b) The non-correlated subquery is: SELECT empName, deptId FROM Employee WHERE deptId IN (SELECT deptId FROM Department WHERE deptName LIKE '%Service%') ORDER BY deptId, empName; It returns eight employees: Leonard, Oscar, Raj and Rajesh of Customer Service, and Bernad, Dan, Kelly and Sheldon of Account Service. The inner query is evaluated only once because it does not refer to the outer query. (c) The correlated subquery is: SELECT e.empName, d.deptName, e.salary FROM Employee e JOIN Department d ON e.deptId = d.deptId WHERE e.salary > (SELECT AVG(e2.salary) FROM Employee e2 WHERE e2.deptId = e.deptId) ORDER BY d.deptName, e.salary DESC; It returns Bernad (Account Service, 120000), Sheldon (Account Service, 110000), Oscar (Customer Service, 62000), Raj (Customer Service, 50000), Emily (Human Resource, 41000), Penny (Marketing, 90000), Marcus (Marketing, 88000) and Nora (Research, 95000). The difference is that a correlated subquery refers to the value of the outer query (e.deptId), so the outer table must be given an alias and the inner query is run repeatedly, once for each row, whereas a non-correlated subquery is solved by running the inner query a single time.",
+     "check_zh": "自检：① (a) 的等价分组是否写成 (i)=(ii) 与 (iii)=(iv)=(v)，前提是否写了 NOT NULL 外键；② (b)(c) 是否都写了完整语句并给出结果行数；③ (c) 是否写了别名 e / e2；④ 有没有用课件没讲的窗口函数。",
+     "rubric": [
+      {
+       "criterion": "正确说明四种 JOIN 的保留规则并给出等价分组及其前提",
+       "marks": 3
+      },
+      {
+       "criterion": "写出非相关子查询语句并说明其只需执行一次",
+       "marks": 2
+      },
+      {
+       "criterion": "写出相关子查询语句（含别名）并说明其反复执行的原因",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "把连接等价性与两类子查询迁移到 Employee/Department 表，行数与名单均本机实测",
+     "confidence": 0.87,
+     "knowledge": "概念, 程序",
+     "cognitive": "analyze, apply, evaluate"
+    },
+    "mother_id": "U15-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "JOIN 的定义、子查询的写法、GROUP BY/HAVING 与聚合的规则不变",
+     "changes": "把场景从学校申请表换到 Employee/Department 表，并新增「连接等价性判断」与「非相关/相关子查询」两类母题未直接考的任务",
+     "purpose": "检验学生对连接与子查询这两块 L11 独有内容的掌握，并覆盖母题未涉及的等价性判断"
+    }
+   }
+  ],
+  "mastery": [
+   "能写出带 WHERE 条件、ORDER BY 排序与别名的完整 SELECT 语句",
+   "能说清 WHERE 与 HAVING 各自的过滤对象，并在需要时正确选用",
+   "能独立完成母题那样的 18 分大题：建表、插入、连接筛选排序、分组计数、GROUP BY + HAVING",
+   "能指出 LEFT JOIN 的条件写在 WHERE 会退化成 INNER JOIN，并用实测结果佐证",
+   "能区分相关子查询与非相关子查询并写出别名",
+   "能说出 BETWEEN 含边界、部分服务器不支持 LIMIT、字符串要加单引号等课件提醒"
+  ]
+ }
+]

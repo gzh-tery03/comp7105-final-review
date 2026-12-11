@@ -1,0 +1,1912 @@
+[
+ {
+  "id": "U08",
+  "title_zh": "支持向量机",
+  "title_en": "Support Vector Machine (SVM)",
+  "scope": "core",
+  "lecture": "L8 p.4–p.30（感知机对比见 L6 p.50–p.52）",
+  "weight": "约 10 分",
+  "prerequisites": [
+   "U07"
+  ],
+  "goals": [
+   "能说清感知机与 SVM 在设计目标上的差别，并解释各自如何面对线性不可分的数据",
+   "能写出样本间隔、数据集间隔与 SVM 优化问题，并推出线性可分时 γ = 1/||w||",
+   "能指出支持向量，并说明软间隔下三类支持向量与参数 C 的取舍",
+   "能解释核技巧的原理、列出常见核，并说明 SVM 为何能处理线性不可分数据"
+  ],
+  "intuition": "信贷部门要把申请人分成批准与拒绝两类。感知机只要找到一条能分开的线就停手，换一批数据这条线可能就不好用；SVM 主动把分界线推到离两类客户都最远的地方，留出安全垫，将来来的新客户才不容易被误判。",
+  "terms": [
+   {
+    "zh": "超平面与法向量",
+    "en": "Hyperplane and normal vector",
+    "def": "分类边界写成 w^T x + b = 0，w 是超平面的法向量、b 是截距；预测规则 y_hat = sign(w^T x + b)（L8 p.8）",
+    "confuse": "w 是法向量而不是决策规则本身；b 不能随意省略"
+   },
+   {
+    "zh": "样本间隔",
+    "en": "Margin of a sample",
+    "def": "gamma_i = (w^T x_i + b) / ||w||，即样本到超平面的垂直距离（L8 p.7）",
+    "confuse": "它是带符号的距离，负类样本该值为负；求「最小间隔」时要按样本到超平面的距离来理解"
+   },
+   {
+    "zh": "数据集间隔",
+    "en": "Margin of a data set",
+    "def": "gamma = min_i gamma_i，即所有样本中到超平面距离的最小值；线性可分时等于 1/||w||（L8 p.7–p.8）",
+    "confuse": "间隔与 ||w|| 成反比，方向不要写反"
+   },
+   {
+    "zh": "支持向量",
+    "en": "Support vector",
+    "def": "落在两条间隔边界上、满足 y_i (w^T x_i + b) = 1 的样本，其拉格朗日乘子 alpha_i > 0（L8 p.12）",
+    "confuse": "硬间隔时只有这一类；软间隔时共有三类支持向量"
+   },
+   {
+    "zh": "松弛变量",
+    "en": "Slack variable",
+    "def": "xi_i >= 0，把约束放宽为 y_i (w^T x_i + b) >= 1 - xi_i；xi_i > 1 表示该样本被误分类（L8 p.14）",
+    "confuse": "xi_i 是「允许的违反量」，不是误分类样本的个数"
+   },
+   {
+    "zh": "核函数",
+    "en": "Kernel",
+    "def": "k(x, z) = phi(x)^T phi(z)，用相似度隐式定义特征映射 phi（L8 p.24）",
+    "confuse": "RBF 核对应无限维特征空间，phi(x) 根本写不出来"
+   }
+  ],
+  "principles": [
+   {
+    "title": "从感知机到 SVM：最大间隔原则",
+    "body": "感知机只是「finds one of many possible hyperplanes separating the data」（L8 p.4），找到一条能分的线就停手。SVM 是「A hyperplane based classifier (like the Perceptron). Additionally uses the maximum margin Principle」，在所有可分的超平面里挑间隔最大的那个；课件指出「A large margin can lead to good generalization on the test (unseen) data」（L8 p.4）。",
+    "formula": "maximize gamma = 1/||w||   <=>   minimize (1/2)||w||^2   subject to  y_i (w^T x_i + b) >= 1,  i = 1, ..., m",
+    "conditions": "该式针对线性可分情形（L8 p.10）；课件称其为 Quadratic Program (QP)，带 n 个线性不等式约束。"
+   },
+   {
+    "title": "间隔与 ||w|| 的关系",
+    "body": "点到超平面 w^T x + b = 0 的距离是 |w^T x + b| / ||w||，其中 ||w|| = sqrt(sum_i w_i^2)。线性可分时把 w 缩放到刚好让最近的样本满足等号：w^T x_i + b >= 1（y_i = +1）、w^T x_i + b <= -1（y_i = -1），等价于 y_i (w^T x_i + b) >= 1。此时数据集间隔就等于 1/||w||，与 ||w|| 成反比。",
+    "formula": "gamma_i = (w^T x_i + b) / ||w|| ;  gamma = min_i gamma_i = 1/||w|| ;  ||w|| = sqrt(sum_i w_i^2)",
+    "conditions": "前提是训练数据线性可分（L8 p.8–p.10）。同一组分界面方向可以用不同尺度的 w 表示，只有 ||w|| 最小的那一组对应最大间隔。"
+   },
+   {
+    "title": "支持向量与稀疏性",
+    "body": "引入拉格朗日乘子 alpha_i 后有 w = sum_i alpha_i y_i x_i。alpha_i 只在样本落在间隔边界上（y_i w^T x_i + b = 1）时才非零，这些样本称为支持向量；其余样本对决策函数没有任何贡献。",
+    "formula": "w = sum_{i=1..m} alpha_i y_i x_i ;  y_i (w^T x_i + b) = 1  =>  support vector",
+    "conditions": "课件把这一页标为 (option)，答题只需写出结论，不必展开推导（L8 p.11–p.12）；对偶问题页标为 (optional)（L8 p.17）。"
+   },
+   {
+    "title": "软间隔、松弛变量与 C 的取舍",
+    "body": "数据线性不可分时仍然想找最大间隔超平面，但允许两类让步：允许部分训练样本被误分类、允许部分样本落进间隔区域。用松弛变量 xi_i 量化让步程度，并在目标函数里用 C 加权惩罚，于是可以在「训练误差」与「间隔宽度」之间折中。",
+    "formula": "minimize (1/2)||w||^2 + C * sum_i xi_i   subject to  y_i (w^T x_i + b) >= 1 - xi_i,  xi_i >= 0",
+    "conditions": "C 是控制训练误差与间隔取舍的超参数：Large C, prefer low training errors；Small C, prefer large margins（L8 p.16）。软间隔下三类支持向量：xi = 0（在间隔边界上）、0 < xi < 1（落在间隔区域内但仍在正确一侧）、xi >= 1（落在超平面的错误一侧）（L8 p.15）。"
+   },
+   {
+    "title": "核技巧：把非线性变成线性",
+    "body": "线性 SVM（w^T x + b）的表达能力非常有限，无法解决非线性分类问题。核技巧的做法是把输入投影到高维特征空间，使非线性分类问题在那里重新变得线性可分；映射后的特征数会爆炸，所以不必显式计算 phi，只用内积 k(x, z) = phi(x)^T phi(z)。",
+    "formula": "k(x,z) = phi(x)^T phi(z) ;  Linear k(x,z)=x^T z ;  Quadratic k(x,z)=(x^T z)^2 or 1+(x^T z)^2 ;  Polynomial k(x,z)=(x^T z)^q or 1+(x^T z)^q ;  RBF k(x,z)=exp(-gamma ||x-z||^2)",
+    "conditions": "任何样本只以内积形式出现的学习算法都可以核化（Perceptron, SVM, linear regression, logistic regression 等，L8 p.25）。RBF 核对应无限维特征空间，phi(x) 无法写出（L8 p.24）。"
+   },
+   {
+    "title": "核化之后的训练与预测",
+    "body": "把对偶问题中的 x_i^T x_j 换成 k(x_i, x_j) 就完成了核化；新样本的判别函数变成 y_hat = sum_i alpha_i y_i k(x_i, x) = sum_i alpha_i y_i phi(x_i)^T phi(x)。因此核化 SVM 不需要显式计算 w 和 phi(x)。SVM 用 RBF 核学到的决策边界在原始空间里是非线性的。",
+    "formula": "y_hat = sum_{i=1..m} alpha_i y_i k(x_i, x)",
+    "conditions": "L8 p.26–p.29。"
+   }
+  ],
+  "demo": {
+   "title": "示范：十字型四样本的间隔、支持向量与最优性",
+   "steps": [
+    "数据：x1=(1,0) y=+1，x2=(0,1) y=+1，x3=(-1,0) y=-1，x4=(0,-1) y=-1；候选超平面 w=(1,1), b=0。",
+    "第 1 步 求范数：||w|| = sqrt(1^2+1^2) = sqrt(2) ≈ 1.4142。",
+    "第 2 步 逐样本算带符号距离 gamma_i = (w^T x_i + b)/||w||：x1 → 1/sqrt(2) ≈ 0.7071；x2 → 0.7071；x3 → -0.7071；x4 → -0.7071。",
+    "第 3 步 验约束 y_i (w^T x_i + b) >= 1：四个样本的 y_i (w^T x_i + b) 全部等于 1（刚好取等号），说明这个超平面线性可分而且是「紧」的。",
+    "第 4 步 取间隔与目标值：gamma = min_i gamma_i = 1/||w|| = 1/sqrt(2) ≈ 0.7071；(1/2)||w||^2 = (1/2)(1+1) = 1。",
+    "第 5 步 标支持向量：四个样本都落在边界 w^T x_i + b = ±1 上，所以 x1、x2、x3、x4 全部是支持向量。",
+    "第 6 步 最优性检查：b=0 时约束化为 w1 >= 1、w2 >= 1，最小化 (1/2)(w1^2+w2^2) 得 w1=w2=1，因此 w=(1,1) 确实是这组数据的最小范数解。"
+   ],
+   "note": "通用步骤：写出超平面 → 求 ||w|| → 逐样本算带符号距离 → 验 y_i (w^T x_i + b) >= 1 → 取 gamma = 1/||w|| → 标出支持向量。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把间隔写成 gamma 与 ||w|| 成正比，或者写成 gamma = ||w||",
+    "why": "L8 p.8 / p.10：maximize gamma = 1/||w|| 等价于 minimize (1/2)||w||^2，两者成反比",
+    "right": "要更大的间隔就要更小的 ||w||；公式表里没有 SVM 的公式，这一组必须背下来"
+   },
+   {
+    "wrong": "只写「落在间隔边界上的样本才是支持向量」",
+    "why": "L8 p.15：软间隔情形有三类支持向量（xi = 0、0 < xi < 1、xi >= 1）",
+    "right": "硬间隔只有边界上这一类；软间隔三类都要能点出来"
+   },
+   {
+    "wrong": "说「C 越大越偏向大间隔」",
+    "why": "L8 p.16：Large C, prefer low training errors. Small C, prefer large margins",
+    "right": "C 大 → 优先压低训练误差、间隔可能变小；C 小 → 优先保住大间隔、允许少量样本违反约束"
+   },
+   {
+    "wrong": "说「RBF 核可以写出 phi(x)，核技巧只是图方便」",
+    "why": "L8 p.24：The RBF kernel corresponds to an infinite dimensional feature space. We can not actually write down phi(x)",
+    "right": "核技巧的价值是避免显式的高维映射与特征数爆炸（L8 p.22）"
+   },
+   {
+    "wrong": "以为多训练几轮就能让感知机处理线性不可分的数据",
+    "why": "L6 p.51：数据线性不可分时感知机不收敛；L8 p.18：线性 SVM 同样解决不了，必须靠核技巧",
+    "right": "感知机自身不行，扩展路径是多层感知机 (ANN) 或改用 SVM 的核方法"
+   },
+   {
+    "wrong": "在答案里写 hinge loss、SVM 概率输出、训练复杂度 O(m^2)–O(m^3) 之类",
+    "why": "课件 L8 全篇未讲这些内容",
+    "right": "课件未讲，不要写进答案"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U08-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "comparison",
+    "marks": 3,
+    "topic": "感知机 vs SVM",
+    "prompt_en": "Discuss the difference between the primary design of the Perceptron and the Support Vector Machine (SVM). Justify whether they can handle non-linearly separable data.",
+    "hint_zh": "先写感知机的目标，再写 SVM 的目标，最后分别回答「能否处理线性不可分」并给出理由。",
+    "answer": {
+     "approach_zh": "这题是往年 B 卷原题，按「感知机目标 → SVM 目标 → 各自对非线性可分的处理」三步落笔。",
+     "steps_zh": [
+      "感知机的目标：找到一个能把两类分开的超平面 (w^T x + b)，只要求可分。",
+      "SVM 的目标：同样是超平面分类器（像感知机），但额外使用最大间隔原则，在所有可分的超平面中找间隔最大的那个（Backed by solid theoretical groundings）。",
+      "感知机：数据线性不可分（如 XOR）时算法不收敛，本身无法解决；扩展路径是用多层感知机 (ANN) 或改用核方法 (kernel)。",
+      "SVM：线性 SVM 也解决不了非线性分类，但用核技巧（kernel trick）把输入投影到高维特征空间，使问题重新线性可分，因此可以处理线性不可分数据。"
+     ],
+     "answer_zh": "感知机只要求找到一条能把两类分开的超平面；SVM 在此基础上求间隔最大的最优超平面。感知机在数据线性不可分时不收敛，需要靠 MLP 或核方法扩展；SVM 可以用核技巧处理线性不可分的数据。",
+     "answer_en": "The Perceptron algorithm aims to find a hyperplane that separates the classes. SVM aims to find the optimal hyperplane that maximizes the margin between different classes. The Perceptron cannot converge on non-linearly separable data such as XOR, so it has to be extended with multiple layers (MLP) or with kernel methods. SVM can handle non-linearly separable data using the kernel trick, which projects the inputs into a high-dimensional feature space where the problem becomes linearly separable again.",
+     "check_zh": "检查三点：(1) 是否把感知机写成「只求可分」；(2) 是否写出 SVM 的「最大间隔」；(3) 是否说明感知机不收敛而 SVM 靠核技巧。",
+     "rubric": [
+      {
+       "criterion": "写出感知机的目标是找到一条能分开两类的超平面",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 SVM 的目标是求间隔最大的最优超平面",
+       "marks": 1
+      },
+      {
+       "criterion": "说明感知机不收敛需靠 MLP 或核方法扩展，而 SVM 可用核技巧处理线性不可分数据",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "往年 B 卷 Q9.2 原题（4 分），概念问答，难度按官方分值与答题量推断",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U08-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "definition",
+    "marks": 3,
+    "topic": "间隔的定义与优化问题",
+    "prompt_en": "Define the margin of a training sample and the margin of a data set for an SVM. Show that, for linearly separable data, the margin equals 1/||w||, and write the SVM optimization problem.",
+    "hint_zh": "先写点到平面的距离公式，再把可分约束写出来，最后做等价变换。",
+    "answer": {
+     "approach_zh": "这题考三件事：间隔的定义式、gamma = 1/||w|| 的来历、优化问题的标准写法。",
+     "steps_zh": [
+      "点到超平面 w^T x + b = 0 的距离 = |w^T x + b| / ||w||，其中 ||w|| = sqrt(sum_i w_i^2)。",
+      "样本间隔 gamma_i = (w^T x_i + b)/||w||；数据集间隔 gamma = min_i gamma_i（所有样本到超平面距离的最小值）。",
+      "线性可分时把超平面放到这样的位置：w^T x_i + b >= 1（y_i = +1）、w^T x_i + b <= -1（y_i = -1），等价于 y_i (w^T x_i + b) >= 1。",
+      "w 的尺度是自由的，把它缩放到刚好让最近的样本满足等号，则 min_i (w^T x_i + b) = 1，于是 gamma = 1/||w||。",
+      "maximize gamma = 1/||w|| 等价于 minimize (1/2)||w||^2，s.t. y_i (w^T x_i + b) >= 1, i = 1, ..., m；课件称之为 Quadratic Program (QP)。"
+     ],
+     "answer_zh": "样本间隔 gamma_i = (w^T x_i + b)/||w||；数据集间隔 gamma = min_i gamma_i；线性可分时 gamma = 1/||w||，因此最大间隔等价于最小化 (1/2)||w||^2，约束为 y_i (w^T x_i + b) >= 1。",
+     "answer_en": "The margin of a sample is its distance from the hyperplane, gamma_i = (w^T x_i + b)/||w||, and the margin of a data set is the minimum margin of all samples, gamma = min_i gamma_i. Assuming the training data is linearly separable with w^T x_i + b >= 1 for y_i = +1 and w^T x_i + b <= -1 for y_i = -1, which is equivalent to y_i (w^T x_i + b) >= 1, the margin of the hyperplane is gamma = 1/||w||. Maximising gamma = 1/||w|| is therefore equivalent to minimising (1/2)||w||^2 subject to y_i (w^T x_i + b) >= 1 for i = 1, ..., m, which is a Quadratic Program (QP) with n linear inequality constraints.",
+     "check_zh": "检查三处：定义式里 ||w|| 有没有漏写；gamma 与 ||w|| 的方向有没有写反；优化问题里 1/2 与约束符号是否完整。",
+     "rubric": [
+      {
+       "criterion": "正确写出样本间隔与数据集间隔的定义式",
+       "marks": 1
+      },
+      {
+       "criterion": "推出线性可分时 gamma = 1/||w||",
+       "marks": 1
+      },
+      {
+       "criterion": "正确写出优化问题 min (1/2)||w||^2 及其约束",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "公式推导型概念题，与课件 L8 p.7–p.10 逐句对应，需能默写公式",
+     "confidence": 0.9,
+     "knowledge": "概念,程序",
+     "cognitive": "understand,apply"
+    }
+   },
+   {
+    "id": "U08-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "calculation",
+    "marks": 5,
+    "topic": "间隔、支持向量与目标值计算",
+    "prompt_en": "Given the training data x1=(1,0) with label +1, x2=(0,1) with label +1, x3=(-1,0) with label -1 and x4=(0,-1) with label -1, and the candidate hyperplane w=(1,1), b=0: (a) compute the distance of every sample to the hyperplane; (b) verify the separability constraint; (c) compute the margin of the data set and the value of the objective (1/2)||w||^2; (d) identify the support vectors.",
+    "hint_zh": "先求 ||w||，再逐点算 w^T x_i + b；带符号距离与约束检查要分开写。",
+    "answer": {
+     "approach_zh": "这是硬间隔 SVM 的标准四步：求范数 → 逐样本算距离 → 验约束 → 取 gamma 并找支持向量。",
+     "steps_zh": [
+      "||w|| = sqrt(1^2 + 1^2) = sqrt(2) ≈ 1.4142。",
+      "带符号距离 gamma_i = (w^T x_i + b)/||w||：x1 → 1/sqrt(2) ≈ 0.7071；x2 → 0.7071；x3 → -0.7071；x4 → -0.7071（负号表示落在 −1 那一侧）。",
+      "约束检查 y_i (w^T x_i + b) >= 1：x1 为 1×1 = 1，x2 为 1×1 = 1，x3 为 (−1)×(−1) = 1，x4 为 (−1)×(−1) = 1，四个都刚好取等号，约束满足。",
+      "数据集间隔 gamma = min_i gamma_i = 1/||w|| = 1/sqrt(2) ≈ 0.7071；目标值 (1/2)||w||^2 = (1/2)(1+1) = 1。",
+      "支持向量：四个样本都落在间隔边界 w^T x_i + b = ±1 上（alpha_i > 0），所以 x1、x2、x3、x4 全部是支持向量。",
+      "最优性补充：b = 0 时约束化为 w1 >= 1、w2 >= 1，最小化 (1/2)(w1^2+w2^2) 得 w1 = w2 = 1，所以 w = (1,1) 确实是这组数据的最小范数解。"
+     ],
+     "answer_zh": "四个样本到超平面的距离都是 1/sqrt(2) ≈ 0.7071（x1、x2 在 +1 侧，x3、x4 在 −1 侧）；y_i (w^T x_i + b) 全部等于 1，约束满足；数据集间隔 gamma = 1/||w|| = 1/sqrt(2) ≈ 0.7071，目标值 (1/2)||w||^2 = 1；四个点全部落在间隔边界上，因此全部是支持向量。",
+     "answer_en": "||w|| = sqrt(2). The signed distances (w^T x_i + b)/||w|| are 1/sqrt(2) = 0.7071 for x1 and x2 and -1/sqrt(2) = -0.7071 for x3 and x4, so every sample is 1/sqrt(2) = 0.7071 away from the hyperplane. Since y_i (w^T x_i + b) = 1 for all four samples, the constraint y_i (w^T x_i + b) >= 1 is satisfied with equality. The margin of the data set is gamma = min_i gamma_i = 1/||w|| = 1/sqrt(2) = 0.7071 and the objective value is (1/2)||w||^2 = 1. All four samples lie on the two margin boundaries, so all of them are support vectors.",
+     "check_zh": "验算：(1) 把每个点代回 w^T x + b 应得 +1 或 −1；(2) 1 / 1.4142 = 0.7071；(3) (1/2) × 2 = 1；(4) 支持向量个数应为 4（由约束全部取等号推出）。",
+     "rubric": [
+      {
+       "criterion": "正确求出 ||w|| 与四个样本的带符号距离 ±1/sqrt(2) ≈ ±0.7071",
+       "marks": 1
+      },
+      {
+       "criterion": "正确验证 y_i (w^T x_i + b) >= 1 对四个样本全部成立",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 gamma = 1/||w|| ≈ 0.7071 并算出 (1/2)||w||^2 = 1",
+       "marks": 1
+      },
+      {
+       "criterion": "正确指出四个样本全在间隔边界上、均为支持向量",
+       "marks": 1
+      },
+      {
+       "criterion": "步骤完整、读者可据答案复现每一步计算",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "小型手算题，四个样本、两个维度，难度相当于公式表题量的 3–5 分题",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U08-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "marks": 5,
+    "topic": "软间隔、松弛变量与 C",
+    "prompt_en": "Now suppose the training data is x1=(1,1) with label +1, x2=(1,-1) with label -1, x3=(-1,1) with label -1, x4=(-1,-1) with label +1, and we use w=(1,0), b=0. (a) Write the soft-margin SVM optimization problem. (b) For this w and b, compute the slack variable required for each sample. (c) Classify each sample into the three types of support vectors described in the lecture. (d) Explain what happens when C is made very large, and when C is made very small.",
+    "hint_zh": "先判断可分性 → 写软间隔目标函数 → 用 xi_i = max(0, 1 - y_i (w^T x_i + b)) 逐点算 → 按 xi 的范围分三类 → 最后说 C 大/小时的取舍。",
+    "answer": {
+     "approach_zh": "这是母题的条件改变版：数据变成线性不可分，约束必须用松弛变量放宽。",
+     "steps_zh": [
+      "可分性判断：这四个点构成 XOR，任何直线都分不开 → 必须改用软间隔（Allow some training samples to be misclassified / fall within the margin region）。",
+      "软间隔优化问题：minimize (1/2)||w||^2 + C sum_i xi_i，subject to y_i (w^T x_i + b) >= 1 - xi_i, xi_i >= 0, i = 1, ..., m。",
+      "取 w = (1,0), b = 0，则 ||w|| = 1，w^T x_i + b 依次为 +1, +1, -1, -1。",
+      "逐点算 xi_i = max(0, 1 - y_i (w^T x_i + b))：x1 → 1 - (+1)(+1) = 0；x2 → 1 - (-1)(+1) = 2；x3 → 1 - (-1)(-1) = 0；x4 → 1 - (+1)(-1) = 2。",
+      "三类支持向量：xi = 0 的 x1、x3（在间隔边界上）；xi = 2 >= 1 的 x2、x4（落在超平面的错误一侧，属于被误分类的训练样本）；本题没有 0 < xi < 1 的样本。",
+      "目标值：sum_i xi_i = 0 + 2 + 0 + 2 = 4，所以 (1/2)||w||^2 + C sum_i xi_i = 0.5 + 4C。",
+      "C 的作用：C 大 → 更看重低训练误差，允许把间隔压小去迁就个别样本；C 小 → 更看重大间隔，允许更多样本违反约束，被违反的样本成为 xi >= 1 的支持向量。"
+     ],
+     "answer_zh": "软间隔目标函数为 min (1/2)||w||^2 + C sum xi_i，约束 y_i (w^T x_i + b) >= 1 - xi_i、xi_i >= 0。取 w=(1,0), b=0 时四个样本的松弛变量依次为 0, 2, 0, 2，目标值为 0.5 + 4C。x1、x3 属于 xi = 0（在间隔边界上），x2、x4 属于 xi >= 1（在超平面错误一侧、被误分类）；本题没有 0 < xi < 1 的样本。C 大偏向低训练误差，C 小偏重大间隔。",
+     "answer_en": "Because the four points form an XOR pattern, no hyperplane can separate them, so the soft-margin version is required: minimize (1/2)||w||^2 + C sum_i xi_i subject to y_i (w^T x_i + b) >= 1 - xi_i and xi_i >= 0. With w = (1,0) and b = 0, the values of w^T x_i + b are 1, 1, -1, -1, so the required slack variables are xi = 0, 2, 0, 2 and the objective becomes (1/2)||w||^2 + C sum xi = 0.5 + 4C. Samples x1 and x3 (xi = 0) lie on the margin boundaries, while x2 and x4 (xi >= 1) lie on the wrong side of the hyperplane and are misclassified; there is no sample with 0 < xi < 1 here. C is a hyper-parameter controlling the tradeoff between training errors and margins: a large C prefers low training errors, whereas a small C prefers large margins.",
+     "check_zh": "验算：(1) 负类样本要先乘以 y_i 再算，不要直接用 w^T x + b；(2) xi = 2 >= 1 所以归入第三类；(3) sum xi = 0+2+0+2 = 4；(4) 检查「xi > 1 表示被误分类」这一条是否真的用上了。",
+     "rubric": [
+      {
+       "criterion": "正确写出软间隔优化问题（目标函数 + 松弛约束 + xi_i >= 0）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确算出四个样本的松弛变量 0, 2, 0, 2 并写出目标值 0.5 + 4C",
+       "marks": 1
+      },
+      {
+       "criterion": "正确把样本归入三类支持向量（本题用上 xi = 0 与 xi >= 1 两类）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确说明 C 大 / C 小在训练误差与间隔之间的取舍方向",
+       "marks": 1
+      },
+      {
+       "criterion": "指出该数据线性不可分、硬间隔不适用",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "母题的「条件改变」变体，新增软间隔公式与松弛变量计算，难度略高于母题",
+     "confidence": 0.88,
+     "knowledge": "概念,程序",
+     "cognitive": "apply,analyze"
+    },
+    "transformation": {
+     "type": "condition",
+     "invariants": "沿用同一组 SVM 概念（间隔、约束、支持向量）",
+     "changes": "把「线性可分、w=(1,1), b=0」换成「XOR 线性不可分、w=(1,0), b=0」，要求写软间隔问题、算松弛变量并判别三类支持向量",
+     "purpose": "检验学生是否知道硬间隔不可用时要改用软间隔，并能算松弛变量、判别三类支持向量与 C 的作用"
+    },
+    "mother_id": "U08-Q03"
+   },
+   {
+    "id": "U08-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 4,
+    "topic": "概念辨析（对错判断与纠正）",
+    "prompt_en": "State whether each of the following statements about SVM is correct, and justify your answer: (a) A larger margin leads to better generalization on unseen test data. (b) In the soft-margin formulation, a larger C means the algorithm prefers a larger margin. (c) Only the samples lying on the margin boundaries can be support vectors. (d) For the RBF kernel we can write down the explicit feature mapping phi(x).",
+    "hint_zh": "四条分别对应：最大间隔的动机、C 的方向、软间隔的支持向量类型、RBF 的特征空间维度。",
+    "answer": {
+     "approach_zh": "逐条判定 + 给出课件依据；错的地方要写出正确说法。",
+     "steps_zh": [
+      "(a) 正确。课件：we want the hyperplane not too close to each of the classes ... the one with the maximum margin is preferred；A large margin can lead to good generalization on the test (unseen) data（L8 p.4）。",
+      "(b) 错误。C 是控制训练误差与间隔折中的超参数：Large C, prefer low training errors；Small C, prefer large margins（L8 p.16）。所以 C 大反而更偏重训练误差，间隔可能更小。",
+      "(c) 错误。线性可分时支持向量确实只在边界上；但软间隔下有三类支持向量：xi = 0（在间隔边界上）、0 < xi < 1（落在间隔区域内但仍在正确一侧）、xi >= 1（落在超平面的错误一侧）（L8 p.15）。",
+      "(d) 错误。RBF 核对应无限维特征空间，phi(x) 无法写出（L8 p.24）；核技巧正是用它来避免显式计算 phi 与特征数爆炸（L8 p.22）。"
+     ],
+     "answer_zh": "(a) 对；(b) 错，C 大偏向低训练误差、C 小偏向大间隔；(c) 错，软间隔下有三类支持向量；(d) 错，RBF 对应无限维特征空间、phi(x) 写不出来。",
+     "answer_en": "(a) Correct: we want the hyperplane not too close to each of the classes, and a large margin can lead to good generalization on the test (unseen) data. (b) Incorrect: C is a hyper-parameter controlling the tradeoff between training errors and margins; a large C prefers low training errors and a small C prefers large margins. (c) Incorrect: in the non-separable case there are three types of support vectors - lying on the margin boundaries (xi = 0), lying within the margin region but on the correct side (0 < xi < 1), and lying on the wrong side of the hyperplane (xi >= 1). (d) Incorrect: the RBF kernel corresponds to an infinite dimensional feature space, so phi(x) cannot actually be written down; the kernel trick avoids computing the mapping explicitly because explicit mapping leads to the number of features to blow up.",
+     "check_zh": "逐条对照课件页码；特别检查 (b) 的方向不要写反、(c) 有没有漏掉 0 < xi < 1 这一类。",
+     "rubric": [
+      {
+       "criterion": "(a) 判定为正确并说明最大间隔有利于对未见数据的泛化",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 判定为错误并正确说明 C 大/小与训练误差、间隔的取舍方向",
+       "marks": 1
+      },
+      {
+       "criterion": "(c) 判定为错误并写出软间隔下的三类支持向量",
+       "marks": 1
+      },
+      {
+       "criterion": "(d) 判定为错误并说明 RBF 对应无限维特征空间、phi(x) 写不出来",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "辨析型题，逐条对应课件四个考点，答案可逐条给分",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "沿用本单元的间隔、支持向量、C 与核技巧概念",
+     "changes": "由「给定 w, b 计算间隔」改成「判断四条说法的对错并逐条纠正」",
+     "purpose": "训练辨错能力，避免在考场上把方向性表述写反"
+    },
+    "mother_id": "U08-Q03"
+   },
+   {
+    "id": "U08-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "application",
+    "marks": 5,
+    "topic": "业务场景中的 SVM 选型、核与 C",
+    "prompt_en": "A credit card company wants a model that separates good from bad credit applicants. The relationship in the raw features is clearly not linearly separable, and the data contains a few mislabelled records. (a) Explain how you would use an SVM with a kernel for this problem. (b) Is the decision boundary you obtain linear in the original feature space? Justify your answer. (c) How would you set the trade-off between a wide margin and the training errors caused by the mislabelled records, and what would you expect to happen if you set C extremely large?",
+    "hint_zh": "把 (a) 写成「映射到高维特征空间 + 线性 SVM + 软间隔」；(b) 用 RBF 决策边界在原空间非线性；(c) 用 C 的定义和软间隔三类支持向量说明。",
+    "answer": {
+     "approach_zh": "先承认线性 SVM 不够用，再引出核技巧；然后分别回答边界形状与 C 的取舍。",
+     "steps_zh": [
+      "(a) 线性 SVM 的表达能力非常有限，无法解决非线性分类问题（L8 p.18）；用核技巧把输入投影到高维特征空间，使问题在那里重新线性可分（L8 p.19），再套用软间隔以容忍那几条错标记录。数据非线性明显时可选用 RBF 核；RBF 对应无限维特征空间、phi(x) 写不出来，但计算只依赖核值（L8 p.24）。",
+      "(b) 不线性。SVM 用 RBF 核学到的决策边界在原空间是非线性的（L8 p.29），因为它实际上是核定义的高维空间中的一个线性超平面映回原空间后的形状。",
+      "(c) 用 C 控制取舍：C 大偏向低训练误差，会把那几条错标样本也尽量分对、代价是间隔被压缩；C 小偏重大间隔，允许少数样本违反约束，这些样本成为 xi >= 1 的第三类支持向量（L8 p.15–p.16）。",
+      "(d) 若 C 极大，目标函数几乎只惩罚训练误差，间隔会被压缩得很小，边界可能为了迁就噪声样本而扭曲，对新客户的泛化反而变差。"
+     ],
+     "answer_zh": "用核技巧把样本映射到高维特征空间后套用（软间隔）线性 SVM，数据非线性明显时用 RBF 核；该决策边界在原始特征空间是非线性的；用 C 在训练误差与间隔之间折中——C 大则强行把错标样本分对、间隔变小、可能过拟合噪声，C 小则保留大间隔、允许少数样本违反约束成为第三类支持向量。",
+     "answer_en": "A linear SVM has very limited representation power and cannot solve the nonlinear classification problem, so the kernel trick is used: the inputs are projected into a high-dimensional feature space where the non-linear classification problem becomes linearly separable again, and the soft-margin version of SVM is applied to tolerate the few mislabelled records. Since the relationship is strongly non-linear, an RBF kernel is appropriate; the RBF kernel corresponds to an infinite dimensional feature space whose mapping cannot be written down, but only kernel evaluations are required. The learned decision boundary is nonlinear in the original feature space. The tradeoff is controlled by C: a large C prefers low training errors and will try to classify even the mislabelled records correctly, compressing the margin, whereas a small C prefers large margins and tolerates a few samples violating the constraint, which then become support vectors with xi >= 1. If C were set extremely large, the margin would shrink drastically and the boundary might be distorted to fit the noisy records, hurting generalization to new applicants.",
+     "check_zh": "检查 (b) 是否明确回答「在原空间非线性」；(c) 是否说清 C 大小与「训练误差 / 间隔」的取舍方向；(d) 是否把「迁就噪声」与课件的 Large C, prefer low training errors 连起来，而不是自创术语。",
+     "rubric": [
+      {
+       "criterion": "说明用核技巧映射到高维特征空间并使用软间隔 / 合适的核",
+       "marks": 1
+      },
+      {
+       "criterion": "正确回答 RBF 核的决策边界在原空间非线性并给出课件依据",
+       "marks": 1
+      },
+      {
+       "criterion": "正确说明 C 在训练误差与间隔之间的取舍方向",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 C 极大时间隔被压缩、边界可能迁就噪声、泛化变差",
+       "marks": 1
+      },
+      {
+       "criterion": "四个小问全部覆盖，表达为业务语言且无课件外概念",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "迁移综合题，把核技巧与软间隔放进新业务场景，难度接近往年卷 4–5 分的论述题",
+     "confidence": 0.85,
+     "knowledge": "概念,应用",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "transfer",
+     "invariants": "沿用间隔、软间隔、C 与核技巧的基本概念",
+     "changes": "从给定的平面几何数据换成「非线性可分且含错标记录」的业务场景，要求解释边界形状、核的选择与 C 的影响",
+     "purpose": "把概念迁移到新场景，检验能否用核技巧与最大间隔讲出业务理由"
+    },
+    "mother_id": "U08-Q03"
+   }
+  ],
+  "mastery": [
+   "不看答案能说清感知机与 SVM 的设计目标差别，并解释各自对线性不可分数据的处理",
+   "能独立写出间隔定义、gamma = 1/||w|| 与软间隔优化问题",
+   "能对给定的 w、b 逐样本算距离、验证约束并判定支持向量",
+   "能说出软间隔三类支持向量与 C 的方向，并解释核技巧与四种常见核"
+  ]
+ },
+ {
+  "id": "U09",
+  "title_zh": "k 近邻算法",
+  "title_en": "k-Nearest Neighbors (k-NN)",
+  "scope": "core",
+  "lecture": "L8 p.32–p.45",
+  "weight": "约 10 分",
+  "prerequisites": [
+   "U07"
+  ],
+  "goals": [
+   "能说明 k-NN 属于惰性学习，并完整复述算法五步",
+   "能对给定测试点计算距离、排序、取 k 个近邻并用多数投票预测",
+   "能解释 k 的作用并说明如何用交叉验证选择 k",
+   "能说明为什么必须归一化、如何处理类别特征，并说出 k-NN 的优缺点"
+  ],
+  "intuition": "银行要给新客户推荐产品时，手里没有现成的标签可以学；但如果老客户的资料都在，就看新客户和最像的那几位老客户有多像，往往比硬套一条统一规则更贴近业务现实。",
+  "terms": [
+   {
+    "zh": "惰性学习",
+    "en": "Lazy Learning",
+    "def": "k-NN 没有训练过程，只是把全部训练数据存在内存里（No training process, just store all training data in memory），代价挪到预测阶段（L8 p.32）",
+    "confuse": "「没有训练」不等于「没有成本」，成本只是被推迟了"
+   },
+   {
+    "zh": "k 近邻",
+    "en": "k Nearest Neighbors",
+    "def": "离测试样本最近的 k 个训练样本；k 是用户指定的参数（L8 p.32）",
+    "confuse": "k 通常取奇数以避免投票平票（L8 p.34）"
+   },
+   {
+    "zh": "多数投票",
+    "en": "Majority vote",
+    "def": "用 k 个最近邻中出现次数最多的类别作为测试样本的预测标签（L8 p.32, p.34）",
+    "confuse": "是多数票而不是「只看最近那一个」，后者是 k = 1 的特例"
+   },
+   {
+    "zh": "欧氏距离",
+    "en": "Euclidean distance",
+    "def": "d(x, x') = sqrt(sum_i (x_i - x_i')^2)，课件与公式表都用它判断最近邻（L8 p.33）",
+    "confuse": "课件那一页的手算用的是平方距离（未开根号）；排序与近邻选择等价，但写答案要说明"
+   },
+   {
+    "zh": "维诺图",
+    "en": "Voronoi diagram",
+    "def": "1-NN 的决策边界可以由维诺图刻画：每条线段与两侧相邻的两个数据点等距（L8 p.40）",
+    "confuse": "k-NN 不显式计算决策边界，但可以被推断出来"
+   },
+   {
+    "zh": "one-hot 编码",
+    "en": "One-hot encoding",
+    "def": "把类别特征（例如 red / green / blue）展开成若干个 0/1 数值列，再参与距离计算（L8 p.45）",
+    "confuse": "直接把 'red' 当数字算距离是错的"
+   }
+  ],
+  "principles": [
+   {
+    "title": "k-NN 算法五步",
+    "body": "输入训练数据 {X, y}、测试样本 x_test 与参数 k → 计算 x_test 到每个训练样本的距离 → 按距离排序取 k 个最近邻 → 用多数投票预测类别 → 输出预测标签。课件在每一步都标注了动作，第 3 步特别注明 k 通常取奇数以避免平票。",
+    "formula": "1) Input {X,y}, x_test, k   2) compute d(x_test, x_i) for all i   3) sort, take top-k   4) majority vote   5) output predicted label",
+    "conditions": "默认距离为欧氏距离（L8 p.33）；可推广到多分类（k-NN – Generalize to multiple classes，L8 p.39）。"
+   },
+   {
+    "title": "其他距离度量",
+    "body": "课件还列出 Minkowski、Manhattan、Cosine 与 Jaccard 等度量。Manhattan 是 Minkowski 在 m = 1 时的特例；Jaccard 面向集合型数据，用交集与并集之比衡量相似度。",
+    "formula": "Minkowski d = (sum_k |x_k - y_k|^m)^(1/m) ;  Manhattan d = sum_k |x_k - y_k| ;  Jaccard J(A,B) = |A ∩ B| / |A ∪ B| ;  Cosine distance",
+    "conditions": "L8 p.37–p.38。课件原例：A={X,Y,Z}, B={W,X} → J(A,B)=1/4；A 与 C={X,Y} → J(A,C)=2/3。"
+   },
+   {
+    "title": "k 的影响与选择",
+    "body": "k 太小 → 对噪声样本非常敏感，决策边界噪声大；k 太大 → 边界过度平滑，因为开始把离测试点很远的样本也当作邻居，甚至把本该属于另一类的样本平滑过去。课件建议用交叉验证在若干候选值中挑出最好的 k。",
+    "formula": "k too small -> sensitive to noisy samples, noisy decision boundaries ;  k too large -> over-smoothed boundaries ;  try k in {5, 10, 20, 30}",
+    "conditions": "L8 p.41–p.43；k 一般取奇数以避免平票。"
+   },
+   {
+    "title": "归一化与特征处理",
+    "body": "如果某些特征（数据矩阵的某些列）取值范围很大，它们会主导距离的计算，所以要先做数据归一化；无关或高度相关的特征会给距离带来噪声，可用删除或 PCA 减少相关性；类别特征则用 one-hot 编码。",
+    "formula": "Min-max: x' = (x - min)/(max - min)  -> [0,1] ;  Z-score: 0 mean, variance 1 ;  Decimal: scale into (-1,1)",
+    "conditions": "L8 p.45；min 与 max 应由训练数据估计。"
+   },
+   {
+    "title": "k-NN 的优点与局限",
+    "body": "优点：没有训练过程、只需存数据；可以自然推广到多分类；不需要对数据分布做模型假设；决策边界可由维诺图推断。局限：训练阶段零成本，但预测阶段必须与全部训练样本比较；k 需要人工选择；特征尺度敏感；冗余或相关特征会给距离带来噪声。",
+    "formula": "—",
+    "conditions": "课件未给出复杂度公式与「维度灾难」，答题时不要自行添加（L8 未讲）。"
+   }
+  ],
+  "demo": {
+   "title": "示范：课件 k-NN 例题的完整复算（k = 3）",
+   "steps": [
+    "训练数据：x1(1,3) 标 +1、x2(1,1) 标 +1、x3(-1,-1) 标 -1、x4(-2,1) 标 -1；测试点 x_test = (-1,4)；k = 3。",
+    "第 1 步 平方欧氏距离：x1 = (-1-1)^2 + (4-3)^2 = 4+1 = 5；x2 = (-1-1)^2 + (4-1)^2 = 4+9 = 13；x3 = (-1-(-1))^2 + (4-(-1))^2 = 0+25 = 25；x4 = (-1-(-2))^2 + (4-1)^2 = 1+9 = 10。",
+    "第 2 步 欧氏距离 = sqrt(5) ≈ 2.2361（x1）、sqrt(10) ≈ 3.1623（x4）、sqrt(13) ≈ 3.6056（x2）、sqrt(25) = 5.0000（x3）；排序 x1 < x4 < x2 < x3（开不开根号排序相同）。",
+    "第 3 步 取 k = 3 个最近邻 = {x1(+1), x4(-1), x2(+1)}。",
+    "第 4 步 多数投票：+1 两票、-1 一票 → 预测 x_test 的 label = +1。",
+    "第 5 步 顺手记下 k 的敏感性：k = 1 → 只有 x1 → +1；k = 2 → {x1, x4} 平票；k = 4 → 四个点 2:2 平票 —— 这正是课件强调 k 取奇数的原因。"
+   ],
+   "note": "通用步骤：写点坐标 → 逐点算（平方）距离 → 排序 → 取 k 个 → 多数投票。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把 5 / 13 / 25 / 10 直接当成最终距离写进答案",
+    "why": "课件 L8 p.36 这一页算的是平方欧氏距离（没有开根号）",
+    "right": "写答案时声明「用平方距离比较（排序等价）」，并同时给出欧氏距离 sqrt(5)≈2.236、sqrt(10)≈3.162、sqrt(13)≈3.606、sqrt(25)=5.000"
+   },
+   {
+    "wrong": "遇到平票时随便挑一个类别作为答案",
+    "why": "L8 p.34：k usually set to an odd number to prevent tie situations；本题 k = 2 会得到 x1(+1) 与 x4(-1) 各一票",
+    "right": "说明平票说明 k 选得不当，应改用奇数 k 或考虑其他距离度量"
+   },
+   {
+    "wrong": "认为用 k-NN 前要不要归一化看情况",
+    "why": "L8 p.45：If some features have large ranges, they will dominate the calculation of the distance",
+    "right": "距离型特征基本都要归一化（min-max / z-score / decimal 任选其一）"
+   },
+   {
+    "wrong": "把类别特征直接当数值参与距离计算",
+    "why": "L8 p.45：Categorical Features 的处理是 one-hot encoding",
+    "right": "先 one-hot 再算距离；像 Education Level 这类字段就属于典型例子"
+   },
+   {
+    "wrong": "在答案里写 k-NN 的时间复杂度 O(n) 或「维度灾难 / curse of dimensionality」",
+    "why": "课件 L8 未讲复杂度公式，也未讲维度灾难",
+    "right": "课件未讲，不要写进答案；只说「训练阶段不训练，预测阶段要与全部训练样本比较，代价被推迟到了预测时」"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U09-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "惰性学习与算法流程",
+    "prompt_en": "What is lazy learning? Describe how the k-NN algorithm predicts the class label of a new data sample.",
+    "hint_zh": "先说训练阶段做了什么（其实什么都没做），再说预测阶段的步骤。",
+    "answer": {
+     "approach_zh": "从「训练 vs 预测」两段来答，最后落到多数投票。",
+     "steps_zh": [
+      "k-NN 是一种惰性学习算法（Lazy Learning）：训练阶段没有训练过程，只是把全部训练数据存在内存中（No training process, just store all training data in memory）。",
+      "预测阶段：计算新样本到每个训练样本的距离 → 按距离排序取 k 个最近邻 → 用多数投票决定类别 → 输出预测标签。",
+      "k 是用户指定的参数（the number of nearest neighbors），一般取奇数以避免平票。",
+      "该方法可以自然推广到多分类（k-NN – Generalize to multiple classes）。"
+     ],
+     "answer_zh": "k-NN 是惰性学习：训练阶段不训练模型，只把全部训练数据存在内存里；预测时计算测试点与各训练样本的距离，取最近的 k 个，用多数投票得到类别标签。",
+     "answer_en": "k-NN is a lazy learning algorithm: there is no training process, it just stores all training data in memory. At prediction time it computes the distances between the test sample and each training sample, sorts by distance to get the k nearest neighbours, and uses majority vote to predict the class label of the test sample, where k is a user specified parameter that is usually set to an odd number to prevent tie situations.",
+     "check_zh": "检查有没有把「没有训练过程」写成「不需要数据」；有没有写出多数投票这一步。",
+     "rubric": [
+      {
+       "criterion": "正确说明 k-NN 是惰性学习、训练阶段只存数据不训练",
+       "marks": 1
+      },
+      {
+       "criterion": "正确描述预测流程（算距离 → 取 k 近邻 → 多数投票）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "只需回忆定义与流程，难度接近往年卷 2 分概念题",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "remember,understand"
+    }
+   },
+   {
+    "id": "U09-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "explanation",
+    "marks": 3,
+    "topic": "k 的影响与交叉验证选择",
+    "prompt_en": "Explain the effect of the choice of k in the k-NN algorithm. How should k be selected in practice?",
+    "hint_zh": "分「太小」和「太大」两种情况各说后果，再写选择方法。",
+    "answer": {
+     "approach_zh": "按「k 太小 → 什么后果；k 太大 → 什么后果；怎么选」三段写。",
+     "steps_zh": [
+      "k 太小：算法对噪声样本非常敏感，会得到噪声很大的决策边界（very sensitive to 'noisy samples' and lead to noisy decision boundaries）。",
+      "k 太大：决策边界被过度平滑（over-smoothed boundaries），因为它开始把离测试点很远的样本也算作邻居，结果可能把本该属于另一类的样本平滑过去（L8 p.42 的例子：k 小于 5 时 x 被正确判为红色，k 更大时被错判为蓝色）。",
+      "选择方法：用交叉验证（cross validation）从若干候选值中选出最好的 k，课件建议试 {5, 10, 20, 30}。",
+      "另外 k 通常取奇数，避免多数投票出现平票。"
+     ],
+     "answer_zh": "k 太小会对噪声样本敏感、决策边界噪声大；k 太大则边界过度平滑、甚至把远处的样本算作邻居而误判。实践中用交叉验证在若干候选 k（如 {5,10,20,30}）中选最好的，并且 k 取奇数以避免平票。",
+     "answer_en": "If k is too small, k-NN will be very sensitive to 'noisy samples' and lead to noisy decision boundaries. If k is too large, we may end up with over-smoothed boundaries since it looks at neighbours that are far away from the test data sample, and a sample may then be wrongly assigned to another class. We can use cross validation to find k: try several values of k such as {5, 10, 20, 30} and select the best k based on cross validation. k is usually set to an odd number to prevent tie situations.",
+     "check_zh": "检查两点：是否说了「太小 → 噪声敏感」「太大 → 过度平滑」这一对；是否写出 cross validation。",
+     "rubric": [
+      {
+       "criterion": "说明 k 太小导致对噪声样本敏感、决策边界噪声大",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 k 太大导致边界过度平滑、可能误判",
+       "marks": 1
+      },
+      {
+       "criterion": "写出用交叉验证在候选值中选择 k（并可提奇数 k 避免平票）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "两段式论述题，每个要点各 1 分，与课件 L8 p.41–p.43 一一对应",
+     "confidence": 0.92,
+     "knowledge": "概念",
+     "cognitive": "understand,evaluate"
+    }
+   },
+   {
+    "id": "U09-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "calculation",
+    "marks": 4,
+    "topic": "k-NN 预测计算（课件例题）",
+    "prompt_en": "Using the training data x1=(1,3) with label +1, x2=(1,1) with label +1, x3=(-1,-1) with label -1 and x4=(-2,1) with label -1, predict the label of the test point x_test=(-1,4) with k=3. Show your steps.",
+    "hint_zh": "先算四个平方距离，再排序取最近 3 个，最后多数投票。",
+    "answer": {
+     "approach_zh": "按课件原例的顺序写：距离 → 排序 → 取 3 近邻 → 投票。",
+     "steps_zh": [
+      "训练集：x1(1,3)+1、x2(1,1)+1、x3(-1,-1)-1、x4(-2,1)-1；测试点 x_test = (-1,4)；k = 3。",
+      "平方距离：x1 = (-1-1)^2 + (4-3)^2 = 4+1 = 5；x2 = (-1-1)^2 + (4-1)^2 = 4+9 = 13；x3 = (-1-(-1))^2 + (4-(-1))^2 = 0+25 = 25；x4 = (-1-(-2))^2 + (4-1)^2 = 1+9 = 10。",
+      "欧氏距离为 sqrt(5) ≈ 2.2361（x1）、sqrt(10) ≈ 3.1623（x4）、sqrt(13) ≈ 3.6056（x2）、sqrt(25) = 5.0000（x3）；排序 x1 < x4 < x2 < x3（开不开根号排序相同）。",
+      "k = 3 的最近邻 = {x1(+1), x4(-1), x2(+1)}。",
+      "多数投票：+1 两票、-1 一票 → 预测 x_test 的 label = +1。"
+     ],
+     "answer_zh": "平方距离依次为 5（x1）、13（x2）、25（x3）、10（x4），欧氏距离为 2.236、3.162、3.606、5.000，最近的 3 个是 x1(+1)、x4(-1)、x2(+1)。多数票 +1 为 2 票、-1 为 1 票，故预测 x_test 的标签为 +1。",
+     "answer_en": "The squared Euclidean distances from x_test = (-1,4) are 5 to x1, 13 to x2, 25 to x3 and 10 to x4, i.e. Euclidean distances of sqrt(5)=2.236, sqrt(10)=3.162, sqrt(13)=3.606 and sqrt(25)=5.000. The three nearest neighbours are x1 (+1), x4 (-1) and x2 (+1). By majority vote the positive class has 2 votes and the negative class has 1 vote, so the predicted label of x_test is +1.",
+     "check_zh": "验算：(1) 把四个平方距离加回去：5 = 4+1、13 = 4+9、25 = 0+25、10 = 1+9；(2) 排序应为 x1(5) < x4(10) < x2(13) < x3(25)；(3) 3 个近邻里 +1 必须占多数才得 +1。",
+     "rubric": [
+      {
+       "criterion": "正确算出四个平方距离 5、13、25、10（或等价的欧氏距离）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确排序并取到 3 个最近邻 x1、x4、x2",
+       "marks": 1
+      },
+      {
+       "criterion": "用多数投票得出 +1 胜出（2 票 vs 1 票）",
+       "marks": 1
+      },
+      {
+       "criterion": "步骤完整、可复算（写明距离度量与 k）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "课件唯一的 k-NN 数值例，四点二维，属公式表级别的 4 分计算题",
+     "confidence": 0.95,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U09-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "marks": 4,
+    "topic": "训练数据增加一个样本",
+    "prompt_en": "A fifth training sample x5=(0,1) with label -1 is added to the data set of part 3. Using the same test point x_test=(-1,4) and k=3, recompute the distances and give the new predicted label. Explain why the prediction changes.",
+    "hint_zh": "先把新点的距离算进去再重新排序取 3 个，然后联系「lazy learning、只存数据」来解释。",
+    "answer": {
+     "approach_zh": "重算 → 重排 → 重投票 → 用惰性学习解释。",
+     "steps_zh": [
+      "新增 x5 = (0,1)，label -1。其平方距离 = (-1-0)^2 + (4-1)^2 = 1+9 = 10（欧氏距离 sqrt(10) ≈ 3.1623）。",
+      "新的完整排序：x1(5) < {x4(10), x5(10)} < x2(13) < x3(25)；x4 与 x5 距离并列 10，但两者同为 -1 类，不影响投票结果。",
+      "k = 3 的最近邻 = {x1(+1), x4(-1), x5(-1)} → +1 一票、-1 两票。",
+      "多数投票 → 预测 x_test 的 label = -1（与原来相反）。",
+      "原因：k-NN 是惰性学习，训练阶段不学习任何参数、只把数据存起来；预测时才按「最近的 3 个」重新投票，一个新样本就足以改变近邻集合与最终结论。"
+     ],
+     "answer_zh": "加入 x5=(0,1)(-1) 后其平方距离为 10，排序变为 x1(5)、x4(10)、x5(10)、x2(13)、x3(25)。k=3 的近邻是 x1(+1)、x4(-1)、x5(-1)，-1 以 2:1 胜出，预测结果由 +1 变为 -1。原因是 k-NN 为惰性学习：没有训练过程，只存储训练数据，预测时才按最近邻投票，一个新样本即可改变结论。",
+     "answer_en": "The new sample x5 = (0,1) with label -1 has a squared distance of 10 (Euclidean distance sqrt(10) = 3.162) from x_test = (-1,4). The new ordering is x1 (5), x4 (10), x5 (10), x2 (13), x3 (25). The three nearest neighbours are now x1 (+1), x4 (-1) and x5 (-1), so the negative class wins by 2 votes to 1 and the predicted label becomes -1. The prediction changes because k-NN is a lazy learning algorithm: there is no training process, it just stores all training data in memory, and the majority vote over the k nearest neighbours is carried out at prediction time, so a single new sample can change the neighbour set and hence the outcome.",
+     "check_zh": "验算：(1) x5 的平方距离 1+9 = 10；(2) 新的前 3 名是 x1、x4、x5（x4 与 x5 并列 10 但类别相同，不构成平票）；(3) 投票 -1 应是 2 票。",
+     "rubric": [
+      {
+       "criterion": "正确算出新增点的距离 10 并重新排序",
+       "marks": 1
+      },
+      {
+       "criterion": "正确取到新的 3 个最近邻 x1、x4、x5",
+       "marks": 1
+      },
+      {
+       "criterion": "多数投票得出新预测为 -1（2:1）",
+       "marks": 1
+      },
+      {
+       "criterion": "用「惰性学习、无训练过程、预测时才投票」解释结论为何会变",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "母题加一个训练点后结论反转，能区分「照抄母题答案」与真正掌握惰性学习",
+     "confidence": 0.9,
+     "knowledge": "程序,概念",
+     "cognitive": "apply,analyze"
+    },
+    "transformation": {
+     "type": "condition",
+     "invariants": "沿用同一组训练点、测试点与 k = 3 的设定",
+     "changes": "训练集新增一个样本 x5=(0,1)、label -1，要求重新预测并解释原因",
+     "purpose": "让学生理解惰性学习「不训练、只存数据」，数据一变结论就可能反转"
+    },
+    "mother_id": "U09-Q03"
+   },
+   {
+    "id": "U09-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 4,
+    "topic": "归一化对距离与预测的影响",
+    "prompt_en": "A student claims that Euclidean distance is unaffected by the scale of the features, so normalisation is optional for k-NN. Using the following data, show that the student is wrong. Features: f1 = age, f2 = annual premium. Training points: A=(72,4500) label +1, B=(51,2500) label -1, C=(53,1500) label -1, D=(79,5500) label +1; test point t=(55,4500). (a) compute the Euclidean distances on the raw data and give the k=1 and k=3 predictions; (b) repeat after min-max normalisation; (c) explain what this tells us about k-NN.",
+    "hint_zh": "先看两个特征的取值范围差多少倍；再分别算原始与归一化后的距离并比较近邻集合。",
+    "answer": {
+     "approach_zh": "先摆证据（两个量纲差约 140 倍），再给两套距离与预测，最后归纳。",
+     "steps_zh": [
+      "量纲对比：f1（年龄）取值范围 51–79（跨度 28）；f2（保费）取值范围 1500–5500（跨度 4000）。f2 的跨度约为 f1 的 143 倍，所以原始距离几乎完全由 f2 决定。",
+      "(a) 原始数据到 t=(55,4500) 的欧氏距离：A = sqrt((72-55)^2 + 0) = 17.0；D = sqrt((79-55)^2 + (5500-4500)^2) = sqrt(1,000,576) ≈ 1000.288；B = sqrt((51-55)^2 + (2500-4500)^2) = sqrt(4,000,016) ≈ 2000.004；C = sqrt((53-55)^2 + (1500-4500)^2) = sqrt(9,000,004) ≈ 3000.001。",
+      "原始排序 A(17.0) < D(1000.288) < B(2000.004) < C(3000.001)：k=1 → A → +1；k=3 → {A, D, B} → +1 两票、-1 一票 → +1。",
+      "(b) min-max 归一化（用训练数据的 min/max：f1 取 51–79，f2 取 1500–5500）：A = (1.0, 0.75)、B = (0.0, 0.25)、C = (0.0714, 0.0)、D = (1.0, 1.0)，t = (0.1429, 0.75)。归一化后距离：B = 0.5200；A = 0.6071；C = 0.7534；D = 0.8929。",
+      "归一化后排序 B(0.5200) < A(0.6071) < C(0.7534) < D(0.8929)：k=1 → B → -1；k=3 → {B, A, C} → -1 两票、+1 一票 → -1。预测结论整体反转。",
+      "(c) 结论：特征量纲不一致时，取值范围大的特征会主导距离计算，欧氏距离并不是与量纲无关的；因此 k-NN 通常必须先归一化（min-max / z-score / decimal 任选其一），否则最近邻完全由「范围最大的那一列」决定。"
+     ],
+     "answer_zh": "学生的说法是错的。年龄跨度只有 28、保费跨度 4000，后者主导距离：原始数据下最近邻排序为 A(17.0)、D(1000.288)、B(2000.004)、C(3000.001)，k=1 与 k=3 都预测 +1；min-max 归一化后距离为 B 0.5200、A 0.6071、C 0.7534、D 0.8929，k=1 预测 -1、k=3 也预测 -1，结论完全反转。可见 k-NN 必须先归一化，否则大范围特征会主导距离计算。",
+     "answer_en": "The student is wrong. The age feature spans only 51 to 79 (a range of 28) whereas the premium feature spans 1500 to 5500 (a range of 4000), so on the raw data the distance is almost completely decided by the premium. On the raw data the distances from t = (55,4500) are A = 17.0, D = 1000.288, B = 2000.004 and C = 3000.001, so both k = 1 and k = 3 predict +1. After min-max normalisation (using the training minimum and maximum) the distances become B = 0.5200, A = 0.6071, C = 0.7534 and D = 0.8929, and both k = 1 and k = 3 now predict -1. The prediction is reversed, which shows that Euclidean distance is not scale free and that k-NN normally requires data normalisation: if some features have large ranges they will otherwise dominate the calculation of the distance.",
+     "check_zh": "验算：(1) f1 范围 79-51 = 28、f2 范围 5500-1500 = 4000，比值约 143；(2) A 的原始距离 17 来自年龄差 17、保费差 0；(3) 归一化后 t 的 f1' = (55-51)/28 = 0.1429、f2' = (4500-1500)/4000 = 0.75，B 的 f1' = 0、f2' = 0.25，差值平方和 = 0.1429^2 + 0.5^2 = 0.2704 → 0.5200。",
+     "rubric": [
+      {
+       "criterion": "算出原始数据的四个欧氏距离并给出 k=1、k=3 的预测（均为 +1）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确完成 min-max 归一化并算出归一化后的四个距离",
+       "marks": 1
+      },
+      {
+       "criterion": "给出归一化后 k=1、k=3 的预测（均为 -1），并指出结论反转",
+       "marks": 1
+      },
+      {
+       "criterion": "解释大范围特征主导距离、欧氏距离非量纲无关，因此 k-NN 必须归一化",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "辨错型计算题：需同时做两套距离并解释反转，难度高于母题",
+     "confidence": 0.88,
+     "knowledge": "程序,概念",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "沿用「算距离 → 取 k 个近邻 → 多数投票」的推理方式",
+     "changes": "换一组两个量纲差异巨大的特征，要求先按原始数据算、再按 min-max 归一化后算，比较结果并说明 k-NN 必须归一化的原因",
+     "purpose": "纠正「欧氏距离与量纲无关」的错觉，让归一化成为可解释的动作而不是口号"
+    },
+    "mother_id": "U09-Q03"
+   },
+   {
+    "id": "U09-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 4,
+    "topic": "集合型（类别）数据上的 k-NN",
+    "prompt_en": "Customer records store interests as sets of tags. Training records: A={X,Y,Z} label -1, B={W,X} label +1, C={X,Y} label -1, D={W,X,Y,Z} label +1. A new customer has interests T={W,X,Y}. Using Jaccard distance and k=3, predict the label of T. Show your steps and state the distance used.",
+    "hint_zh": "Jaccard 距离 = 1 - |A ∩ B| / |A ∪ B|；先算 4 个 Jaccard 相似度再排序取 3 个。",
+    "answer": {
+     "approach_zh": "先写清 Jaccard 距离的定义，再逐个算相似度、排序、投票。",
+     "steps_zh": [
+      "Jaccard 距离基于集合的交并比：J(A,B) = |A ∩ B| / |A ∪ B|，距离 = 1 - J(A,B)（L8 p.38）。",
+      "J(T,A) = |{X,Y}| / |{W,X,Y,Z}| = 2/4 = 0.5000；J(T,B) = |{W,X}| / |{W,X,Y}| = 2/3 ≈ 0.6667；J(T,C) = |{X,Y}| / |{W,X,Y}| = 2/3 ≈ 0.6667；J(T,D) = |{W,X,Y}| / |{W,X,Y,Z}| = 3/4 = 0.7500。",
+      "对应距离 1-J：T-A = 0.5000、T-B ≈ 0.3333、T-C ≈ 0.3333、T-D = 0.2500。",
+      "按距离从小到大排序：D(0.2500) < B = C(0.3333) < A(0.5000)。k=3 的最近邻 = {D, B, C}（B 与 C 并列但两者都在前三名内，近邻集合没有歧义）。",
+      "多数投票：D(+1)、B(+1)、C(-1) → +1 两票、-1 一票 → 预测 label = +1。"
+     ],
+     "answer_zh": "用 Jaccard 距离（距离 = 1 - |A ∩ B| / |A ∪ B|）：J(T,A) = 0.50、J(T,B) = 2/3 ≈ 0.667、J(T,C) = 2/3 ≈ 0.667、J(T,D) = 0.75，对应距离 0.50、0.3333、0.3333、0.25。最接近的 3 个是 D(+1)、B(+1)、C(-1)，多数票 +1 得 2 票，预测新客户标签为 +1。",
+     "answer_en": "For set-valued (categorical) records the lecture uses the Jaccard distance, d(A,B) = 1 - |A ∩ B| / |A ∪ B|. For T = {W,X,Y}: J(T,A) = 2/4 = 0.500, J(T,B) = 2/3 = 0.667, J(T,C) = 2/3 = 0.667 and J(T,D) = 3/4 = 0.750, so the corresponding distances are 0.500, 0.333, 0.333 and 0.250. Ranking by distance gives D (0.250), then B and C (both 0.333), then A (0.500). With k = 3 the nearest neighbours are D (+1), B (+1) and C (-1); by majority vote the positive class wins 2 votes to 1, so the predicted label of T is +1.",
+     "check_zh": "验算：(1) 课件原例 J(A,B) = 1/4、J(A,C) = 2/3 可用同一公式核对；(2) 交集并集的元素个数别数错（例如 J(T,D) = 3/4）；(3) B 与 C 并列 0.333，但都在最近 3 名内，近邻集合唯一；(4) 投票 +1 应是 2 票。",
+     "rubric": [
+      {
+       "criterion": "正确写出 Jaccard 距离定义 |A ∩ B| / |A ∪ B|（或 1-J）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确算出四个 Jaccard 相似度/距离 0.50、0.667、0.667、0.75",
+       "marks": 1
+      },
+      {
+       "criterion": "正确排序并取到最近 3 个 D、B、C",
+       "marks": 1
+      },
+      {
+       "criterion": "多数投票得出 +1（2:1）并给出结论",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "把数值向量迁移到集合型数据，课件 L8 p.38 只有定义没有算例，需自行建模计算",
+     "confidence": 0.85,
+     "knowledge": "程序,应用",
+     "cognitive": "apply,analyze"
+    },
+    "transformation": {
+     "type": "transfer",
+     "invariants": "沿用「算距离 → 取 k 近邻 → 多数投票」的流程",
+     "changes": "把数值向量换成兴趣标签集合，距离改用 Jaccard 距离",
+     "purpose": "把 k-NN 迁移到课件的集合型数据场景，检验是否掌握 Jaccard 距离的定义与用法"
+    },
+    "mother_id": "U09-Q03"
+   }
+  ],
+  "mastery": [
+   "能完整复算课件例题（5 / 13 / 25 / 10）并得出 +1",
+   "能说明惰性学习、k 的作用与用交叉验证选 k",
+   "能解释归一化与 one-hot 的必要性，并判断某个特征是否需要处理",
+   "能把 k-NN 迁移到集合型或带类别属性的数据上"
+  ]
+ },
+ {
+  "id": "U10",
+  "title_zh": "无监督学习：聚类",
+  "title_en": "Unsupervised Learning: Clustering",
+  "scope": "core",
+  "lecture": "L9 p.5–p.60",
+  "weight": "约 6–10 分（往年 B 卷 Q7 内含 K-Means / KNN 选型各 3 分与 K=3 完整迭代 7 分）",
+  "prerequisites": [
+   "U09"
+  ],
+  "goals": [
+   "能解释聚类的定义、目标与评价一个聚类结果好坏的标准",
+   "能写出并执行 K-Means 的完整算法，说出收敛判据与质心更新公式",
+   "能说明 K 的选择（elbow）、初始化敏感性，以及 K-Means 的局限与课件给出的改进方向",
+   "能区分划分式与层次式聚类，写出四种 linkage 的定义并完成一次自底向上的凝聚聚类"
+  ],
+  "intuition": "市场部拿到一批没有标签的客户画像，说不清谁是谁，但总能看出「年纪大、花钱少」和「年纪轻、常在外头」是两类人——聚类就是让电脑自己把这种共同模式找出来，好比把一盒混在一起的珠子按形状分堆。",
+  "terms": [
+   {
+    "zh": "聚类",
+    "en": "Clustering",
+    "def": "数据不含任何输出 y，聚类按样本之间的相似性把它们分组（L9 p.5）",
+    "confuse": "无监督学习 = no predefined class labels（L9 p.7），簇不是外部给定的类别"
+   },
+   {
+    "zh": "簇内相似度与簇间相似度",
+    "en": "Intra-cluster and inter-cluster similarity",
+    "def": "好的聚类要做到高簇内相似度（cohesive within cluster）与低簇间相似度（distinctive between clusters）（L9 p.9）",
+    "confuse": "相似度与距离成反比（L9 p.10）"
+   },
+   {
+    "zh": "划分式聚类",
+    "en": "Partitional clustering",
+    "def": "各划分彼此独立、不考虑层次关系，只产生单一划分，必须预先指定簇数 K（如 K-Means）（L9 p.13, p.60）",
+    "confuse": "层次式才是那个「不需要指定 K」的"
+   },
+   {
+    "zh": "层次式聚类",
+    "en": "Hierarchical clustering",
+    "def": "用树结构（dendrogram）表示，可在不同粒度上给出不同划分，不需要预先指定簇数（L9 p.13）",
+    "confuse": "凝聚式自底向上、分裂式自顶向下两个方向别写反（L9 p.48）"
+   },
+   {
+    "zh": "质心",
+    "en": "Cluster center / mean",
+    "def": "簇 k 的质心 c_k = (1/|C_k|) sum_{x_i in C_k} x_i（L9 p.15；公式表 New Mean）",
+    "confuse": "是簇内算术平均，不是中位数、也不是随机点"
+   },
+   {
+    "zh": "肘部法",
+    "en": "Elbow point",
+    "def": "把 K-Means 目标函数对 K 作图，曲线拐点（elbow-point）即合适的 K（L9 p.36）",
+    "confuse": "目标函数随 K 变大而单调下降，要看的是拐点而不是最小值"
+   },
+   {
+    "zh": "簇间距离 linkage",
+    "en": "Linkage",
+    "def": "两个簇之间的距离定义：MIN(single)、MAX(complete)、AVERAGE、CENTROID（L9 p.50；公式表列 MAX, MIN, AVERAGE, CENTROID）",
+    "confuse": "MIN 取最小距离、MAX 取最大距离，方向别写反"
+   }
+  ],
+  "principles": [
+   {
+    "title": "聚类的定义与目标",
+    "body": "输入只有 X（m×n），没有任何输出 y；目标是把 m 个样本分成 K 个簇。判断聚类好坏的标准不是标签对不对，而是数据本身的结构：高簇内相似度、低簇间相似度。课件举的现实例子包括把图像的像素值聚类做图像分割、把客户按画像或购买历史分组（L9 p.6）。",
+    "formula": "Goal: Group m samples into K clusters ;  High intra-cluster similarity ;  Low inter-cluster similarity",
+    "conditions": "L9 p.5–p.9；K 需人为指定（划分式聚类）。"
+   },
+   {
+    "title": "距离度量",
+    "body": "相似度与距离成反比，度量方式的选择对聚类结果影响很大。课件列出 L2、L1、Lp、L∞ 以及核化距离，并指出线性可分的结构用欧氏距离是 reasonable 的，只有非线性结构才需要核化距离。课件用两个例子说明维度量纲差异会主导距离：差值 (3,4) 时 L2=5、L1=7、L∞=4；差值 (2,3,2,3,100,2) 时 L∞=100，远大于其他维度。",
+    "formula": "L2 d(x,z) = sqrt(sum_i (x_i - z_i)^2) ;  L1 d(x,z) = sum_i |x_i - z_i| ;  Lp d(x,z) = (sum_i |x_i - z_i|^p)^(1/p) ;  L-inf d(x,z) = max_i |x_i - z_i| ;  kernelized d(x,z) = ||phi(x) - phi(z)||",
+    "conditions": "L9 p.10–p.12；量纲问题与 L8 p.45 的归一化要求互相呼应。"
+   },
+   {
+    "title": "K-Means 算法与收敛判据",
+    "body": "输入样本与参数 K → 初始化 K 个簇中心 → 迭代：把每个样本分给最近的簇中心，再按簇内均值重算簇中心 → 重复直到簇中心不再变化。初始化有两种写法：在输入空间里随机取点，或从数据中随机选 K 个样本作为初始簇中心。",
+    "formula": "k = arg min_j ||x_i - c_j|| ;  c_k = (1/|C_k|) sum_{x_i in C_k} x_i ;  Converge criteria: cluster centers do not change anymore",
+    "conditions": "L9 p.15；收敛判据是「簇中心不再变化」，不是「分配不再变化」，也不是「迭代次数到上限」。"
+   },
+   {
+    "title": "目标函数、NP-hard 与局部最优",
+    "body": "K-Means 最小化所有点到各自簇中心的平方距离之和 J。课件明确指出：精确优化这个目标函数需要穷举所有划分，是 NP-hard 问题；K-Means 只是求局部最优的启发式方法。算法在「固定簇中心求最佳分配」与「固定分配求最佳簇中心」两步之间迭代，每一步都不会增加目标函数。",
+    "formula": "J = sum_{i=1..m} sum_{k=1..K} gamma_i^k ||x_i - c_k||^2 ;  gamma_i^k in {0,1}",
+    "conditions": "L9 p.27、p.35。"
+   },
+   {
+    "title": "K 的选择与初始化敏感性",
+    "body": "选 K 的一个做法是把目标函数对 K 作图，找曲线上的 elbow-point。K-Means 对簇中心初始化极其敏感，坏初始化会导致收敛速度慢与整体聚类质量差；课件给出的补救是：第一个中心取某个样本，第二个取离第一个最远的样本，第三个取离前两个都最远的样本，依此类推；以及多次初始化取最好的结果。",
+    "formula": "plot J versus K -> look for the elbow-point ;  init: farthest-from-others heuristic + multiple restarts",
+    "conditions": "L9 p.36–p.37；答「怎么选 K」不要写课件没有给的准则。"
+   },
+   {
+    "title": "K-Means 的局限与课件给出的改进方向",
+    "body": "局限一：簇的大小不同、密度不同或形状非球形时，K-Means 会出问题。局限二：只做硬分配（hard assignment）——一个点要么完全属于某个簇，要么完全不属于，软分配概率被忽略。课件给出的解决方案是 Gaussian Mixture Models（对应大小、密度、硬分配问题）与 Kernel K-means（对应非球形形状问题）；Kernel K-means 的做法是把 K-Means 中的距离换成核化距离，且只依赖核值不必计算 phi。",
+    "formula": "Kernel K-means: d(x_i, c_j) = ||phi(x_i) - phi(c_j)|| , where ||phi(x_i)-phi(c_j)||^2 = k(x_i,x_i) + k(c_j,c_j) - 2k(x_i,c_j)",
+    "conditions": "L9 p.38、p.42–p.44；课件只提到 GMM 这个名字，并未讲其公式，答题不要展开写。"
+   },
+   {
+    "title": "层次聚类：两个方向与四种 linkage",
+    "body": "凝聚式（自底向上）：每个样本自成一簇，每一轮贪心合并最相似的两簇，直到合成一簇；分裂式（自顶向下）：从一簇开始逐轮拆成更小的子簇，直到每个样本自成一簇。课件说凝聚式更常用、更简单。簇间距离有四种 linkage：Single Linkage 取两簇间样本的最小距离，Complete Linkage 取最大距离，Average Linkage 取所有样本对距离的平均，Centroid Linkage 取两簇质心之间的距离。",
+    "formula": "MIN d(R,S) = min_{x in R, y in S} d(x,y) ;  MAX d(R,S) = max_{x in R, y in S} d(x,y) ;  AVERAGE d(R,S) = (1/(|R||S|)) sum sum d(x,y) ;  CENTROID d(R,S) = ||c_R - c_S||",
+    "conditions": "L9 p.48–p.50；公式表也列出 MAX, MIN, AVERAGE, CENTROID。"
+   },
+   {
+    "title": "划分式与层次式的取舍",
+    "body": "划分式（K-Means）只产生单一划分、必须指定 K、通常更高效；层次式可以在不同粒度上给出不同划分、不需要指定 K，但可能较慢（合并/分裂的决策开销）。至于两者谁产生的聚类质量更好，课件说没有定论。",
+    "formula": "—",
+    "conditions": "L9 p.60。"
+   }
+  ],
+  "demo": {
+   "title": "示范：K-Means 四轮迭代完整复算（L9 A–F 六点，K = 2，初始质心 A、B）",
+   "steps": [
+    "数据：A(1,3)、B(1,2)、C(1,1)、D(3,2)、E(3,1)、F(4,1)；K = 2；初始质心 C1 = A(1,3)、C2 = B(1,2)。",
+    "第 1 轮分配（到 C1 / 到 C2）：A 0 / 1 → C1；B 1 / 0 → C2；C 2 / 1 → C2；D 2.2361 / 2.0000 → C2；E 2.8284 / 2.2361 → C2；F 3.6056 / 3.1623 → C2。",
+    "更新质心：C1 = A = (1,3)；C2 = Mean(B,C,D,E,F) = (12/5, 7/5) = (2.4, 1.4)。",
+    "第 2 轮（质心 (1,3) 与 (2.4,1.4)）：A 0 / 2.1260；B 1 / 1.5232；C 2 / 1.4560 → A,B 归 C1；D 2.2361 / 0.8485；E 2.8284 / 0.7211；F 3.6056 / 1.6492 → C,D,E,F 归 C2。更新：C1 = Mean(A,B) = (1, 2.5)；C2 = Mean(C,D,E,F) = (11/4, 5/4) = (2.75, 1.25)。",
+    "第 3 轮（质心 (1,2.5) 与 (2.75,1.25)）：A 0.5 / 2.4749；B 0.5 / 1.9039；C 1.5 / 1.7678 → A,B,C 归 C1；D 2.0616 / 0.7906；E 2.5000 / 0.3536；F 3.3541 / 1.2748 → D,E,F 归 C2。更新：C1 = Mean(A,B,C) = (1, 2) = B；C2 = Mean(D,E,F) = (10/3, 4/3) ≈ (3.3333, 1.3333)。",
+    "第 4 轮（质心 (1,2) 与 (3.3333,1.3333)）：A 1 / 2.8674；B 0 / 2.4267；C 1 / 2.3570 → 归 C1；D 2 / 0.7454；E 2.2361 / 0.4714；F 3.1623 / 0.7454 → 归 C2。重算质心仍为 (1,2) 与 (3.3333,1.3333)，与上一轮相同 → 收敛。",
+    "最终结果：C1 = {A,B,C}，质心 (1,2)；C2 = {D,E,F}，质心 (3.3333, 1.3333)。"
+   ],
+   "note": "通用步骤：定 K 与初始质心 → 逐点算距离并分配 → 按簇内均值更新质心 → 重复，直到簇中心不再变化。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把 K-Means 的收敛判据写成「分配不再变化」",
+    "why": "L9 p.15 / p.25–p.26：Converge criteria: Cluster centers do not change anymore",
+    "right": "先按当前分配重算质心，再比较质心是否变了"
+   },
+   {
+    "wrong": "更新质心时取中位数或随机点",
+    "why": "L9 p.15 与公式表：c_k' = (1/|C_k|) sum x_i，即簇内算术平均",
+    "right": "质心 = 簇内各维坐标的算术平均"
+   },
+   {
+    "wrong": "说 K-Means 求的是全局最优分簇",
+    "why": "L9 p.27：精确优化需穷举所有划分，是 NP-hard；K-Means 只是启发式的 local optimal",
+    "right": "写「local optimal」，并提初始化极其敏感（L9 p.37）"
+   },
+   {
+    "wrong": "说层次聚类也要先指定簇数 K",
+    "why": "L9 p.13、p.60：层次式不需要指定簇数，划分式才需要",
+    "right": "层次式用 dendrogram，在不同粒度上读出不同数目的簇"
+   },
+   {
+    "wrong": "把 linkage 的 MIN 与 MAX 写反",
+    "why": "L9 p.50：Single Linkage 取 smallest distances，Complete Linkage 取 largest distances",
+    "right": "MIN = smallest（single linkage）、MAX = largest（complete linkage）、AVERAGE = 平均、CENTROID = 质心距离"
+   },
+   {
+    "wrong": "把凝聚式与分裂式的方向写反",
+    "why": "L9 p.48：凝聚式自底向上（每个样本单独成簇，逐步合并），分裂式自顶向下（从一簇逐步拆开）",
+    "right": "记忆法：agglomerative 是抱团、divisive 是劈开；课件说凝聚式更常用、更简单"
+   },
+   {
+    "wrong": "遇到两个质心距离相等时，不写明就随便归一边",
+    "why": "往年 B 卷 Q7.3 的 UID5 到 C1 和 C3 的距离都是 12.25（sqrt(150)），是严格并列。按官方取舍（归 C3）继续迭代，才能得到官方的分簇 {1,6}/{2,4}/{3,5} 与最终质心 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)；若归 C1，会得到另一组解 {1,5,6}/{2,4}/{3}，最终质心是 (40,13.33,28.33,18.33)、(55,5,20,20)、(30,15,40,15)。",
+    "right": "并列时在答案里写明「到 C1 与 C3 距离相同（12.25），此处取 C3」，并说明另一种取法会得到不同结果。这样即使后续数字与官方不同，过程仍然自洽。"
+   },
+   {
+    "wrong": "直接抄往年官方答案里 Q7.3 的距离表数字",
+    "why": "已用脚本按题目四维数据逐格核对：官方表与题目数据不符 —— 官方写 d(UID1,C2)=14.14，按四维欧氏距离应为 sqrt(250) ≈ 15.81；官方 d(UID2,C3)=21.79，应为 sqrt(1000) ≈ 31.62；官方 d(UID4,C1)=22.36，应为 sqrt(550) ≈ 23.45；官方 d(UID6,C1)=5.00，应为 sqrt(50) ≈ 7.07",
+    "right": "考场上按题目数据自己重算，不要背官方表里的数字。分簇结果 {UID1,UID6}/{UID2,UID4}/{UID3,UID5} 与最终质心 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15) 与官方一致，但距离表本身要自己算"
+   },
+   {
+    "wrong": "在答案里写 Apriori / 关联规则、DBSCAN 或降维算法",
+    "why": "全课程未讲；L9 只讲聚类",
+    "right": "课件未讲，不要写进答案"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U10-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "聚类定义与划分式 vs 层次式",
+    "prompt_en": "What is clustering? State the two properties that characterize a good clustering result, and explain the difference between partitional and hierarchical clustering.",
+    "hint_zh": "先说输入有什么、输出是什么，再说「好聚类」的两条标准，最后对比两种聚类的产出方式。",
+    "answer": {
+     "approach_zh": "定义 → 好的聚类标准 → 划分式 vs 层次式，三段写。",
+     "steps_zh": [
+      "聚类是无监督学习：给定数据不包含任何输出 y，聚类试图按数据之间的相似性把样本分组（L9 p.5）；无监督学习意味着 no predefined class labels（L9 p.7）。",
+      "好的聚类要达到高簇内相似度（High intra-cluster similarity: cohesive within cluster）与低簇间相似度（Low inter-cluster similarity: distinctive between clusters）（L9 p.9）。",
+      "划分式聚类（如 K-means）：各划分彼此独立、不考虑层次关系，只产生单一划分，必须预先指定簇数 K。",
+      "层次式聚类（凝聚式 / 分裂式）：用树结构（dendrogram）可视化，可在不同粒度上给出不同划分，不需要预先指定簇数。"
+     ],
+     "answer_zh": "聚类是无监督学习：数据没有输出 y，要按相似性把样本分组。好的聚类应做到高簇内相似度、低簇间相似度。划分式（如 K-Means）只给出一个划分且必须指定 K；层次式用 dendrogram 表示，能在不同粒度上给出不同划分且不需要指定 K。",
+     "answer_en": "Clustering is an unsupervised learning problem: the given data does not contain any output y, and clustering tries to group input samples into different groups based on data similarities. A good clustering achieves high intra-cluster similarity (cohesive within cluster) and low inter-cluster similarity (distinctive between clusters). Partitional clustering such as K-means produces a single partitioning, the partitions are independent of each other and the number of clusters must be specified, whereas hierarchical clustering can be visualized using a tree structure (a dendrogram), allows partitions at different levels of granularity and does not need the number of clusters as input.",
+     "check_zh": "检查两条标准有没有写全；对比时是否点出「层次式不需要指定 K」这一条。",
+     "rubric": [
+      {
+       "criterion": "正确说明聚类是无监督学习、数据没有输出 y，按相似性分组",
+       "marks": 1
+      },
+      {
+       "criterion": "写出高簇内相似度、低簇间相似度两条评价标准",
+       "marks": 1
+      },
+      {
+       "criterion": "对比划分式与层次式：划分式单一划分且需指定 K；层次式用 dendrogram、不需指定 K、可给不同粒度划分",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "三段式概念题，每个要点 1 分，与课件 L9 p.5–p.13 逐句对应",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U10-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "procedure",
+    "marks": 3,
+    "topic": "K-Means 算法与收敛判据",
+    "prompt_en": "Describe the K-means algorithm step by step. State the convergence criterion and explain how the cluster centers are re-computed.",
+    "hint_zh": "按「输入 → 初始化 → 迭代 → 收敛」写，并把两个公式写准。",
+    "answer": {
+     "approach_zh": "算法题按输入、初始化、迭代、收敛四块写，公式要写标准形式。",
+     "steps_zh": [
+      "输入：样本 x_i (i = 1, ..., m) 与参数 K（即簇数）。",
+      "初始化：选 K 个簇中心 c_1, ..., c_K；课件给了两种方式 —— 在输入空间中随机初始化，或从数据中随机选 K 个样本作为簇中心。",
+      "迭代第一步（分配）：把每个样本分给最近的簇中心，k = arg min_j ||x_i - c_j||。",
+      "迭代第二步（更新）：按簇内均值重算质心 c_k = (1/|C_k|) sum_{x_i in C_k} x_i，其中 C_k 是簇 k 的样本集合、|C_k| 是其样本个数。",
+      "重复上面两步直到收敛；收敛判据是簇中心不再变化（cluster centers do not change anymore）。",
+      "算法在「固定簇中心求最佳分配」与「固定分配求最佳簇中心」两步之间迭代，每一步都不会增加目标函数 J。"
+     ],
+     "answer_zh": "K-Means 步骤：输入样本与 K → 初始化 K 个簇中心 → 反复「把每个样本分给最近的簇中心 k = arg min_j ||x_i - c_j||」与「按簇内算术平均重算质心 c_k = (1/|C_k|) sum_{x_i in C_k} x_i」→ 直到簇中心不再变化（收敛判据）。",
+     "answer_en": "Input: samples x_i and the parameter K (the number of clusters). Initialise K cluster centers c_1, ..., c_K, either randomly anywhere in the input space or by randomly choosing K samples from the data as the cluster centers. Then iterate: assign each sample to its closest cluster center, k = arg min_j ||x_i - c_j||, and re-compute the cluster center c_k = (1/|C_k|) sum_{x_i in C_k} x_i, where C_k is the set of samples in cluster k and |C_k| is the number of samples in C_k. Repeat while not converged; the convergence criterion is that the cluster centers do not change anymore. Each of the two alternating steps can never increase the objective function J.",
+     "check_zh": "检查三处：质心公式是算术平均不是中位数；收敛判据写的是「簇中心不再变化」而不是「分配不变」；初始化方式写了两种。",
+     "rubric": [
+      {
+       "criterion": "写出输入、初始化与迭代第一步（分配用 arg min_j ||x_i - c_j||）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确写出质心更新公式 c_k = (1/|C_k|) sum_{x_i in C_k} x_i",
+       "marks": 1
+      },
+      {
+       "criterion": "正确说出收敛判据为簇中心不再变化",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "算法描述题，三个要点各 1 分，与课件 L9 p.15 一一对应",
+     "confidence": 0.95,
+     "knowledge": "概念,程序",
+     "cognitive": "understand,apply"
+    }
+   },
+   {
+    "id": "U10-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "calculation",
+    "marks": 5,
+    "topic": "K-Means 完整迭代（K = 2）",
+    "prompt_en": "Run the K-means algorithm with K = 2 on the following two-dimensional data: A=(1,3), B=(1,2), C=(1,1), D=(3,2), E=(3,1), F=(4,1), taking A and B as the initial cluster centers. Show each iteration, the assignment of every point and the updated centers, and state when the algorithm converges and what the final clusters are.",
+    "hint_zh": "每一轮都写「距离表 → 分配 → 新质心」，最后比较第 4 轮与第 3 轮的质心是否相同。",
+    "answer": {
+     "approach_zh": "四轮迭代逐轮写，最后以「簇中心不再变化」判收敛。",
+     "steps_zh": [
+      "初始：C1 = A(1,3)、C2 = B(1,2)，K = 2。",
+      "第 1 轮距离（到 C1 / 到 C2）：A 0 / 1；B 1 / 0；C 2 / 1；D 2.2361 / 2.0000；E 2.8284 / 2.2361；F 3.6056 / 3.1623 → 分配 A→C1，其余 B,C,D,E,F→C2。",
+      "更新质心：C1 = A = (1,3)；C2 = Mean(B,C,D,E,F) = (12/5, 7/5) = (2.4, 1.4)。",
+      "第 2 轮（质心 (1,3) 与 (2.4,1.4)）：A 0 / 2.1260；B 1 / 1.5232；C 2 / 1.4560；D 2.2361 / 0.8485；E 2.8284 / 0.7211；F 3.6056 / 1.6492 → A,B→C1；C,D,E,F→C2。",
+      "更新质心：C1 = Mean(A,B) = (1, 2.5)；C2 = Mean(C,D,E,F) = (11/4, 5/4) = (2.75, 1.25)。",
+      "第 3 轮（质心 (1,2.5) 与 (2.75,1.25)）：A 0.5 / 2.4749；B 0.5 / 1.9039；C 1.5 / 1.7678；D 2.0616 / 0.7906；E 2.5000 / 0.3536；F 3.3541 / 1.2748 → A,B,C→C1；D,E,F→C2。",
+      "更新质心：C1 = Mean(A,B,C) = (1, 2) = B；C2 = Mean(D,E,F) = (10/3, 4/3) ≈ (3.3333, 1.3333)。",
+      "第 4 轮（质心 (1,2) 与 (3.3333,1.3333)）：A 1 / 2.8674；B 0 / 2.4267；C 1 / 2.3570 → 归 C1；D 2 / 0.7454；E 2.2361 / 0.4714；F 3.1623 / 0.7454 → 归 C2；重算质心仍为 (1,2) 与 (3.3333,1.3333)，与第 3 轮相同 → 收敛。",
+      "最终簇：C1 = {A,B,C}，质心 (1,2)；C2 = {D,E,F}，质心 (3.3333, 1.3333)。"
+     ],
+     "answer_zh": "四轮迭代后收敛：最终 C1 = {A,B,C}、质心 (1,2)，C2 = {D,E,F}、质心 (10/3,4/3) ≈ (3.33,1.33)。各轮质心依次为 (1,3)&(1,2) → (1,3)&(2.4,1.4) → (1,2.5)&(2.75,1.25) → (1,2)&(3.33,1.33)，第 4 轮重算后质心不变，达到收敛。",
+     "answer_en": "With K = 2 and initial centers A = (1,3) and B = (1,2), iteration 1 assigns only A to C1 and B, C, D, E, F to C2, giving new centers C1 = (1,3) and C2 = mean(B,C,D,E,F) = (2.4,1.4). Iteration 2 with centers (1,3) and (2.4,1.4) assigns A, B to C1 and C, D, E, F to C2, giving C1 = mean(A,B) = (1,2.5) and C2 = mean(C,D,E,F) = (2.75,1.25). Iteration 3 with centers (1,2.5) and (2.75,1.25) assigns A, B, C to C1 and D, E, F to C2, giving C1 = mean(A,B,C) = (1,2) and C2 = mean(D,E,F) = (3.3333,1.3333). Iteration 4 produces exactly the same assignment and the same centers, so the algorithm has converged. The final clusters are C1 = {A,B,C} with center (1,2) and C2 = {D,E,F} with center (3.3333,1.3333).",
+     "check_zh": "验算：(1) Mean(B,C,D,E,F) 的 x 坐标 = (1+1+3+3+4)/5 = 12/5 = 2.4，y 坐标 = (2+1+2+1+1)/5 = 7/5 = 1.4；(2) Mean(C,D,E,F) = (11/4, 5/4)；(3) Mean(D,E,F) = (10/3, 4/3)；(4) 收敛判据看的是质心，与课件第 34 页「迭代 5 已无变化，停止」一致。",
+     "rubric": [
+      {
+       "criterion": "第 1、2 轮的距离与分配正确，并更新出质心 (2.4,1.4) 与 (1,2.5)/(2.75,1.25)",
+       "marks": 2
+      },
+      {
+       "criterion": "第 3、4 轮的距离与分配正确，并更新出质心 (1,2) 与 (10/3,4/3)",
+       "marks": 2
+      },
+      {
+       "criterion": "指出收敛依据是簇中心不再变化，并给出最终分簇与质心",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "课件原例的四轮迭代，逐轮给 2+2+1 分，可与公式表题量相当",
+     "confidence": 0.92,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U10-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "marks": 7,
+    "topic": "K = 3 的完整迭代（四维数据）",
+    "prompt_en": "The daily activity data of part 1 is given below, where each individual is described by four percentages (% on work, % on exercise, % on leisure, % on sleep): UID1 = (40,10,30,20), UID2 = (50,5,20,25), UID3 = (30,15,40,15), UID4 = (60,5,20,15), UID5 = (35,20,30,15), UID6 = (45,10,25,20). Process the data with K = 3, taking the data points at UID 1, 2 and 3 as the initial centroids. Show your steps and the final clusters and centroids.",
+    "hint_zh": "先写初始三个质心，再画「UID × 三个距离」的表，然后分配、更新、重复到质心不变。距离要按题目的四维数据自己算。",
+    "answer": {
+     "approach_zh": "四维欧氏距离，逐轮给出距离表、分配与新质心，直到收敛。",
+     "steps_zh": [
+      "初始质心：C1 = UID1 (40,10,30,20)；C2 = UID2 (50,5,20,25)；C3 = UID3 (30,15,40,15)。",
+      "第 1 轮距离（到 C1 / C2 / C3）：UID1 0 / 15.81 / 15.81 → C1；UID2 15.81 / 0 / 31.62 → C2；UID3 15.81 / 31.62 / 0 → C3；UID4 23.45 / 14.14 / 37.42 → C2；UID5 12.25 / 25.50 / 12.25 → 与 C1、C3 并列，按官方答案取 C3；UID6 7.07 / 10.00 / 22.36 → C1。",
+      "第 1 轮更新：C1 = Mean(UID1,UID6) = (42.5, 10, 27.5, 20)；C2 = Mean(UID2,UID4) = (55, 5, 20, 20)；C3 = Mean(UID3,UID5) = (32.5, 17.5, 35, 15)。",
+      "第 2 轮距离（到 C1 / C2 / C3）：UID1 3.54 / 18.71 / 12.75 → C1；UID2 12.75 / 7.07 / 28.06 → C2；UID3 19.04 / 33.91 / 6.12 → C3；UID4 20.31 / 7.07 / 33.73 → C2；UID5 13.69 / 27.39 / 6.12 → C3；UID6 3.54 / 12.25 / 18.37 → C1。",
+      "第 2 轮更新后三个质心仍是 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)，与上一轮相同 → 收敛。",
+      "最终簇：C1 = {UID1, UID6}；C2 = {UID2, UID4}；C3 = {UID3, UID5}。"
+     ],
+     "answer_zh": "初始质心为 UID1、UID2、UID3。第一轮分配得 C1={UID1,UID6}、C2={UID2,UID4}、C3={UID3,UID5}，更新后质心为 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)；第二轮分配结果不变、重算质心仍相同，算法收敛。最终三簇为 {UID1,UID6}、{UID2,UID4}、{UID3,UID5}。注意 UID5 在第一轮到 C1 与 C3 的距离相同（均为 12.25），按官方答案取 C3。",
+     "answer_en": "Initial centroids are the data points at UID 1, 2 and 3: C1 = (40,10,30,20), C2 = (50,5,20,25), C3 = (30,15,40,15). In iteration 1 the Euclidean distances are UID1 0 / 15.81 / 15.81, UID2 15.81 / 0 / 31.62, UID3 15.81 / 31.62 / 0, UID4 23.45 / 14.14 / 37.42, UID5 12.25 / 25.50 / 12.25 and UID6 7.07 / 10.00 / 22.36, giving clusters {UID1, UID6}, {UID2, UID4} and {UID3, UID5} (UID5 is equidistant from C1 and C3 and is assigned to C3 as in the model answer). The updated centroids are C1 = (42.5,10,27.5,20), C2 = (55,5,20,20) and C3 = (32.5,17.5,35,15). In iteration 2 the distances are UID1 3.54 / 18.71 / 12.75, UID2 12.75 / 7.07 / 28.06, UID3 19.04 / 33.91 / 6.12, UID4 20.31 / 7.07 / 33.73, UID5 13.69 / 27.39 / 6.12 and UID6 3.54 / 12.25 / 18.37, so the assignment is unchanged and re-computing the centroids leaves them identical. The algorithm has converged with clusters {UID1, UID6}, {UID2, UID4} and {UID3, UID5}.",
+     "check_zh": "验算：(1) UID1→C2 = sqrt((40-50)^2+(10-5)^2+(30-20)^2+(20-25)^2) = sqrt(250) ≈ 15.81；(2) UID2→C3 = sqrt(20^2+10^2+20^2+10^2) = sqrt(1000) ≈ 31.62；(3) UID4→C1 = sqrt(20^2+5^2+10^2+5^2) = sqrt(550) ≈ 23.45；(4) UID6→C1 = sqrt(5^2+0+5^2+0) = sqrt(50) ≈ 7.07；(5) UID5→C1 = UID5→C3 = sqrt(150) ≈ 12.25（并列）；(6) 质心 Mean(UID1,UID6) = (42.5,10,27.5,20)。",
+     "rubric": [
+      {
+       "criterion": "写出三个初始质心并给出第一轮的距离与分配",
+       "marks": 2
+      },
+      {
+       "criterion": "正确更新出第一轮后的三个质心 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)",
+       "marks": 2
+      },
+      {
+       "criterion": "给出第二轮的分配与质心，并指出质心不变即收敛",
+       "marks": 2
+      },
+      {
+       "criterion": "写出最终三簇 {UID1,UID6}、{UID2,UID4}、{UID3,UID5} 及最终质心",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "往年 B 卷 Q7.3 原题（7 分），四维数据 + K=3 + 指定初始质心，需写两张距离表",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    },
+    "transformation": {
+     "type": "condition",
+     "invariants": "沿用同一套 K-Means 步骤（分配 → 更新 → 直到质心不变）",
+     "changes": "把 6 个二维点、K = 2 换成 6 个四维样本、K = 3，并按题目指定把 UID 1、2、3 作为初始质心",
+     "purpose": "训练四维数据上的完整迭代与中间表格书写；该题型在往年卷占 7 分"
+    },
+    "mother_id": "U10-Q03"
+   },
+   {
+    "id": "U10-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 4,
+    "topic": "距离表勘误与局部最优",
+    "prompt_en": "A student writes the following first-iteration distance table for the K = 3 problem (initial centroids UID 1, 2 and 3): UID1: 0 / 14.14 / 14.14; UID2: 14.14 / 0 / 21.79; UID3: 14.14 / 21.79 / 0; UID4: 22.36 / 11.18 / 30.00; UID5: 12.25 / 26.93 / 11.18; UID6: 5.00 / 11.18 / 15.81. Identify the entries that are inconsistent with the data, give the correct Euclidean distances, and state whether the final clustering changes.",
+    "hint_zh": "逐格用四维欧氏距离重算，尤其检查 UID1→C2、UID2→C3、UID4→C1、UID6→C1 四格。",
+    "answer": {
+     "approach_zh": "这是「复核答案」题：逐格重算 → 指出错处 → 说明结论是否改变。",
+     "steps_zh": [
+      "UID1→C2：sqrt((40-50)^2+(10-5)^2+(30-20)^2+(20-25)^2) = sqrt(250) ≈ 15.81（表中 14.14 错）。",
+      "UID2→C3：sqrt((50-30)^2+(5-15)^2+(20-40)^2+(25-15)^2) = sqrt(1000) ≈ 31.62（表中 21.79 错）。",
+      "UID4→C1：sqrt((60-40)^2+(5-10)^2+(20-30)^2+(15-20)^2) = sqrt(550) ≈ 23.45（表中 22.36 错）。",
+      "UID6→C1：sqrt((45-40)^2+(10-10)^2+(25-30)^2+(20-20)^2) = sqrt(50) ≈ 7.07（表中 5.00 错）。",
+      "其他几格同样不符：UID1→C3、UID2→C1、UID3→C1 应为 15.81；UID3→C2 应为 31.62；UID4→C2 应为 14.14、→C3 应为 37.42；UID5→C2 应为 25.50、→C3 应为 12.25；UID6→C2 应为 10.00、→C3 应为 22.36。",
+      "正确的表是：UID1 0 / 15.81 / 15.81；UID2 15.81 / 0 / 31.62；UID3 15.81 / 31.62 / 0；UID4 23.45 / 14.14 / 37.42；UID5 12.25 / 25.50 / 12.25；UID6 7.07 / 10.00 / 22.36。",
+      "结论不受影响：按正确距离得到的分簇仍是 {UID1,UID6}、{UID2,UID4}、{UID3,UID5}，最终质心仍是 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)。",
+      "补充提醒：UID5 到 C1 与 C3 的距离完全相同（均 sqrt(150) ≈ 12.25），是一个并列；官方答案取 C3，考场上应写明「按官方答案取 C3」。",
+      "延伸：K-Means 精确优化需穷举所有划分、是 NP-hard 问题，算法只是求局部最优的启发式；且对簇中心初始化极其敏感，坏初始化会导致收敛慢与整体聚类差。"
+     ],
+     "answer_zh": "表中多格与题目数据不符：UID1→C2 应为 15.81（表 14.14）、UID2→C3 应为 31.62（表 21.79）、UID4→C1 应为 23.45（表 22.36）、UID6→C1 应为 7.07（表 5.00），其余非零格也普遍偏小。正确表为 UID1 0/15.81/15.81、UID2 15.81/0/31.62、UID3 15.81/31.62/0、UID4 23.45/14.14/37.42、UID5 12.25/25.50/12.25、UID6 7.07/10.00/22.36。结论不变：最终仍是 {UID1,UID6}/{UID2,UID4}/{UID3,UID5}，质心 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15)。另注意 UID5 到 C1 与 C3 并列 12.25，官方取 C3。",
+     "answer_en": "Several entries in the table are inconsistent with the data. The correct four-dimensional Euclidean distances are UID1 to C2 = sqrt(250) = 15.81 (not 14.14), UID2 to C3 = sqrt(1000) = 31.62 (not 21.79), UID4 to C1 = sqrt(550) = 23.45 (not 22.36) and UID6 to C1 = sqrt(50) = 7.07 (not 5.00); the correct table is UID1: 0 / 15.81 / 15.81, UID2: 15.81 / 0 / 31.62, UID3: 15.81 / 31.62 / 0, UID4: 23.45 / 14.14 / 37.42, UID5: 12.25 / 25.50 / 12.25, UID6: 7.07 / 10.00 / 22.36. The conclusion is not affected: the final clusters are still {UID1, UID6}, {UID2, UID4} and {UID3, UID5} with centroids (42.5,10,27.5,20), (55,5,20,20) and (32.5,17.5,35,15). Note that UID5 is exactly equidistant from C1 and C3 (both 12.25) and the model answer assigns it to C3, so the tie should be stated in the exam script. The distances should always be recomputed from the data given in the question rather than taken from the table.",
+     "check_zh": "验算：四格根号分别为 sqrt(250)、sqrt(1000)、sqrt(550)、sqrt(50)，可直接核对；再确认最终三簇与质心在正确距离下不变。",
+     "rubric": [
+      {
+       "criterion": "指出表中至少 4 处与数据不符（15.81 / 31.62 / 23.45 / 7.07）",
+       "marks": 2
+      },
+      {
+       "criterion": "给出完整的正确距离表",
+       "marks": 1
+      },
+      {
+       "criterion": "说明最终分簇与质心不变，并指出 UID5 的并列情况",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "审核型辨错题，需要重算 18 个距离中的多数并判断结论是否改变",
+     "confidence": 0.88,
+     "knowledge": "程序,概念",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "沿用 Q04 的四维数据与欧氏距离计算",
+     "changes": "改成审核一份给出的距离表，找出与题目数据不符的数字并说明结论是否受影响",
+     "purpose": "训练「按数据重算而不是照抄答案」的习惯，并引出 K-Means 只保证局部最优"
+    },
+    "mother_id": "U10-Q03"
+   },
+   {
+    "id": "U10-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 5,
+    "topic": "层次聚类与四种 linkage",
+    "prompt_en": "Perform a bottom-up (agglomerative) hierarchical clustering on the one-dimensional data set {1, 4, 9, 16, 25, 81} and draw the dendrogram. Assume that the distance between clusters is computed using single linkage or complete linkage. State the four linkage measures used in hierarchical clustering.",
+    "hint_zh": "先按最近距离合并；single linkage 取两簇间的最小距离，complete linkage 取最大距离；再逐步合并并记录合并高度。",
+    "answer": {
+     "approach_zh": "先答 linkage 定义，再分别做 single 与 complete 两套合并序列，最后说明两者的差别与层次式的优点。",
+     "steps_zh": [
+      "四种 linkage（L9 p.50）：MIN / Single Linkage 取两簇间样本的最小距离；MAX / Complete Linkage 取最大距离；AVERAGE 取两簇之间所有样本对距离的平均；CENTROID 取两簇质心之间的距离。",
+      "凝聚式聚类的做法：开始时每个样本自成一簇，每一轮贪心地合并距离最近的两簇，直到合成一簇；用树图（dendrogram）表示，可在不同粒度上读出不同划分，且不需要预先指定簇数。",
+      "Single linkage：第 1 步合并 1 与 4（距离 3）；第 2 步合并 {1,4} 与 9（min(8,5)=5）；第 3 步合并 {1,4,9} 与 16（min(15,12,7)=7）；第 4 步合并 {1,4,9,16} 与 25（min(24,21,16,9)=9）；第 5 步合并 {1,...,25} 与 81（min(80,77,72,65,56)=56）。",
+      "Complete linkage：第 1 步合并 1 与 4（3）；第 2 步合并 9 与 16（max(7,7)=7）；第 3 步合并 {1,4} 与 {9,16}（max(15,12,8,7)=15）；第 4 步合并 {1,4,9,16} 与 25（max(24,21,16,9)=24）；第 5 步合并 {1,...,25} 与 81（max(80,77,72,65,56)=80）。",
+      "两者都先把 1 与 4 合并，但之后的合并顺序与合并高度明显不同，说明 linkage 的选择会直接改变最终的树结构；课件的中心 linkage 例题也出现了首步 B–C 与 D–E 距离并列 1.414 的情形（并列时的处理规则课件未说明）。",
+      "层次式聚类不需要预先指定簇数，可在 dendrogram 的不同水平上切出不同数目的簇；划分式（如 K-Means）则必须指定 K，通常也更快。"
+     ],
+     "answer_zh": "Single linkage 的合并序列为 (1,4)→3、{1,4}+9→5、{1,4,9}+16→7、{1,4,9,16}+25→9、{1,...,25}+81→56；complete linkage 为 (1,4)→3、9+16→7、{1,4}+{9,16}→15、{1,4,9,16}+25→24、{1,...,25}+81→80。四种 linkage 为 MIN(single，最小距离)、MAX(complete，最大距离)、AVERAGE(平均距离)、CENTROID(质心距离)。层次式用 dendrogram 表示、不需要预先指定簇数。",
+     "answer_en": "The four linkage measures are: Single Linkage (MIN), which takes the smallest distances between samples, where each one is taken from one of the two groups; Complete Linkage (MAX), which takes the largest such distances; Average Linkage (AVERAGE), the average distance between all samples in one cluster and all points in another cluster; and Centroid Linkage (CENTROID), the distance between their centroids. With single linkage the merge sequence is 1 with 4 at height 3, then {1,4} with 9 at 5, then {1,4,9} with 16 at 7, then {1,4,9,16} with 25 at 9, and finally {1,4,9,16,25} with 81 at 56. With complete linkage the sequence is 1 with 4 at 3, then 9 with 16 at 7, then {1,4} with {9,16} at 15, then {1,4,9,16} with 25 at 24, and finally {1,4,9,16,25} with 81 at 80. Both start by merging 1 and 4, but the merge order and the merge heights differ afterwards, which shows that the choice of linkage changes the resulting tree. Agglomerative clustering does not need the number of clusters as input and can be read at different levels of granularity from the dendrogram.",
+     "check_zh": "验算：(1) single linkage 第 2 步取 min(9-1, 9-4) = 5，而 complete linkage 同一步是 max(8,5) = 8，所以 complete 下先合并的是 9 与 16（距离 7 < 8）；(2) 最后一步 single 取 min(80,...,56) = 56、complete 取 max(80,...,56) = 80；(3) 检查答案里没有写「层次聚类需要指定 K」。",
+     "rubric": [
+      {
+       "criterion": "写出四种 linkage 的定义（MIN/MAX/AVERAGE/CENTROID）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确给出 single linkage 的五步合并序列与合并高度 3, 5, 7, 9, 56",
+       "marks": 2
+      },
+      {
+       "criterion": "正确给出 complete linkage 的五步合并序列与合并高度 3, 7, 15, 24, 80",
+       "marks": 1
+      },
+      {
+       "criterion": "说明凝聚式自底向上的做法与层次式不需指定 K、可在不同粒度读取",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "课件 L9 p.59 留的课后练习题型，需自行完成两套合并序列",
+     "confidence": 0.88,
+     "knowledge": "程序,概念",
+     "cognitive": "apply,analyze"
+    },
+    "transformation": {
+     "type": "transfer",
+     "invariants": "沿用「聚类」这一任务与距离度量，改用层次式方法",
+     "changes": "把一维数据 {1,4,9,16,25,81} 用 bottom-up 凝聚聚类，分别用 single linkage 与 complete linkage 算合并序列，并写出四种 linkage 的含义",
+     "purpose": "引入层次聚类这条课件主线，检验能否把聚类方法迁移到另一种算法上"
+    },
+    "mother_id": "U10-Q03"
+   }
+  ],
+  "mastery": [
+   "能完整复算 K-Means 的 K=2 四轮迭代与 K=3 四维两轮迭代，并判断收敛",
+   "能说出收敛判据、质心更新公式、elbow 法与初始化敏感性",
+   "能说清 K-Means 的两类局限（大小/密度/形状、硬分配）与课件给出的改进方向",
+   "能区分划分式与层次式，写出四种 linkage 并完成一次凝聚聚类"
+  ]
+ },
+ {
+  "id": "U11",
+  "title_zh": "监督 vs 无监督学习与算法选型",
+  "title_en": "Supervised vs Unsupervised Learning and Algorithm Selection",
+  "scope": "core",
+  "lecture": "L8 p.2–p.3（课程大纲）、L8 p.32–p.45、L9 p.5–p.9",
+  "weight": "约 10 分（往年 B 卷 Q7.1 / Q7.2 选型各 3 分，Q9.1 对比 2 分）",
+  "prerequisites": [
+   "U08",
+   "U09",
+   "U10"
+  ],
+  "goals": [
+   "能从训练数据与任务两个维度对比监督学习与无监督学习",
+   "能说出本课程两类学习各自的典型算法与评价方式",
+   "能根据「有没有标签、目标是预测还是发现结构」在 K-Means 与 KNN 之间做出正确选型并说明理由"
+  ],
+  "intuition": "同一个业务问题，问法不同解法就不同：「这批客户谁会续保」需要有人告诉过我们答案（监督），「这批客户分成几类更合适」连我们自己也没有答案（无监督）；先判断手上有没有标签，往往比先挑算法更重要。",
+  "terms": [
+   {
+    "zh": "监督学习",
+    "en": "Supervised learning",
+    "def": "在有标签的数据集上训练（Trained on a labelled dataset），学习输入到输出的映射，从而对新样本预测标签（L9 p.3；官方 Q9.1 答案）",
+    "confuse": "「有标签」是训练阶段的前提，不是预测时才需要"
+   },
+   {
+    "zh": "无监督学习",
+    "en": "Unsupervised learning",
+    "def": "数据不包含任何输出 y，聚类按相似性分组、推断数据内部存在的自然结构（L9 p.5, p.7）",
+    "confuse": "无监督不是「没有数据」，而是「没有答案」"
+   },
+   {
+    "zh": "分类",
+    "en": "Classification",
+    "def": "输出 y 是离散值：二分类 y_i ∈ {0,1}，多分类 y_i ∈ {1, ..., k}（L9 p.3）",
+    "confuse": "回归的 y 是连续值（L9 p.4）；两者都是监督学习"
+   },
+   {
+    "zh": "回归",
+    "en": "Regression",
+    "def": "输出 y 是连续值（L9 p.4）",
+    "confuse": "本课程讲过线性回归与多元线性回归（L8 p.2–p.3 大纲）"
+   },
+   {
+    "zh": "多数投票",
+    "en": "Majority vote",
+    "def": "KNN 用 k 个最近邻的多数类别作为预测（L8 p.32, p.34）",
+    "confuse": "K-Means 里的「均值」是质心更新，与投票完全是两回事"
+   },
+   {
+    "zh": "簇",
+    "en": "Cluster",
+    "def": "一组彼此接近的数据点；不同簇之间相距较远（L9 p.7）",
+    "confuse": "簇不是「类别」：类别是外部给定的标签，簇是算法自己划出来的"
+   }
+  ],
+  "principles": [
+   {
+    "title": "训练数据的差别",
+    "body": "监督学习的训练数据带标签 {X, y}，y 是 m×1 向量（分类为离散值、回归为连续值）；无监督学习的数据不包含任何输出 y，聚类只使用样本之间的相似度。",
+    "formula": "Supervised: X (m x n) -> y (m x 1) ;  Unsupervised: X (m x n) -> no y",
+    "conditions": "L9 p.3–p.5；官方 Q9.1 答案原句：Supervised 'Trained on a labelled dataset'，Unsupervised 'has no labels'。"
+   },
+   {
+    "title": "任务的差别",
+    "body": "监督学习的任务是「学习从输入到输出的映射，使模型能对新的、没见过的数据预测标签」；无监督学习的任务是「推断一组数据点内部存在的自然结构」。前者是预测，后者是发现与分组。",
+    "formula": "Supervised task: learn a mapping from inputs to outputs, enabling the model to predict the label for new, unseen data ;  Unsupervised task: infer the natural structure present within a set of data points",
+    "conditions": "官方 Q9.1 答案原句。"
+   },
+   {
+    "title": "本课程的典型算法",
+    "body": "监督学习包含回归（线性回归、多元线性回归）与分类（感知机、人工神经网络、SVM、k 近邻）；无监督学习在本课程只讲聚类（K-Means 聚类、层次聚类）。",
+    "formula": "Supervised: Regression (linear, multiple), Classification (Perceptron, ANN, SVM, k-NN) ;  Unsupervised: K-means Clustering, Hierarchical Clustering",
+    "conditions": "L8 p.2–p.3 课程大纲；L9 全篇只讲聚类。"
+   },
+   {
+    "title": "评价方式",
+    "body": "监督学习可以拿标签对照预测（分类看正确率、回归看误差等），并可留出测试集评估对未见数据的泛化；无监督学习没有标签可对照，只能用内部标准：高簇内相似度、低簇间相似度，或看目标函数 J 随 K 的变化曲线找 elbow 点。",
+    "formula": "Supervised evaluation: compare prediction with label, test set ;  Unsupervised evaluation: intra/inter-cluster similarity, objective J versus K (elbow point)",
+    "conditions": "L8 p.4、L9 p.9、p.27、p.36。"
+   },
+   {
+    "title": "KNN 与 K-Means 的选型判断",
+    "body": "判据只有两条：手上有没有标签、目标是「预测一个已有类别的标签」还是「把没有类别的样本分组」。有标签 + 要预测 → KNN（监督）；没有标签 + 要发现共同模式或分组 → K-Means（无监督）。两者名称相近，但一个用于分类、一个用于聚类，输出也完全不同。",
+    "formula": "labelled + prediction -> k-NN ;  unlabelled + discovering groups -> K-Means",
+    "conditions": "对应往年 B 卷 Q7.1（选 K-Means，3 分）与 Q7.2（选 KNN，3 分）。"
+   },
+   {
+    "title": "两者共同的前提：特征处理",
+    "body": "无论选 KNN 还是 K-Means，特征尺度与类别特征都会影响距离计算：KNN 明确要求归一化与 one-hot（L8 p.45）；K-Means 用欧氏距离，量纲差异同样会主导距离（L9 p.11 的 (2,3,2,3,100,2) 例）。",
+    "formula": "min-max / z-score / decimal normalization ;  one-hot encoding",
+    "conditions": "L8 p.45、L9 p.11。"
+   }
+  ],
+  "demo": {
+   "title": "示范：两个业务场景的选型对照",
+   "steps": [
+    "场景一（往年 B 卷 Q7.1）：给出 6 个人的「工作 / 运动 / 休闲 / 睡眠」百分比，没有任何标签，目标是 reveal common lifestyle patterns → 无监督分组 → 选 K-Means。官方答案原句：K-Means because it is effective for clustering the daily activity patterns of individuals into distinct groups based on similarities in their activity distributions. This clustering can reveal common lifestyle patterns among the individuals.",
+    "场景二（往年 B 卷 Q7.2）：给出学历、工作经验、技能分与 Result（Interview / Hired / Reject），目标是 predict the result of the application of an individual → 有标签的分类 → 选 KNN。官方答案原句：KNN because it is well-suited for classification tasks where we want to predict the outcome (result) based on the similarity of the new data point to the existing labelled data points.",
+    "判断口诀：先看有没有 Result / label 列，再看问题要的是「预测一个标签」还是「把样本分成若干组」。",
+    "注意：场景二里的 Education Level 是类别特征，要先 one-hot 才能算距离（L8 p.45）；Years of Experience 与 Skills Score 建议归一化。"
+   ],
+   "note": "通用步骤：先判断有无标签 → 再判断任务类型（预测 vs 发现） → 再选算法并用一句话说明理由。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "认为 K-Means 和 KNN 差不多，可以随便选",
+    "why": "往年 B 卷 Q7.1 / Q7.2 正是选型题：Q7.1 无标签 → K-Means，Q7.2 有标签 → KNN",
+    "right": "先按「有无标签 + 预测还是分组」判断，再选算法并说明理由"
+   },
+   {
+    "wrong": "把无监督学习理解成「没有数据」",
+    "why": "L9 p.5：数据仍然有输入 X，只是没有任何输出 y",
+    "right": "无监督 = 没有答案标签，不是没有数据"
+   },
+   {
+    "wrong": "认为监督学习只能用准确率评估",
+    "why": "L8 p.4：还要看对测试（未见）数据的泛化；分类可用正确率、回归可用误差（L9 p.3–p.4）",
+    "right": "有标签 → 与标签对照，并留出测试集评估泛化"
+   },
+   {
+    "wrong": "认为无监督学习也可以直接算准确率",
+    "why": "没有标签、没有 ground truth 可对照（L9 p.9）",
+    "right": "改用内部标准：高簇内相似度、低簇间相似度；或看目标函数 J 与 elbow 点"
+   },
+   {
+    "wrong": "说「K-Means 更快所以更好」",
+    "why": "L9 p.60：划分式与层次式在聚类质量上 No clear consensus",
+    "right": "选型依据是任务与数据条件，不是速度"
+   },
+   {
+    "wrong": "在本单元的答案里写关联规则、DBSCAN 或降维算法",
+    "why": "全课程未讲；L9 只讲聚类",
+    "right": "课件未讲，不要写进答案"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U11-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "comparison",
+    "marks": 2,
+    "topic": "监督 vs 无监督（训练数据与任务）",
+    "prompt_en": "What is the difference between supervised and unsupervised learning in terms of training data and tasks?",
+    "hint_zh": "照官方答案的表格写两行：Training Data 一行、Tasks 一行。",
+    "answer": {
+     "approach_zh": "这题就是官方 Q9.1 的表格题，两行都要写满。",
+     "steps_zh": [
+      "训练数据：监督学习在有标签的数据集上训练（Trained on a labelled dataset），训练数据形如 {X, y}；无监督学习没有标签（has no labels），只有输入 X。",
+      "任务：监督学习学习从输入到输出的映射，使模型能对新的、没见过的数据预测标签；无监督学习推断一组数据点内部存在的自然结构。",
+      "本课程对应：监督 → 回归（线性回归、多元线性回归）、分类（感知机、ANN、SVM、k-NN）；无监督 → 聚类（K-Means、层次聚类）。"
+     ],
+     "answer_zh": "训练数据：监督学习在有标签的数据集上训练（{X, y}），无监督学习没有标签（只有 X）。任务：监督学习学习输入到输出的映射，从而对新的、没见过的数据预测标签；无监督学习推断一组数据点内部存在的自然结构。",
+     "answer_en": "Supervised learning is trained on a labelled dataset (training data {X, y}), and its task is to learn a mapping from inputs to outputs, enabling the model to predict the label for new, unseen data. Unsupervised learning has no labels (only the input X), and its task is to infer the natural structure present within a set of data points.",
+     "check_zh": "对照官方答案的两行：Training Data 与 Tasks 都要写到，不能只写一半。",
+     "rubric": [
+      {
+       "criterion": "正确写出训练数据的差别（有标签 vs 无标签）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确写出任务的差别（学习映射并预测 vs 推断自然结构）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "往年 B 卷 Q9.1 原题（2 分），表格型对比题，两行各 1 分",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U11-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "explanation",
+    "marks": 3,
+    "topic": "典型算法与评价方式",
+    "prompt_en": "List the typical algorithms covered in this course for supervised and for unsupervised learning, and explain how the two kinds of learning are evaluated.",
+    "hint_zh": "先列算法（照课程大纲），再分别说评价方式，并指出无监督没有标签可对照。",
+    "answer": {
+     "approach_zh": "算法列表照 L8 p.2–p.3 的大纲；评价方式按「有标签对照 vs 内部标准」对比。",
+     "steps_zh": [
+      "监督学习（本课程大纲 L8 p.2–p.3）：回归 —— 线性回归、多元线性回归；分类 —— 感知机（Perceptron）、人工神经网络（ANN）、支持向量机（SVM）、k 近邻（k-NN）。",
+      "无监督学习（本课程 L9 全篇只讲聚类）：K-Means 聚类、层次聚类（凝聚式 / 分裂式）。",
+      "监督学习的评估：有标签可与预测对照（分类看正确率、回归看误差等），并可用留出的测试集检验对未见数据的泛化能力。",
+      "无监督学习的评估：没有标签可对照，只能用内部标准 —— 高簇内相似度、低簇间相似度；具体可用目标函数 J 随 K 的变化曲线找 elbow 点，或在层次树的不同粒度上解读结果。"
+     ],
+     "answer_zh": "监督学习算法：线性回归、多元线性回归（回归）与感知机、ANN、SVM、k-NN（分类）；评估靠与标签对照（正确率 / 误差）并用测试集检验泛化。无监督学习算法（本课程只讲聚类）：K-Means、层次聚类；评估用内部标准 —— 高簇内相似度、低簇间相似度，或看目标函数 J 与 elbow 点。",
+     "answer_en": "In this course, supervised learning covers regression (linear regression and multiple linear regression) and classification (the Perceptron, artificial neural networks, SVM and k-NN), while unsupervised learning covers clustering (K-means and hierarchical clustering). Supervised models are evaluated by comparing the predictions with the labels (accuracy for classification, error for regression) and by holding out a test set to check generalization to unseen data. Unsupervised results cannot be checked against labels, so they are evaluated with internal criteria such as high intra-cluster similarity and low inter-cluster similarity, for example by plotting the K-means objective against K and looking for the elbow point.",
+     "check_zh": "检查两点：算法列表是否只写了本课程大纲里有的；无监督评估有没有误写成「算准确率」。",
+     "rubric": [
+      {
+       "criterion": "列出监督学习的典型算法（回归与分类各若干）",
+       "marks": 1
+      },
+      {
+       "criterion": "列出无监督学习的典型算法（K-Means、层次聚类）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确说明两者的评价方式（标签对照 + 测试集泛化 vs 内部相似度 / elbow）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "列表加对比题，各 1 分；算法范围严格限定在本课程大纲内",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "understand,analyze"
+    }
+   },
+   {
+    "id": "U11-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "application",
+    "marks": 4,
+    "topic": "K-Means 与 KNN 的选型",
+    "prompt_en": "For each of the following two scenarios, choose either K-Means or KNN and explain your choice. (a) Given the daily activity pattern of some individuals (percentage on work, exercise, leisure and sleep) with no labels, reveal common lifestyle patterns. (b) Given job application data with education level, years of experience, skills score and a labelled Result column (Interview / Hired / Reject), build a model to predict the result of an individual.",
+    "hint_zh": "每个场景先问一句「有没有标签、要预测还是分组」，再选算法并写一句理由。",
+    "answer": {
+     "approach_zh": "两个场景分别套「有无标签 + 任务类型」，答案措辞尽量贴近官方答案。",
+     "steps_zh": [
+      "(a) 数据只有活动百分比，没有任何标签；任务是 reveal common lifestyle patterns（发现共同模式 / 分组）→ 无监督 → 选 K-Means。官方措辞：K-Means because it is effective for clustering the daily activity patterns of individuals into distinct groups based on similarities in their activity distributions. This clustering can reveal common lifestyle patterns among the individuals.",
+      "(b) 数据带有 Result 标签（Interview / Hired / Reject），任务是 predict the result of the application（对新的个体预测标签）→ 监督分类 → 选 KNN。官方措辞：KNN because it is well-suited for classification tasks where we want to predict the outcome (result) based on the similarity of the new data point to the existing labelled data points.",
+      "对比要点：K-Means 输出的是「簇」（新造出来的结构，K 需人为指定）；KNN 输出的是「标签」（已有的类别，靠多数投票）。两者名字相近但任务相反。",
+      "补充：场景 (b) 的 Education Level 是类别特征，要先用 one-hot 编码（L8 p.45）；距离型特征（Years of Experience、Skills Score）也应归一化。"
+     ],
+     "answer_zh": "(a) 选 K-Means：数据没有标签、任务是发现共同的生活方式模式，属于无监督聚类；K-Means 能按活动分布的相似性把个体分成若干组，从而揭示共同模式。(b) 选 KNN：数据带 Result 标签、任务是对新申请者预测结果，属于监督分类；KNN 依据新样本与已有带标签样本的相似性做多数投票预测。K-Means 产生新造的簇，KNN 预测已有的标签。",
+     "answer_en": "(a) K-Means. The daily activity data has no labels and the task is to reveal common lifestyle patterns, i.e. to discover common patterns in unlabelled data, which is an unsupervised clustering task. K-Means is effective for clustering the daily activity patterns of individuals into distinct groups based on similarities in their activity distributions, and this clustering can reveal common lifestyle patterns among the individuals. (b) KNN. The job application data has a labelled Result column (Interview / Hired / Reject) and the task is to predict the result for an individual, i.e. a supervised classification task. KNN is well-suited for classification tasks where we want to predict the outcome (result) based on the similarity of the new data point to the existing labelled data points, using majority vote over the k nearest neighbours. Note that K-Means produces new invented groups while KNN predicts existing labels.",
+     "check_zh": "检查每个场景的答案是否都包含三要素：有 / 无标签、任务类型、所选算法；并确认不要把两个场景的答案写反。",
+     "rubric": [
+      {
+       "criterion": "(a) 正确选择 K-Means，并说明数据无标签、任务是发现共同模式",
+       "marks": 1
+      },
+      {
+       "criterion": "(a) 给出理由：能按相似性把个体分组以揭示共同模式",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 正确选择 KNN，并说明数据有标签、任务是预测个体结果",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 给出理由：基于与已有带标签数据的相似性做分类预测",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "往年 B 卷 Q7.1 与 Q7.2 原题（各 3 分）的合并母题，每场景 2 分",
+     "confidence": 0.95,
+     "knowledge": "概念,应用",
+     "cognitive": "analyze,evaluate"
+    }
+   },
+   {
+    "id": "U11-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "marks": 4,
+    "topic": "条件改变后的选型",
+    "prompt_en": "Two new scenarios. (a) The same daily activity pattern data is now given with an extra label column Lifestyle Type (Urban / Outdoor / Home) for every respondent, and the task is to predict the lifestyle type of a new respondent. Which method should be used and why? (b) The same job application data is now given WITHOUT the Result column, and the marketing team wants to divide the applicants into several groups so that each group can receive a different campaign. Which method should be used and why?",
+    "hint_zh": "(a) 标签被加上、目标变成「预测」；(b) 标签被去掉、目标变成「分组」。两个答案都与母题相反。",
+    "answer": {
+     "approach_zh": "先说明判据不变（有无标签 + 预测还是分组），再逐场景套用。",
+     "steps_zh": [
+      "判据不变：数据有标签且要预测已知类别 → KNN；数据没有标签且要发现分组结构 → K-Means。",
+      "(a) 现在每位受访者都有 Lifestyle Type 标签，任务变成预测新受访者的类型 → 监督分类 → 选 KNN（与母题 (a) 的答案相反）。理由：KNN 适于依据新样本与已有带标签样本的相似性、以 k 个最近邻的多数投票做分类预测。",
+      "(b) 去掉 Result 列后没有标签，任务变成把申请人分成若干组、各发不同活动 → 无监督聚类 → 选 K-Means（与母题 (b) 的答案相反）。理由：K-Means 按申请人背景的相似性分组，便于分群营销；KNN 需要已有标签才能投票，此处无从投票。",
+      "一句话记住：标签的有无与任务类型一变，答案就反转；不要把「场景名」当成「方法名」。"
+     ],
+     "answer_zh": "(a) 选 KNN：每位受访者都有 Lifestyle Type 标签、任务变为预测新受访者的类型，属监督分类；用 k 个最近邻的多数投票预测。(b) 选 K-Means：去掉 Result 列后没有标签、任务变为把申请人分成若干组做分群营销，属无监督聚类；KNN 需要已有标签才能投票，此时无从投票。",
+     "answer_en": "(a) KNN. Every respondent now carries the Lifestyle Type label and the task is to predict the label of a new respondent, which is a supervised classification task; k-NN is well-suited to this because the label of a new sample is obtained by majority vote over its k nearest labelled neighbours. (b) K-Means. Once the Result column is removed the data has no labels and the task becomes to divide the applicants into several groups so that each group can receive a different campaign, which is an unsupervised clustering task; K-Means groups the applicants by similarity in their background so that each group can be targeted, while k-NN could not be used because its majority vote requires an existing class label.",
+     "check_zh": "检查 (a)、(b) 的结论是否与母题相反（母题 (a)=K-Means、(b)=KNN，本题应分别为 KNN 与 K-Means）；更关键的是理由是否按判据重写，而不是把母题理由倒过来念。",
+     "rubric": [
+      {
+       "criterion": "(a) 正确选 KNN，并说明数据现在有标签、任务变为预测",
+       "marks": 1
+      },
+      {
+       "criterion": "(a) 给出理由：基于与带标签样本的相似性做多数投票分类",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 正确选 K-Means，并说明数据现在无标签、任务变为分组",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 给出理由：按相似性分组以支持分群营销，KNN 无从投票",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "母题的条件反转版本，两个场景的正确答案都翻转，能区分「背结论」与「会用判据」",
+     "confidence": 0.9,
+     "knowledge": "概念,应用",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "condition",
+     "invariants": "沿用同两份业务数据与「有无标签 + 预测还是分组」的选型判据",
+     "changes": "把 (a) 日常活动数据加上 Lifestyle Type 标签且目标改为预测新受访者的类型；把 (b) 职位申请数据去掉 Result 标签且目标改为分组做定向营销",
+     "purpose": "训练学生每次重新按判据判断，避免死记「日常活动 = K-Means、求职 = KNN」"
+    },
+    "mother_id": "U11-Q03"
+   },
+   {
+    "id": "U11-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 3,
+    "topic": "选型错误辨析",
+    "prompt_en": "Two students answer the two scenarios of part 3. Student A writes: 'For the daily activity data I choose KNN, because the activity pattern of a new individual can be matched against similar individuals.' Student B writes: 'For the job application data I choose K-Means, because I can cluster the applicants into groups of similar background and then read off the Result of the new applicant from the group.' Identify what is wrong with each answer and give the correct choice with a proper justification.",
+    "hint_zh": "先看每个场景有没有标签、任务是什么，再看学生的理由是否成立。",
+    "answer": {
+     "approach_zh": "逐个纠错：指出错在哪（把监督与无监督弄反或理由不成立），给出正确选择与理由。",
+     "steps_zh": [
+      "场景 (a) 日常活动数据：没有任何标签，任务是 reveal common lifestyle patterns（发现共同模式）→ 无监督。",
+      "学生 A 选 KNN 错在哪：该数据没有标签，KNN 的多数投票需要一个已有类别才能投票，KNN 本身是监督分类方法；「把新个体与相似个体比对」在无标签时根本比不出结果类别。正确选择：K-Means，因为它能按活动分布的相似性把个体分成不同的组，从而揭示共同的生活方式模式。",
+      "场景 (b) 职位申请数据：带有 Result 标签（Interview / Hired / Reject），任务是对新申请者预测结果 → 监督分类。",
+      "学生 B 选 K-Means 错在哪：K-Means 不看标签、也不输出标签，它只能把申请人分成若干组并输出「组号」；先聚类再从组里「读结果」还额外要求每个组里 Result 一致，这一前提题目并没有保证。正确选择：KNN，因为它适于基于与已有带标签数据的相似性来预测结果（多数投票）。",
+      "记忆点：K-Means 造「组」，KNN 认「标签」。有标签 + 预测 → KNN；无标签 + 分组 → K-Means。"
+     ],
+     "answer_zh": "A 错：日常活动数据没有标签、任务是发现共同模式，应选 K-Means（按相似性分组以揭示模式），KNN 需要标签才能投票。B 错：职位申请数据带 Result 标签、任务是预测结果，应选 KNN（依相似性做多数投票预测）；K-Means 只输出组号、不输出标签，且「组内 Result 一致」并无保证。口诀：有标签 + 预测 → KNN；无标签 + 分组 → K-Means。",
+     "answer_en": "Student A is wrong: the daily activity data has no labels and the task is to reveal common lifestyle patterns, so the correct choice is K-Means, which groups individuals into distinct groups based on similarities in their activity distributions and thereby reveals the common patterns; k-NN cannot be used here because its majority vote requires an existing class label to vote for. Student B is wrong: the job application data has a labelled Result column and the task is to predict the result of an individual, so the correct choice is KNN, which predicts the outcome based on the similarity of the new data point to the existing labelled data points. K-Means only produces groups, not labels, and reading a Result off a cluster would additionally require every member of that cluster to share the same Result, which is not guaranteed. In short: labelled data plus prediction means k-NN; unlabelled data plus grouping means K-Means.",
+     "check_zh": "检查是否同时指出「错在哪」与「正确选择 + 理由」；特别注意不要把「KNN 需要标签」写成「KNN 不能用于无监督」（KNN 本质上就是监督方法）。",
+     "rubric": [
+      {
+       "criterion": "指出 A 的错误（数据无标签、KNN 需要已有类别才能投票）并给出正确选择 K-Means 及理由",
+       "marks": 1
+      },
+      {
+       "criterion": "指出 B 的错误（K-Means 只输出组号、不输出标签）并给出正确选择 KNN 及理由",
+       "marks": 1
+      },
+      {
+       "criterion": "总结出「有标签 + 预测 → KNN；无标签 + 分组 → K-Means」的判据",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "辨析题，三点各 1 分；能区分「记住结论」与「能判断理由是否成立」",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "analyze,evaluate"
+    },
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "沿用同两组业务数据与选型判据",
+     "changes": "给出两份把选型写反的答卷，要求指出错误、给出正确选择并补上理由",
+     "purpose": "训练辨错：判断一份答案是否站得住，而不是机械记忆结论"
+    },
+    "mother_id": "U11-Q03"
+   },
+   {
+    "id": "U11-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "transfer",
+    "marks": 5,
+    "topic": "在真实带标签数据上完成一次 KNN 预测",
+    "prompt_en": "Using the labelled job application data below, build a k-NN model and predict the Result for a new applicant with a Bachelor's degree, 9 years of experience and a skills score of 85. Education level is categorical, so encode it before computing distances. Give the prediction with k = 3 and with k = 5, and comment on the difference. Training data: (Bachelor's, 2, 70, Interview), (Master's, 5, 85, Interview), (PhD, 10, 90, Hired), (Bachelor's, 1, 60, Reject), (Master's, 6, 88, Hired), (Bachelor's, 4, 75, Interview), (Master's, 7, 80, Interview).",
+    "hint_zh": "先把 Education one-hot（Bachelor's=(1,0,0)、Master's=(0,1,0)、PhD=(0,0,1)），再按五维向量算欧氏距离、排序、取近邻投票。",
+    "answer": {
+     "approach_zh": "选型结论：有标签 + 要预测 → 用 KNN；然后完整做一遍 k-NN 预测，并比较不同 k 的结果。",
+     "steps_zh": [
+      "选型：数据带 Result 标签、任务是对新申请者预测结果 → 监督分类 → 用 KNN（不是 K-Means）。",
+      "特征处理：Education Level 是类别特征，用 one-hot：Bachelor's = (1,0,0)、Master's = (0,1,0)、PhD = (0,0,1)，再与 Years of Experience、Skills Score 拼成 5 维向量。",
+      "新申请者向量：(1, 0, 0, 9, 85)。",
+      "到各训练样本的欧氏距离：Master's,5,85 (Interview)：d^2 = 1+1+0+(9-5)^2+0 = 18 → 4.243；Master's,6,88 (Hired)：d^2 = 1+1+0+9+9 = 20 → 4.472；PhD,10,90 (Hired)：d^2 = 1+0+1+1+25 = 28 → 5.292；Master's,7,80 (Interview)：d^2 = 1+1+0+4+25 = 31 → 5.568；Bachelor's,4,75 (Interview)：d^2 = 0+0+0+25+100 = 125 → 11.180；Bachelor's,2,70 (Interview)：d^2 = 0+0+0+49+225 = 274 → 16.553；Bachelor's,1,60 (Reject)：d^2 = 0+0+0+64+625 = 689 → 26.249。",
+      "距离排序：Master's,5,85 (4.243, Interview) < Master's,6,88 (4.472, Hired) < PhD,10,90 (5.292, Hired) < Master's,7,80 (5.568, Interview) < Bachelor's,4,75 (11.180, Interview) < Bachelor's,2,70 (16.553, Interview) < Bachelor's,1,60 (26.249, Reject)。",
+      "k = 3：最近三名为 Master's,5,85 (Interview)、Master's,6,88 (Hired)、PhD,10,90 (Hired) → Hired 2 票、Interview 1 票 → 预测 Hired。",
+      "k = 5：再加入 Master's,7,80 (Interview) 与 Bachelor's,4,75 (Interview) → Interview 3 票、Hired 2 票 → 预测 Interview。",
+      "解读：k 从 3 增到 5 后边界被平滑，预测随之改变，说明 k 的选择必须通过交叉验证确定，且 k 应取奇数以避免平票。"
+     ],
+     "answer_zh": "选 KNN（有标签、任务为预测）。one-hot 后新申请者向量为 (1,0,0,9,85)，到各训练样本的距离依次为 4.243(Master's,5,85)、4.472(Master's,6,88)、5.292(PhD,10,90)、5.568(Master's,7,80)、11.180(Bachelor's,4,75)、16.553(Bachelor's,2,70)、26.249(Bachelor's,1,60)。k=3 时最近三名投票为 Hired 2 票、Interview 1 票 → 预测 Hired；k=5 时 Interview 3 票、Hired 2 票 → 预测 Interview。k 的选择应由交叉验证确定。",
+     "answer_en": "The task is a supervised classification problem because the training data carries the Result label, so the correct method is k-NN. Encoding the categorical Education Level by one-hot gives Bachelor's = (1,0,0), Master's = (0,1,0) and PhD = (0,0,1), so the new applicant is the vector (1,0,0,9,85). The Euclidean distances to the training samples are 4.243 to (Master's,5,85), 4.472 to (Master's,6,88), 5.292 to (PhD,10,90), 5.568 to (Master's,7,80), 11.180 to (Bachelor's,4,75), 16.553 to (Bachelor's,2,70) and 26.249 to (Bachelor's,1,60). With k = 3 the three nearest neighbours are (Master's,5,85) Interview, (Master's,6,88) Hired and (PhD,10,90) Hired, so the prediction is Hired by 2 votes to 1. With k = 5 the vote becomes Interview 3 to Hired 2, so the prediction is Interview. The change of prediction with k shows that k must be chosen carefully, normally by cross validation, and that k is usually set to an odd number to prevent tie situations.",
+     "check_zh": "验算：(1) Master's,5,85 的 d^2 = 1+1+0+(9-5)^2+(85-85)^2 = 18 → 4.243；(2) PhD,10,90 的 d^2 = 1+0+1+(9-10)^2+(85-90)^2 = 28 → 5.292；(3) k=3 的三票必须是 2 Hired : 1 Interview；(4) k=5 必须是 3 Interview : 2 Hired。注意别把 one-hot 的三列漏算成两列。",
+     "rubric": [
+      {
+       "criterion": "正确选型为 KNN 并说明理由（有标签 + 预测）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确对 Education 做 one-hot 并写出新申请者的 5 维向量",
+       "marks": 1
+      },
+      {
+       "criterion": "正确算出七个距离并排出顺序",
+       "marks": 1
+      },
+      {
+       "criterion": "给出 k=3 预测 Hired（2:1）与 k=5 预测 Interview（3:2）",
+       "marks": 1
+      },
+      {
+       "criterion": "解释 k 改变导致预测改变，须用交叉验证选 k",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "把选型判断落到一次可执行的 5 维 k-NN 预测，且 k 改变会翻转结论",
+     "confidence": 0.9,
+     "knowledge": "程序,应用",
+     "cognitive": "apply,analyze"
+    },
+    "transformation": {
+     "type": "transfer",
+     "invariants": "沿用「有标签 + 预测 → 用 KNN」的选型结论与 k-NN 的算距离—取近邻—投票流程",
+     "changes": "换一份带标签的职位申请数据，要求 one-hot 处理类别特征、实际算出最近邻并给出预测，并比较 k=3 与 k=5 的结果",
+     "purpose": "把选型判断落到可执行的预测上，检验从「判断」到「动手做」的迁移"
+    },
+    "mother_id": "U11-Q03"
+   }
+  ],
+  "mastery": [
+   "能从训练数据与任务两个维度说出监督与无监督的差别",
+   "能在 K-Means 与 KNN 之间稳定做出选型并给出理由",
+   "能解释无监督学习为什么不能直接算准确率",
+   "能把选型结论落到一次完整的 k-NN 预测（含 one-hot 与距离计算）"
+  ]
+ }
+]
