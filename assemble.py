@@ -55,11 +55,16 @@ def overview_html(meta):
     tbl = "<table class=\"tbl\"><thead><tr><th>板块</th><th>分值</th><th>对应单元</th></tr></thead><tbody>%s</tbody></table>" % rows
     inner = """
       <h2 id="overview">概览与使用说明</h2>
+      <div class="disclaimer">
+        <h4>AI 生成内容声明（请先读这一段）</h4>
+        <p>本学案的<b>全部内容</b>——知识讲解、题目、参考答案、评分点、模拟卷、勘误分析、复习计划——均由 <b>MiniMax-M4</b> 生成，<b>仅供复习参考</b>。它<b>不能贴合、也不代表最终的期末考题</b>，不能替代课件、任课教师的说明和课堂要求。</p>
+        <p>内容依据本学期课件与往年考卷整理；课程讲义、往年考卷及其标准答案的版权归原课程教师与学校所有。凡是学案与课件或教师口径不一致的地方，<b>一律以课件和教师要求为准</b>。</p>
+      </div>
       <p>这份学案覆盖 COMP7105（Business Data Analytics）期末全部考点：概率与统计、数据预处理、线性回归、感知机与神经网络、SVM、KNN、无监督聚类、数据可视化，以及占 30 分的 SQL 数据管理。</p>
       <div class="note"><b>怎么用：</b>先看「考试蓝图」知道每一块考多少分，再按「6 天计划」推进。每个单元都是同一个结构：学完能做到什么 → 直觉 → 术语 → 原理 → 示范 → 易错点 → 6 道分层题（答案折叠）→ 掌握核对。题目先自己做，再展开答案对照；SQL 部分直接在内置练习器里写语句、跑结果。</div>
-      <div class="ok-box"><b>配套文件（和这份 HTML 在同一个文件夹）：</b>
+      <div class="ok-box"><b>配套文件（克隆仓库后可见；只下载这份 HTML 也能完整使用）：</b>
         <div class="kv">
-          <div>sql/comp7105_practice.db</div><div>本地 SQLite 练习库（可用 DB Browser / sqlite3 打开）</div>
+          <div>sql/comp7105_practice.db</div><div>本地 SQLite 练习库（<b>已内嵌在这份 HTML 里</b>；需要单独文件时运行 <code>python sql/build_db.py</code> 生成，可用 DB Browser for SQLite 打开）</div>
           <div>sql/setup.sql</div><div>重建练习库用的建表与插入语句</div>
           <div>sql/questions.json</div><div>32 道 SQL 题的题干、参考答案与实际执行结果</div>
           <div>sql/make_questions.py</div><div>重新生成并校验题库（会真的执行每条参考答案）</div>
@@ -125,7 +130,7 @@ def sql_section_html(sqlq, meta):
         groups.setdefault(q.get("unit"), []).append(q)
     parts = ["""
       <h2 id="sql">SQL 实操（30 分）</h2>
-      <p>这一部分是全卷最重的板块。下面的练习器把本地 SQLite 练习库直接装进了这份 HTML：<b>不用安装任何东西</b>，双击文件就能写 SQL、跑结果、展开参考答案。库里的表和往年卷 Q5 完全同名同结构（prischools / secschools / students / applications），另外还有课件 L10/L11 用过的 HR 表（Department / Employee / Skill / EmployeeSkill / Project）。</p>
+      <p>这一部分是全卷最重的板块。下面的练习器把本地 SQLite 练习库直接装进了这份 HTML：<b>不用安装任何东西</b>，双击文件就能写 SQL、跑结果、展开参考答案。练习器在浏览器里运行，Windows / macOS / Linux 的 Chrome、Edge、Firefox、Safari 都可以用。库里的表和往年卷 Q5 完全同名同结构（prischools / secschools / students / applications），另外还有课件 L10/L11 用过的 HR 表（Department / Employee / Skill / EmployeeSkill / Project）。</p>
       <div id="sqlpanel">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
           <button class="btn primary" id="sql-run">运行（Ctrl/⌘ + Enter）</button>

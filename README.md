@@ -4,12 +4,20 @@ An offline, single-file study guide for the COMP7105 (Business Data Analytics) f
 
 香港浸会大学 COMP7105（Business Data Analytics）期末复习材料：一个**完全离线的单文件 HTML 学案**，外加一套可实操的 SQL 练习库。覆盖概率与统计、数据预处理、线性回归、感知机与神经网络、SVM、KNN、无监督聚类、数据可视化，以及占 30 分的 SQL 数据管理。
 
+> **AI 生成声明**：本仓库的**全部内容**（知识讲解、题目、参考答案、评分点、模拟卷、勘误分析、复习计划）均由 **MiniMax-M4** 生成，**仅供复习参考**。它**不能贴合、也不代表最终的期末考题**，不能替代课件、任课教师的说明和课堂要求。凡是这里与课件或教师口径不一致的地方，**一律以课件和教师要求为准**。
+>
 > **版权说明**：这是个人复习整理。课程讲义、往年考卷及其标准答案的版权归原课程教师与学校所有；本仓库**不包含**课件原文文件，只包含据此整理的复习内容与原创练习题。如版权方认为不妥，请提 issue，我会及时处理。
 
 ## 快速开始
 
 1. 下载本仓库（或 `git clone`）。
 2. 双击打开 **`COMP7105-final-review.html`** —— 不需要联网，也不需要安装任何东西。
+
+## 跨平台使用
+
+- **只下载 HTML（推荐）**：`COMP7105-final-review.html` 完全在浏览器里运行，Windows / macOS / Linux 的 Chrome、Edge、Firefox、Safari 都能用，双击即开，不需要安装任何东西，也不需要联网。内置的 SQL 练习器（sql.js）同样跨平台，Windows 上没有任何差别。
+- **想在本地用练习库**：`sql/comp7105_practice.db` 是标准 SQLite 文件，任何平台都能打开。Windows 没有自带 `sqlite3` 命令行，可以装 [DB Browser for SQLite](https://sqlitebrowser.org/)（免费，Windows / macOS / Linux 都有），或者用 Python 自带的 `sqlite3` 模块。
+- **想改内容并重新生成**：需要 Python 3.8+ 和 Node.js。**Windows 上命令是 `python`（不是 `python3`）**；脚本全部按 UTF-8 读写、路径用 `os.path.join`，没有平台相关的写法。
 
 ## 学案里有什么
 
@@ -38,8 +46,8 @@ An offline, single-file study guide for the COMP7105 (Business Data Analytics) f
 
 ```bash
 cd sql
-python3 build_db.py          # 生成 comp7105_practice.db
-sqlite3 comp7105_practice.db
+python3 build_db.py          # 生成 comp7105_practice.db（Windows 用 python）
+sqlite3 comp7105_practice.db # macOS / Linux 自带；Windows 可改用 DB Browser for SQLite 打开
 ```
 
 练习器是 SQLite；课件与考卷用的是标准 SQL（老师上课用的 sqltutorial.org/playground 是 PostgreSQL）。差异只有三处：
@@ -67,11 +75,13 @@ validate.py                  # 内容校验（题量、评分点求和、母题-
 ## 修改内容后重新生成
 
 ```bash
-python3 sql/build_db.py      # 1. 生成练习库（二进制文件不入库）
+python3 sql/build_db.py      # 1. 生成练习库（二进制文件不入库）；Windows 用 python
 npm install sql.js@1         # 2. 安装 sql.js（assemble.py 需要它内嵌练习器）
 python3 validate.py          # 3. 校验内容（应为 0 error）
 python3 assemble.py          # 4. 重新生成 COMP7105-final-review.html
 ```
+
+（Windows 上把 `python3` 换成 `python`。）
 
 ## 已知勘误（往年官方答案里核对出的问题）
 
