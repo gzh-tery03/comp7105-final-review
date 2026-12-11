@@ -1,0 +1,137 @@
+[
+ {
+  "id": "U99",
+  "title_zh": "示范单元（格式示例）",
+  "title_en": "Sample Unit (format example)",
+  "scope": "core",
+  "lecture": "L5 p.27",
+  "weight": "示例",
+  "prerequisites": [],
+  "goals": [
+   "能解释等宽分箱与等深分箱的区别",
+   "能对一组数据完成分箱与平滑"
+  ],
+  "intuition": "财务把 14 笔报销金额排序后想看集中在哪几档，直接看原始数字很费力，分箱就是先把连续金额切成几档再看。",
+  "terms": [
+   {
+    "zh": "等宽分箱",
+    "en": "Equal-width binning",
+    "def": "把 [min,max] 等分成 N 个区间，宽度 w=(max−min)/N（L5 p.27）",
+    "confuse": "等深分箱是每箱样本数相近"
+   },
+   {
+    "zh": "箱均值平滑",
+    "en": "Smoothing by bin means",
+    "def": "把箱内每个值替换成该箱的平均值（L5 p.29）",
+    "confuse": "箱边界平滑用的是该箱的最小值与最大值"
+   },
+   {
+    "zh": "箱边界平滑",
+    "en": "Smoothing by bin boundaries",
+    "def": "把箱内每个值替换成离它最近的箱边界值（L5 p.30）",
+    "confuse": "边界指箱内实际最小/最大值，不是等分点"
+   },
+   {
+    "zh": "离群值",
+    "en": "Outlier",
+    "def": "落在 Q1−1.5·IQR 以下或 Q3+1.5·IQR 以上的观测",
+    "confuse": "等宽分箱对离群值敏感"
+   }
+  ],
+  "principles": [
+   {
+    "title": "等宽分箱的宽度",
+    "body": "先排序，再求极差，按 N 等分。课件称它是最直接的方法。",
+    "formula": "w = (max − min) / N",
+    "conditions": "N 由分析者指定；离群值会主导分箱结果，偏态数据处理得不好（L5 p.27）"
+   },
+   {
+    "title": "平滑的三种做法",
+    "body": "同一个分箱结果可以用箱均值、箱中位数或箱边界来平滑。",
+    "formula": "箱均值 = Σ箱内值 / 箱内个数",
+    "conditions": "箱越宽，平滑效果越强（L5 p.30）"
+   },
+   {
+    "title": "为什么要分箱",
+    "body": "把连续属性离散化，便于发现分布形态，也能降低噪声影响。",
+    "formula": "—",
+    "conditions": "代价是丢失细节；N 从哪来课件没有给答案（L5 p.31）"
+   }
+  ],
+  "demo": {
+   "title": "示范：14 个金额的等宽分箱",
+   "steps": [
+    "数据已排序：64,65,68,69,70,71,72,72,75,75,80,81,83,85；取 N=7。",
+    "宽度 w=(85−64)/7=3，区间为 [64,67) [67,70) … [82,85]。",
+    "箱均值平滑：[64,67) 内是 64,65 → 都换成 64.5；[70,73) 内是 70,71,72,72 → 都换成 71.25。",
+    "箱边界平滑：71 离 70 更近 → 换成 70；72 离 72 更近 → 保持 72。"
+   ],
+   "note": "通用步骤：排序 → 定宽度 → 划区间 → 选一种平滑方式。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把等宽分箱说成每箱样本数一样",
+    "why": "那是等深（equal-depth）分箱",
+    "right": "等宽是区间长度相等，样本数可以差很多"
+   },
+   {
+    "wrong": "箱边界平滑时用等分点 67、70 作为边界",
+    "why": "课件定义是箱内的最小值与最大值",
+    "right": "用该箱实际出现的最小值与最大值"
+   },
+   {
+    "wrong": "写分箱能消除离群值",
+    "why": "课件说等宽分箱对离群值敏感",
+    "right": "离群值要靠聚类或 IQR 规则识别"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U99-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "等宽 vs 等深",
+    "prompt_en": "Explain the difference between equal-width binning and equal-depth binning. State one advantage of each.",
+    "hint_zh": "先说按什么等分，再说各自适合什么数据。",
+    "answer": {
+     "approach_zh": "两个概念都叫分箱，区别只在等分的是什么。",
+     "steps_zh": [
+      "等宽：把取值范围等分成 N 个等长区间，w=(max−min)/N。",
+      "等深：每个区间里的样本数大致相同。",
+      "等宽最直接，但对离群值和偏态数据敏感；等深能处理偏态数据。"
+     ],
+     "answer_zh": "等宽按取值范围等分，等深按样本数等分；等宽简单直观，等深对偏态数据更稳健。",
+     "answer_en": "Equal-width binning divides the range of the attribute into N intervals of equal size, with width w = (max - min)/N. Equal-depth (frequency) binning divides the data into N intervals that each contain approximately the same number of samples. Equal-width is the most straightforward method but is sensitive to outliers and does not handle skewed data well, while equal-depth handles skewed data well.",
+     "check_zh": "检查有没有把样本数相等和区间长度相等说反。",
+     "rubric": [
+      {
+       "criterion": "正确说明等宽按范围等分",
+       "marks": 1
+      },
+      {
+       "criterion": "正确说明等深按样本数等分并给出各自优点",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "只需回忆两个定义并各说一个优点",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   }
+  ],
+  "mastery": [
+   "能区分等宽与等深分箱并各说一个适用场景",
+   "能独立完成一道分箱平滑计算题"
+  ]
+ }
+]

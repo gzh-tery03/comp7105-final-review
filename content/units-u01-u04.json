@@ -1,0 +1,1976 @@
+[
+ {
+  "id": "U01",
+  "title_zh": "概率基础",
+  "title_en": "Probability Basics",
+  "scope": "core",
+  "lecture": "L1 p.1–p.76",
+  "weight": "约 2–4 分",
+  "prerequisites": [],
+  "goals": [
+   "能用样本空间与事件的语言描述随机试验，并判定两个事件是互斥还是独立",
+   "能准确写出 PMF 的定义与两条必须满足的条件，并解释它与 PDF 的分工",
+   "能用全概率定理与贝叶斯定理完成一题条件概率计算（分母要列全所有分支）"
+  ],
+  "intuition": "业务里的每个结论几乎都建立在概率之上：客户违约、设备故障、邮件是垃圾邮件。条件概率与贝叶斯把「总体发生率」翻译成「给定证据之后的发生率」，这正是风控、质检与营销归因的核心动作。",
+  "terms": [
+   {
+    "zh": "样本空间",
+    "en": "Sample space (Ω)",
+    "def": "「the set of all possible outcomes of an experiment」；如抛一枚硬币 Ω={H,T}（L1 p.13）",
+    "confuse": "事件是样本空间的子集，不是样本空间本身"
+   },
+   {
+    "zh": "事件",
+    "en": "Event",
+    "def": "「An event is a subset of the sample space」（L1 p.14）",
+    "confuse": "事件运算（并、交）与概率公理要分开记"
+   },
+   {
+    "zh": "互斥事件",
+    "en": "Mutually exclusive events",
+    "def": "「cannot both happen at the same time」；只有互斥事件才能把概率直接相加（L1 p.31–32）",
+    "confuse": "互斥的两个非零概率事件必然不独立，别把两者说反"
+   },
+   {
+    "zh": "独立事件",
+    "en": "Independent events",
+    "def": "「the occurrence of one event does not affect the occurrence of the other」；判定式 P(A∩B)=P(A)×P(B)（L1 p.40–41）",
+    "confuse": "P(A∩B)=P(A)P(B) 只在独立时成立（L1 p.39 课件明写的 misconception）"
+   },
+   {
+    "zh": "概率质量函数",
+    "en": "Probability mass function (PMF)",
+    "def": "「The PMF of X is a function that maps each possible value of X to its probability」；0 ≤ P(X=i) ≤ 1 且 Σ P(X=i) = 1（L1 p.22）",
+    "confuse": "连续变量用 PDF：任何单点概率为 0，曲线下面积为 1（L1 p.25–26）"
+   },
+   {
+    "zh": "条件概率",
+    "en": "Conditional probability",
+    "def": "P(A|B) = P(A∩B)/P(B)；关键思想是「the sample space is altered by the given condition」（L1 p.58–60）",
+    "confuse": "分母是 P(B)，不是 P(A)"
+   },
+   {
+    "zh": "全概率定理",
+    "en": "Law of total probability",
+    "def": "A₁,…,Aₙ 构成样本空间的划分且 P(Aᵢ)>0 时，P(B) = Σ P(Aᵢ)P(B|Aᵢ)（L1 p.68）",
+    "confuse": "漏一支，分母就错"
+   },
+   {
+    "zh": "贝叶斯定理",
+    "en": "Bayes' theorem",
+    "def": "P(Aᵢ|B) = P(Aᵢ)P(B|Aᵢ)/P(B)（L1 p.72）；公式表同款写法 P(A|B)=P(B|A)P(A)/P(B)（Exam A p.8）",
+    "confuse": "分子是「先验 × 似然」，分母是全概率"
+   },
+   {
+    "zh": "容斥原理",
+    "en": "Inclusion–exclusion",
+    "def": "P(A∪B∪C)=P(A)+P(B)+P(C)−P(A∩B)−P(A∩C)−P(B∩C)+P(A∩B∩C)（L1 p.37）",
+    "confuse": "两事件的加法公式是 P(A∪B)=P(A)+P(B)−P(A∩B)（L1 p.35）"
+   }
+  ],
+  "principles": [
+   {
+    "title": "概率公理与加法规则",
+    "body": "概率是 0 与 1 之间的实数；P(∅)=0（impossible），P(Ω)=1（certain）（L1 p.9, p.15）。两事件的并集不能直接相加，除非互斥。",
+    "formula": "P(A∪B) = P(A) + P(B) − P(A∩B)",
+    "conditions": "只有 P(A∩B)=0（互斥）时才能简写成 P(A)+P(B)；L1 p.33 的 0.6+0.7 是课件明写的反例"
+   },
+   {
+    "title": "互斥与独立是两回事",
+    "body": "互斥说的是「不可能同时发生」，独立说的是「一个发生不影响另一个」。判断独立性只看 P(A∩B) 是否等于 P(A)P(B)。",
+    "formula": "独立 ⇔ P(A∩B) = P(A) × P(B)",
+    "conditions": "若 A、B 互斥且 P(A)>0、P(B)>0，则 P(A∩B)=0 ≠ P(A)P(B)，故必不独立（L1 p.39）"
+   },
+   {
+    "title": "条件概率改变样本空间",
+    "body": "P(A|B) 的分母是 P(B)：条件 B 把样本空间限制在 B 之内，再看 A 在其中占多大比例。",
+    "formula": "P(A|B) = P(A∩B) / P(B)",
+    "conditions": "要求 P(B) > 0；也可用乘法式 P(A∩B)=P(A|B)P(B) 反推"
+   },
+   {
+    "title": "全概率 + 贝叶斯的两步走",
+    "body": "第一步用划分把 P(B) 展开成分母，第二步用先验×似然除以分母得到后验。课件雷达例：0.05×0.99 / (0.05×0.99 + 0.95×0.10) ≈ 0.3426（L1 p.70–75）。",
+    "formula": "P(B) = Σ P(Aᵢ)P(B|Aᵢ)；P(Aᵢ|B) = P(Aᵢ)P(B|Aᵢ) / P(B)",
+    "conditions": "A₁,…,Aₙ 必须互斥且穷尽（构成样本空间的划分），且 P(Aᵢ)>0"
+   },
+   {
+    "title": "PMF 与 PDF 的分工",
+    "body": "离散随机变量用 PMF（每个取值一个概率），连续变量用 PDF（密度函数）。L1 p.29 练习：概率和为 1 才是合法分布，和为 1.1 不是。",
+    "formula": "离散：Σ P(X=i) = 1；连续：P(a ≤ X ≤ b) = ∫ₐᵇ f(x)dx，曲线下面积 = 1",
+    "conditions": "连续均匀 f(x;a,b)=1/(b−a)，a ≤ x ≤ b（L1 p.28）；离散均匀 P(X=xᵢ)=1/n（L1 p.23）"
+   }
+  ],
+  "demo": {
+   "title": "示范：全概率 + 贝叶斯（照课件雷达例的算式复算）",
+   "steps": [
+    "把情形拆成互斥且穷尽的两支：A = 真的有敌机（先验 P(A)=0.05），Aᶜ = 没有敌机（P(Aᶜ)=0.95）。",
+    "雷达在真有敌机时报警 P(B|A)=0.99；没有敌机时虚警 P(B|Aᶜ)=0.10（L1 p.75）。",
+    "全概率求分母：P(B) = 0.05×0.99 + 0.95×0.10 = 0.0495 + 0.095 = 0.1445。",
+    "贝叶斯求后验：P(A|B) = 0.0495 / 0.1445 ≈ 0.3426，即「有敌机」这件事在后验里约 34%。",
+    "自查：若两个分支的先验×似然完全相同，后验应各为 0.5，公式本身可检验。"
+   ],
+   "note": "通用两步：先按互斥划分写全 P(B) 作分母，再用「先验 × 似然 ÷ 分母」得到每一支的后验概率。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "两个事件的概率直接相加：P(A∪B) = P(A) + P(B)",
+    "why": "只有互斥事件才能直接相加（L1 p.31–32）；L1 p.33 的 0.6+0.7 与 p.34 的 0.01×100 是课件明写的两个反例",
+    "right": "非互斥一律用 P(A∪B)=P(A)+P(B)−P(A∩B)，三事件用容斥（L1 p.37）"
+   },
+   {
+    "wrong": "默认 P(A∩B) = P(A)P(B)",
+    "why": "课件 L1 p.39 明写该等式只在独立时成立；独立性本身还要用定义或判定式去验证（L1 p.40–41）",
+    "right": "先写判定式 P(A∩B) =? P(A)P(B)，相等才算独立"
+   },
+   {
+    "wrong": "看到「最小值、最大值、期望值都相同」就断言两个随机变量分布相同",
+    "why": "往届 Exam A Q4 官方答案：'No. These two variable may have different variance and different shape.'",
+    "right": "照官方措辞作答：端点与期望只固定了三个量，整个 PMF 仍可不同"
+   },
+   {
+    "wrong": "贝叶斯的分母漏写一个分支",
+    "why": "分母 P(B) 必须把所有互斥情形列全（L1 p.68 的定义就是求和）",
+    "right": "先写 P(B)=Σ P(Aᵢ)P(B|Aᵢ) 的完整展开，再做除法；最后核对各后验之和为 1"
+   },
+   {
+    "wrong": "把 E[X]、Var(X) 的公式或 p 值定义、Type I/II error 当作课件内容写进答案",
+    "why": "课件 L1 全文只在大数定律处出现 expectation 一词，未讲 E[X] 与 Var(X) 的定义与公式；p 值与错误类型课件未讲（notes §9.1、§9.7）",
+    "right": "课件未讲，不要写进答案；只写 PMF 定义与「可能方差和形状不同」"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U01-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "PMF 的定义与条件",
+    "prompt_en": "Define the probability mass function (PMF) of a discrete random variable. State the two conditions that the probabilities assigned to the possible values must satisfy.",
+    "hint_zh": "先照课件原句给定义，再写两条必须满足的条件：一条讲取值范围，一条讲求和。",
+    "answer": {
+     "approach_zh": "纯记忆题：用课件原句给定义，再补两条可检验的条件。",
+     "steps_zh": [
+      "课件原句（L1 p.22）：The PMF of X is a function that maps each possible value of X to its probability.",
+      "条件一（取值范围）：对每个可能取值 i，有 0 ≤ P(X=i) ≤ 1。",
+      "条件二（归一）：所有可能取值的概率之和等于 1，即 Σ_i P(X=i) = 1。",
+      "对照 L1 p.29 的练习：X 的概率和为 1 合法，Y 的概率和为 1.1 不合法。"
+     ],
+     "answer_zh": "PMF 是把离散随机变量的每个可能取值映射到其概率的函数；必须满足 0 ≤ P(X=i) ≤ 1，且所有取值的概率之和为 1。",
+     "answer_en": "The probability mass function of a discrete random variable X is a function that maps each possible value of X to its probability. It must satisfy two conditions: (1) 0 <= P(X=i) <= 1 for every possible value i of X; and (2) the probabilities of all possible values sum to 1, i.e. sum over i of P(X=i) = 1.",
+     "check_zh": "自检：只写「每个取值对应一个概率」不够，必须有「求和为 1」；再想一步——连续变量不能用 PMF（用 PDF，曲线下面积为 1，单点概率为 0），别把两者混写。",
+     "rubric": [
+      {
+       "criterion": "写出 PMF 定义：把每个可能取值映射到其概率的函数",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 0 ≤ P(X=i) ≤ 1 与 Σ P(X=i) = 1 两条条件",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "只需回忆 L1 p.22 一句定义与两条条件，无实测数据，为教学估计",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "remember"
+    }
+   },
+   {
+    "id": "U01-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 4,
+    "topic": "容斥公式与独立性判定",
+    "prompt_en": "A marketing manager analyses three advertising campaigns. The probabilities are P(A)=0.5, P(B)=0.4, P(C)=0.3, P(A∩B)=0.15, P(A∩C)=0.10, P(B∩C)=0.05 and P(A∩B∩C)=0.02. (a) Compute P(A∪B∪C). (b) Are events A and B independent? Justify your answer.",
+    "hint_zh": "(a) 套三事件容斥，核对三对交集与三重交集是否都给了；(b) 把 P(A∩B) 与 P(A)P(B) 比一比。",
+    "answer": {
+     "approach_zh": "两问分别是课件的容斥公式（L1 p.37）与独立性判定式（L1 p.40–41）的直接应用。",
+     "steps_zh": [
+      "(a) 写出容斥：P(A∪B∪C) = P(A)+P(B)+P(C) − P(A∩B) − P(A∩C) − P(B∩C) + P(A∩B∩C)。",
+      "(a) 代入：0.5+0.4+0.3 − 0.15 − 0.10 − 0.05 + 0.02 = 1.20 − 0.30 + 0.02 = 0.92。",
+      "(b) P(A)×P(B) = 0.5 × 0.4 = 0.20；题给 P(A∩B) = 0.15。",
+      "(b) 0.15 ≠ 0.20，不满足独立性判定式 P(A∩B)=P(A)P(B)，故 A 与 B 不独立。"
+     ],
+     "answer_zh": "(a) P(A∪B∪C) = 0.92；(b) A 与 B 不独立，因为 P(A∩B)=0.15 ≠ P(A)P(B)=0.20。",
+     "answer_en": "(a) P(A∪B∪C) = 0.5 + 0.4 + 0.3 - 0.15 - 0.10 - 0.05 + 0.02 = 0.92. (b) A and B are not independent, because P(A∩B) = 0.15 while P(A)P(B) = 0.5 x 0.4 = 0.20. Two events are independent only when P(A∩B) = P(A)P(B).",
+     "check_zh": "自检：(a) 用「只有 A」「只有 B」「只有 C」「AB only」「AC only」「BC only」「ABC」七块加总核对得 0.92；(b) 确认没有把「不相等」看成「独立」——相等才独立；另外注意本题三事件并非互斥，直接相加会得到 1.20，是错的。",
+     "rubric": [
+      {
+       "criterion": "写出三事件容斥公式并代入全部六个交集项",
+       "marks": 1
+      },
+      {
+       "criterion": "得到 P(A∪B∪C) = 0.92",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 P(A)P(B) = 0.20 并与 P(A∩B) = 0.15 比较",
+       "marks": 1
+      },
+      {
+       "criterion": "结论：不独立，并写出判定式依据",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "两小问各是一步公式应用，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U01-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "problem_solving",
+    "marks": 6,
+    "topic": "全概率定理与贝叶斯定理",
+    "prompt_en": "A retailer buys 60% of its components from supplier A1, 30% from A2 and 10% from A3. The probability that a component is defective is 0.05 if it comes from A1, 0.02 if it comes from A2 and 0.04 if it comes from A3. (a) Find the probability that a randomly selected component is defective. (b) Given that a component is defective, find the probability that it came from supplier A1. (c) Given that a component is defective, which supplier is most likely to have supplied it?",
+    "hint_zh": "先把 A1、A2、A3 当作互斥且穷尽的三支，用「先验 × 缺陷率」求缺陷总概率作分母，再逐支做贝叶斯。",
+    "answer": {
+     "approach_zh": "标准两步：全概率定理给分母，贝叶斯定理给每一支的后验概率。",
+     "steps_zh": [
+      "记 D = 缺陷事件；A₁、A₂、A₃ 互斥且穷尽且 P(Aᵢ)>0，满足全概率定理的划分要求（L1 p.68）。",
+      "(a) P(D) = P(A₁)P(D|A₁) + P(A₂)P(D|A₂) + P(A₃)P(D|A₃) = 0.60×0.05 + 0.30×0.02 + 0.10×0.04 = 0.030 + 0.006 + 0.004 = 0.040。",
+      "(b) 分子 = P(A₁)P(D|A₁) = 0.030；P(A₁|D) = 0.030 / 0.040 = 0.75（贝叶斯，L1 p.72）。",
+      "(c) 其余两支：P(A₂|D) = 0.006/0.040 = 0.15；P(A₃|D) = 0.004/0.040 = 0.10。",
+      "核对：0.75 + 0.15 + 0.10 = 1.00；0.75 最大，故缺陷件最可能来自 A₁。"
+     ],
+     "answer_zh": "(a) 缺陷概率 P(D) = 0.04；(b) P(A₁|缺陷) = 0.75；(c) 最可能来自供应商 A₁（0.75 > 0.15 > 0.10）。",
+     "answer_en": "(a) P(D) = P(A1)P(D|A1) + P(A2)P(D|A2) + P(A3)P(D|A3) = 0.60(0.05) + 0.30(0.02) + 0.10(0.04) = 0.030 + 0.006 + 0.004 = 0.040. (b) P(A1|D) = P(A1)P(D|A1)/P(D) = 0.030/0.040 = 0.75. (c) P(A2|D) = 0.006/0.040 = 0.15 and P(A3|D) = 0.004/0.040 = 0.10, so a defective component is most likely to have come from supplier A1.",
+     "check_zh": "自检两条：① 三个后验概率相加必须等于 1（0.75+0.15+0.10=1）；② 看到缺陷这一证据后，A₁ 的可信度应从先验 0.60 上升到 0.75（证据与 A₁ 有关就会提高它的权重），若算得比 0.60 还小，说明分母用错成别的量。",
+     "rubric": [
+      {
+       "criterion": "写出全概率展开 P(D)=Σ P(Aᵢ)P(D|Aᵢ) 并代入三支",
+       "marks": 2
+      },
+      {
+       "criterion": "得到分母 P(D) = 0.040",
+       "marks": 1
+      },
+      {
+       "criterion": "用贝叶斯得到 P(A₁|D) = 0.75",
+       "marks": 1
+      },
+      {
+       "criterion": "算出其余两支后验并给出「A₁ 最可能」的结论",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "三小问覆盖全概率＋贝叶斯的完整流程，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "概念, 程序, 推理",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U01-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "problem_solving",
+    "marks": 4,
+    "topic": "条件改变后的贝叶斯重算",
+    "mother_id": "U01-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "三支互斥划分、先验×似然÷全概率的结构与作答流程不变",
+     "changes": "A₃ 的缺陷率由 0.04 改为 0.40（一批新货被发现有质量问题），所求重点从「A₁ 的后验」变成「哪一支最可能是缺陷来源」",
+     "purpose": "训练先验与似然变化后重算分母，并理解「后验大的是先验×似然大」，而不是先验最大的那支"
+    },
+    "prompt_en": "The retailer in the previous question finds that the latest batch from supplier A3 has a much higher defect rate: the probability of a defective component is now 0.40 for A3, while it remains 0.05 for A1 and 0.02 for A2 (the purchase proportions are still 60%, 30% and 10%). (a) Find the probability that a randomly selected component is defective. (b) Given that a component is defective, find the probability that it came from each of A1, A2 and A3. (c) Which supplier is most likely to have supplied a defective component, and has the answer changed from the previous question?",
+    "hint_zh": "重算分母 P(D)；再逐支用「先验×缺陷率÷P(D)」；最后比较三支后验，看哪一支最大。",
+    "answer": {
+     "approach_zh": "条件变了，分母必须重算；三支后验的相对大小由「先验×缺陷率」决定。",
+     "steps_zh": [
+      "(a) P(D) = 0.60×0.05 + 0.30×0.02 + 0.10×0.40 = 0.030 + 0.008 + 0.040 = 0.078。",
+      "(b) P(A₁|D) = 0.030/0.078 = 0.3846；P(A₂|D) = 0.008/0.078 = 0.1026；P(A₃|D) = 0.040/0.078 = 0.5128。",
+      "(c) 0.5128 最大，故缺陷件最可能来自 A₃；母题中最大的是 A₁（0.75），结论已经反转。",
+      "核对：0.3846+0.1026+0.5128 = 1.0000。"
+     ],
+     "answer_zh": "(a) P(缺陷) = 0.078；(b) P(A₁|缺陷)=0.3846、P(A₂|缺陷)=0.1026、P(A₃|缺陷)=0.5128；(c) 现在最可能来自 A₃，与母题（A₁ 最高）相反。",
+     "answer_en": "(a) P(D) = 0.60(0.05) + 0.30(0.02) + 0.10(0.40) = 0.030 + 0.008 + 0.040 = 0.078. (b) P(A1|D) = 0.030/0.078 = 0.385, P(A2|D) = 0.008/0.078 = 0.103, P(A3|D) = 0.040/0.078 = 0.513. (c) Supplier A3 is now the most likely source of a defective component; this reverses the answer in the previous question, where A1 was the most likely source because it had the largest prior probability.",
+     "check_zh": "自检：① 三支后验之和应等于 1（0.385+0.103+0.513=1.001 为四舍五入误差）；② 后验大小看的是「先验×缺陷率」：A₃ 是 0.10×0.40=0.040，A₁ 是 0.60×0.05=0.030，A₃ 反超；③ 若仍沿用母题的分母 0.040 会得到后验之和大于 1，这是分母没重算的信号。",
+     "rubric": [
+      {
+       "criterion": "用新的缺陷率重算分母 P(D) = 0.078",
+       "marks": 1
+      },
+      {
+       "criterion": "得到三支后验 0.3846 / 0.1026 / 0.5128",
+       "marks": 2
+      },
+      {
+       "criterion": "结论：A₃ 最可能，并指出与母题结论相反及原因",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "与母题同结构但换条件并要求结论反转，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序, 推理, 应用",
+     "cognitive": "analyze, evaluate"
+    }
+   },
+   {
+    "id": "U01-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 4,
+    "topic": "找出并改正贝叶斯与独立性判断的错误",
+    "mother_id": "U01-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题的三支先验与缺陷率，以及全概率＋贝叶斯的正确框架",
+     "changes": "给出一份含三处错误的作答，要求逐条诊断并写出正确解",
+     "purpose": "训练自查：分母是否列全、后验是否在 0 与 1 之间、互斥与独立是否混淆"
+    },
+    "prompt_en": "A student answers the component-supplier question (P(A1)=0.60, P(A2)=0.30, P(A3)=0.10; defect rates 0.05, 0.02 and 0.04) as follows: 'P(D) = 0.60x0.05 + 0.30x0.02 = 0.036, so P(A1|D) = 0.030/0.036 = 0.833. Also, since P(A1)xP(A2) = 0.18 and P(A∩B) = 0.18, events A1 and A2 are independent.' Identify every error in the student's solution and write the correct working.",
+    "hint_zh": "逐行检查：分母里有几支？后验会不会大于先验？第三句里的「A∩B」到底该是哪一个交集？",
+    "answer": {
+     "approach_zh": "三处错误各对应课件的一个要点：全概率要列全分支、互斥与独立不能混、判定式要用对交集。",
+     "steps_zh": [
+      "错误 1（分母漏一支）：全概率必须把 A₃ 也算进去，正确 P(D) = 0.60×0.05 + 0.30×0.02 + 0.10×0.04 = 0.040，而不是 0.036。",
+      "错误 2（后验随之算错）：P(A₁|D) = 0.030/0.040 = 0.75，不是 0.833；0.833 反而大于 A₁ 的先验 0.60，属于不合理结果。",
+      "错误 3（独立判断用错交集）：A₁ 与 A₂ 是两个供应商，一个元件只能来自其中一个，所以 A₁∩A₂ = ∅，P(A₁∩A₂) = 0；两者互斥而不是独立。",
+      "正确独立性写法：独立要满足 P(A₁∩A₂) = P(A₁)P(A₁) = 0.18，实际 P(A₁∩A₂)=0 ≠ 0.18，所以不独立（互斥必不独立，L1 p.39）。"
+     ],
+     "answer_zh": "三处错误：① 全概率漏掉 A₃ 这一支，分母应为 0.040；② 后验随之算错，正确为 0.75；③ A₁ 与 A₂ 互斥而非独立，P(A₁∩A₂)=0，不等于 P(A₁)P(A₂)=0.18。",
+     "answer_en": "The student's solution has three errors. (1) The total probability omits supplier A3: P(D) = 0.60(0.05) + 0.30(0.02) + 0.10(0.04) = 0.040, not 0.036. (2) Hence the posterior is wrong: P(A1|D) = 0.030/0.040 = 0.75, not 0.833 (a posterior of 0.833 would even exceed the prior of 0.60, which is impossible here). (3) A1 and A2 are not independent: a component can only come from one supplier, so A1∩A2 is the empty set and P(A1∩A2) = 0, whereas P(A1)P(A2) = 0.18. The two supplier events are mutually exclusive, not independent.",
+     "check_zh": "自检：① 正确解的后验 0.75 要小于 1 且大于先验 0.60；② 三个后验相加为 1；③ 看到「A∩B」先确认是哪两个事件——A₁ 与 A₂ 来自不同供应商，属互斥。",
+     "rubric": [
+      {
+       "criterion": "指出全概率漏掉 A₃ 分支并给出正确 P(D) = 0.040",
+       "marks": 1
+      },
+      {
+       "criterion": "给出正确后验 P(A₁|D) = 0.75",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 A₁ 与 A₂ 互斥而非独立，P(A₁∩A₂) = 0 ≠ 0.18",
+       "marks": 1
+      },
+      {
+       "criterion": "完整写出正确解（含三支后验或核验）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "三处错误分别对应 L1 p.39、p.68 的课件要点，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "概念, 推理",
+     "cognitive": "analyze, evaluate"
+    }
+   },
+   {
+    "id": "U01-Q06",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "marks": 4,
+    "topic": "PMF 概念迁移：相同端点与均值是否意味相同分布",
+    "mother_id": "U01-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "母题所学的概率语言与 PMF 定义",
+     "changes": "从供应商缺陷率的条件概率计算，换成判断两个业务分布在统计量上相同是否等于分布相同，并要求给出具体反例",
+     "purpose": "把母题的「先验/似然」框架换成「矩与端点 vs 整个分布」，迁移到往年卷 Q4 的概念问法"
+    },
+    "prompt_en": "A retailer compares the daily customer satisfaction ratings (on a scale of 1 to 5) collected in two months. The two months have the same minimum rating (1), the same maximum rating (5) and the same mean rating. Can you conclude that the two distributions of ratings are identical? Explain what a probability mass function is and justify your answer.",
+    "hint_zh": "先给 PMF 定义，再说端点与均值固定了什么、没固定什么，最后用两个具体 PMF 验证「均值相同但 PMF 不同」。",
+    "answer": {
+     "approach_zh": "照往年 Exam A Q4 的官方答案结构：定义 + No + 形状可能不同 + 一个具体反例。",
+     "steps_zh": [
+      "PMF 定义（L1 p.22）：The PMF of X is a function that maps each possible value of X to its probability。",
+      "官方答案措辞（Exam A Q4）：No. These two variable may have different variance and different shape.",
+      "理由：相同的最小值、最大值与均值只固定了三个量，整个 PMF 仍可不同（课件未讲 E[X] 与 Var(X) 公式，所以用「形状/方差可能不同」表述最安全）。",
+      "反例（支撑集同为 {1,2,3,4,5}）：月份一 PMF = (0.1, 0.2, 0.3, 0.3, 0.1)，均值 = 0.1×1+0.2×2+0.3×3+0.3×4+0.1×5 = 0.1+0.4+0.9+1.2+0.5 = 3.1。",
+      "月份二 PMF = (0.2, 0.1, 0.3, 0.2, 0.2)，均值 = 0.2×1+0.1×2+0.3×3+0.2×4+0.2×5 = 0.2+0.2+0.9+0.8+1.0 = 3.1；两者端点与均值完全相同，但 PMF 明显不同。"
+     ],
+     "answer_zh": "不能。PMF 是把离散随机变量的每个可能取值映射到其概率的函数；两个变量可以有不同的方差和不同的形状。相同最小值、最大值与期望只固定了三个量：反例中两个 PMF 在 {1,…,5} 上端点相同、均值同为 3.1，却完全不同的概率分布。",
+     "answer_en": "No. A probability mass function is a function that gives the probability that a discrete random variable is equal to a certain value. These two variables may have different variance and different shape. Having the same minimum, the same maximum and the same expected value only fixes three quantities; it does not fix the whole probability mass function. For example, on the support {1,2,3,4,5} the PMF of the first month could be (0.1, 0.2, 0.3, 0.3, 0.1) and the PMF of the second month (0.2, 0.1, 0.3, 0.2, 0.2); both have minimum 1, maximum 5 and mean 3.1, yet they are different distributions.",
+     "check_zh": "自检：① 两个 PMF 各自求和都要等于 1（0.1+0.2+0.3+0.3+0.1=1；0.2+0.1+0.3+0.2+0.2=1）；② 两个均值都算成 3.1 才算反例成立；③ 不要写 Var(X) 或 E[X] 的公式冒充课件内容，用「形状/方差可能不同」的官方措辞。",
+     "rubric": [
+      {
+       "criterion": "写出 PMF 的定义（每个取值对应的概率）",
+       "marks": 1
+      },
+      {
+       "criterion": "回答 No，并说明端点与期望相同不足以决定整个 PMF（形状/方差可能不同）",
+       "marks": 1
+      },
+      {
+       "criterion": "给出两组具体的 PMF 作为反例",
+       "marks": 1
+      },
+      {
+       "criterion": "验证两组 PMF 的最小值、最大值与均值相同但概率分配不同",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "对应往届 Exam A Q4 的真实问法，反例数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.85,
+     "knowledge": "概念, 应用",
+     "cognitive": "evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "不看答案能写 PMF 的定义与两条条件，并说明它与 PDF 的分工",
+   "能独立完成一题全概率 + 贝叶斯计算，且分母列出全部互斥分支、结果核验能对上",
+   "能辨认「互斥 vs 独立」「相同端点均值 ≠ 相同分布」这两类最常考的概念陷阱"
+  ]
+ },
+ {
+  "id": "U02",
+  "title_zh": "描述统计",
+  "title_en": "Descriptive Statistics",
+  "scope": "core",
+  "lecture": "L2 p.1–p.81",
+  "weight": "约 2–3 分",
+  "prerequisites": [
+   "U01"
+  ],
+  "goals": [
+   "能判断一列数据是定类还是定量，并说明「用数字编码分类」为什么不改变这一点",
+   "能按课件的 Method 2 算出四分位、五数概括与 IQR，并据此判定离群值",
+   "能正确区分样本方差（除以 n−1）与总体方差（除以 n），并说明均值与中位数的抗离群差别"
+  ],
+  "intuition": "任何分析的第一步都是把一堆原始记录讲成一个关于「中心」和「离散程度」的故事。管理层真正要看的往往不是平均数，而是那个不会被人为拉高的中间水平，以及有没有被忽略的极端值。",
+  "terms": [
+   {
+    "zh": "定类变量",
+    "en": "Categorical variable",
+    "def": "「divides the cases into groups, placing each case into exactly one of two or more categories」（L2 p.18）",
+    "confuse": "用数字编码类别仍然是定类：「We may use numbers to code the categories of a categorical variable, but this does not make the variable quantitative」（L2 p.18）"
+   },
+   {
+    "zh": "定量变量",
+    "en": "Quantitative variable",
+    "def": "「measures or records a numerical quantity for each case」，数值运算（求和、平均）对其有意义（L2 p.18）",
+    "confuse": "ID 列既非定量也非定类，只是参照用（L2 p.19）"
+   },
+   {
+    "zh": "中位数",
+    "en": "Median (m)",
+    "def": "排序后的中间值；偶数个取中间两个的平均（L2 p.60–62）；「The median is resistant, while the mean is not」（L2 p.72）",
+    "confuse": "中位数抗离群，均值不抗（L2 p.72 心率 82.2→100.6 而中位数仍为 80）"
+   },
+   {
+    "zh": "四分位",
+    "en": "Quartiles (Q1, Q3)",
+    "def": "Q1 = 中位数以下部分的中位数，Q3 = 中位数以上部分的中位数（L2 p.63）；本课程采用 Method 2（L2 p.65）",
+    "confuse": "Method 2 的切法：偶数个 → 上下各取一半不含中间两个；奇数个 → 中位数同时放进上下半组（L2 p.66–67）"
+   },
+   {
+    "zh": "五数概括",
+    "en": "Five-number summary",
+    "def": "(min, Q1, median, Q3, max)（L2 p.63）",
+    "confuse": "箱线图就是五数概括加 1.5·IQR 的须线规则（L2 p.64）"
+   },
+   {
+    "zh": "极差",
+    "en": "Range (R)",
+    "def": "R = max − min（L2 p.63）；课件明问「Is the range resistant to outliers? No!」",
+    "confuse": "极差只用两个极端值，一点离群值就能改变它；IQR 才抗离群"
+   },
+   {
+    "zh": "四分位距",
+    "en": "Interquartile range (IQR)",
+    "def": "IQR = Q3 − Q1（L2 p.63）；「Is the IQR resistant to outliers? Yes!」",
+    "confuse": "离群值判定式用的是 Q1−1.5·IQR 与 Q3+1.5·IQR（Exam A p.8）"
+   },
+   {
+    "zh": "样本标准差与总体标准差",
+    "en": "Sample SD (s) and population SD (σ)",
+    "def": "s = √(Σ(xᵢ−x̄)²/(n−1))；σ = √(Σ(xᵢ−x̄)²/n)（L2 p.77）",
+    "confuse": "样本除 n−1、总体除 n，这是最常错的一处"
+   },
+   {
+    "zh": "统计推断",
+    "en": "Statistical inference",
+    "def": "「the process of using data from a sample to gain information about the population」（L2 p.29）",
+    "confuse": "抽样偏差：抽样方法使样本在某方面偏离总体（L2 p.32）"
+   }
+  ],
+  "principles": [
+   {
+    "title": "变量类型决定哪些统计量有意义",
+    "body": "先判类型再算数：定类变量只谈频数与比例，定量变量才谈均值与标准差；用数字编码分类不会使它变成定量变量。",
+    "formula": "—",
+    "conditions": "ID 列是参照用的，既非定量也非定类（L2 p.19）"
+   },
+   {
+    "title": "集中趋势与抗离群性",
+    "body": "对称分布下 mean = median；偏态分布下「the mean will be more pulled towards the direction of skewness」（L2 p.71）。中位数抗离群，均值不抗（L2 p.72）。收入类问题用中位数：香港人均财富均值 US$489,260、中位数 US$146,890（L2 p.73）。",
+    "formula": "x̄ = Σxᵢ/n；m = 排序后中间值（偶数个取中间两个的平均）",
+    "conditions": "众数是出现频次最高的值（L2 p.63）；课件未给偏度系数公式，只有定性描述"
+   },
+   {
+    "title": "四分位 Method 2（本课程的切法）",
+    "body": "课件 p.65 明确「We adopt Method2 in this course」。偶数个：下半天取前 n/2 个、上半天取后 n/2 个，中间两个只用来求中位数（L2 p.67：7,15,36 | 36,39 | 39,40,41 → Q1=15, m=37.5, Q3=40）。奇数个：中位数同时放进上下半组（L2 p.66：6,7,15,36,39,40 | 40,41,42,43,47,49 → Q1=25.5, m=40, Q3=42.5）。",
+    "formula": "Q1 = median(下半组)；Q3 = median(上半组)",
+    "conditions": "课件练习答案（L2 p.69–70）：DataSet1 (1,3,5,6,9,11,12,13,19,21,22,32) → Q1=5.5, M=11.5, Q3=20；DataSet2 (6,9,11,12,13,19,21,22,32) → Q1=11, M=13, Q3=21"
+   },
+   {
+    "title": "离散程度：极差、IQR 与方差",
+    "body": "极差只用两个极端值，对离群值毫无抵抗力；IQR 只看中间一半数据，抗离群；方差给出整体离散程度，但样本与总体的除数不同。",
+    "formula": "R = max − min；IQR = Q3 − Q1；s² = Σ(xᵢ−x̄)²/(n−1)；σ² = Σ(xᵢ−x̄)²/n",
+    "conditions": "公式表同款（L2 p.77；Exam A p.8）：sample variance 除以 n−1，population variance 除以 n"
+   },
+   {
+    "title": "箱线图与 1.5·IQR 离群规则",
+    "body": "箱体从 Q1 延伸到 Q3，须线延伸到不超过界限的最极端数据点，超过界限的观测单独画点。课件例（L2 p.64）：五数概括 (1,8,12,16,40)，Q1=8、Q3=16、IQR=8，下界 = 8−1.5×8 = −4，上界 = 16+1.5×8 = 28。",
+    "formula": "离群值：xᵢ < Q1 − 1.5·IQR 或 xᵢ > Q3 + 1.5·IQR",
+    "conditions": "上例中 40 > 28，故 40 是离群值，须线止于不超过 28 的最极端数据点（Exam A p.8 公式表）"
+   }
+  ],
+  "demo": {
+   "title": "示范：课件哺乳动物寿命例的五数概括与离群值",
+   "steps": [
+    "课件给出的五数概括是 (1, 8, 12, 16, 40)（L2 p.64），即 min=1、Q1=8、m=12、Q3=16、max=40。",
+    "IQR = Q3 − Q1 = 16 − 8 = 8。",
+    "下界 = Q1 − 1.5·IQR = 8 − 12 = −4；上界 = Q3 + 1.5·IQR = 16 + 12 = 28。",
+    "最大观测 40 > 28，因此 40 属于离群值，单独画点；须线只延伸到不超过 −4 与 28 的最极端数据点。",
+    "对照 L2 p.72：同样五个数若把 108 换成 200，均值从 82.2 跳到 100.6，中位数仍是 80——箱线图/IQR 对极端值不敏感，均值敏感。"
+   ],
+   "note": "通用步骤：先排好序 → 求中位数并按 Method 2 切上下半组 → Q1、Q3 → IQR → 1.5·IQR 界限 → 判定离群值 → 画五数概括。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "样本方差除以 n（写成 Σ(xᵢ−x̄)²/n）",
+    "why": "课件 L2 p.77 与公式表（Exam A p.8）都写明：样本方差除以 n−1，总体方差才除以 n",
+    "right": "先用 SS = Σ(xᵢ−x̄)²，再除以 n−1 得 s²、除以 n 得 σ²，并在答案里写清分母"
+   },
+   {
+    "wrong": "奇数个数据求四分位时把中位数从上下半组里都去掉",
+    "why": "课件 Method 2（L2 p.65–67）：奇数个时中位数同时进入上下半组；例 6,7,15,36,39,40 | 40,41,42,43,47,49 → Q1=25.5, Q3=42.5",
+    "right": "偶数个 → 各取一半；奇数个 → 中位数两边都用，写出半组数据让阅卷老师看到切法"
+   },
+   {
+    "wrong": "偶数个数据的中位数只取一个中间值",
+    "why": "课件 L2 p.60：偶数个时取中间两个的平均（L2 p.67 例：m=37.5）",
+    "right": "写出 (中间两个之和)/2"
+   },
+   {
+    "wrong": "用极差衡量离散程度并声称它稳健",
+    "why": "课件明问「Is the range resistant to outliers? No!」（L2 p.63），IQR 才是 Yes",
+    "right": "离群值多的数据用 IQR，并画出 1.5·IQR 界限"
+   },
+   {
+    "wrong": "因为类别是用 1、2、3 编码的，就对它求平均值",
+    "why": "L2 p.18 明写「We may use numbers to code the categories of a categorical variable, but this does not make the variable quantitative」",
+    "right": "定类变量只谈频数与比例；ID 列（L2 p.19）连比例都没有意义"
+   },
+   {
+    "wrong": "给出偏度系数公式或皮尔逊相关系数当作课件内容",
+    "why": "课件只有对称/偏态/钟形的定性描述（L2 p.81），没有偏度系数公式，也没有相关/回归（notes §9.7）",
+    "right": "课件未讲，不要写进答案；只写「mean = median（对称）」与「均值被拉向偏斜方向」"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U02-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "定类与定量变量、ID 列",
+    "prompt_en": "Explain the difference between a categorical variable and a quantitative variable. Does coding categories with numbers (for example, 1 for male and 2 for female) make the variable quantitative? What about an ID column?",
+    "hint_zh": "先抄课件两句定义，再回答「数字编码」和「ID 列」这两个追问。",
+    "answer": {
+     "approach_zh": "这是课件 L2 p.18–19 的原意复述，答题时把课件原句写出来最稳。",
+     "steps_zh": [
+      "定类变量：「divides the cases into groups, placing each case into exactly one of two or more categories」（L2 p.18），例：gender、smoke、award。",
+      "定量变量：「measures or records a numerical quantity for each case」，数值运算对其有意义，例：exercise、TV、GPA、Pulse（L2 p.18–19）。",
+      "数字编码不改变类型：「We may use numbers to code the categories of a categorical variable, but this does not make the variable quantitative」（L2 p.18），所以 gender 记成 1/2 仍是定类。",
+      "ID 列：「the ID column is neither a quantitative nor a categorical variable. A dataset often has a column with names or ID numbers that are for reference only.」（L2 p.19）。"
+     ],
+     "answer_zh": "定类变量把每个个案归入两个或更多类别之一；定量变量为每个个案记录可作数值运算的数量。用数字编码类别不会把定类变量变成定量变量（例如 gender 记成 1/2 仍是定类）；ID 列既不是定量也不是定类，只是供参照之用。",
+     "answer_en": "A categorical (qualitative) variable divides the cases into groups, placing each case into exactly one of two or more categories, such as gender, smoke or award. A quantitative (numerical) variable measures or records a numerical quantity for each case, so that operations like adding and averaging make sense, such as exercise, TV, GPA and pulse. Coding the categories of a categorical variable with numbers does not make the variable quantitative - gender is still categorical even if it is recorded as 1 for male and 2 for female. The ID column is neither a quantitative nor a categorical variable; it holds names or ID numbers that are for reference only.",
+     "check_zh": "自检：有没有回答「数字编码不改变类型」这一句（这是课件的反直觉点）；ID 列要答「既非定量也非定类」，不要写成「定类」。",
+     "rubric": [
+      {
+       "criterion": "给出定类变量与定量变量的定义（各自一句）",
+       "marks": 1
+      },
+      {
+       "criterion": "明确指出数字编码不使定类变量变成定量变量",
+       "marks": 1
+      },
+      {
+       "criterion": "指出 ID 列既非定量也非定类，仅供参照",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "直接对应 L2 p.18–19 两页内容，无实测数据，为教学估计",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U02-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 4,
+    "topic": "五数概括、IQR 与离群值",
+    "prompt_en": "The following ordered data set of monthly sales (in HK$'000) is given: 1, 3, 5, 6, 9, 11, 12, 13, 19, 21, 22, 32. (a) Compute the median, Q1 and Q3 using the method adopted in this course. (b) Compute the IQR. (c) Compute the outlier fences and state whether any observation is an outlier. (d) Write the five-number summary.",
+    "hint_zh": "偶数个数据：下半天取前 6 个、上半天取后 6 个，中间两个只用来算中位数；然后 IQR = Q3 − Q1，界限 = Q1 − 1.5·IQR 与 Q3 + 1.5·IQR。",
+    "answer": {
+     "approach_zh": "照 Method 2 的切法算四分位，再用 1.5·IQR 规则判离群值。",
+     "steps_zh": [
+      "n = 12（偶数），中位数 m = (11+12)/2 = 11.5（课件 L2 p.60：偶数个取中间两个的平均）。",
+      "下半组 = 1,3,5,6,9,11 → Q1 = (5+6)/2 = 5.5；上半组 = 12,13,19,21,22,32 → Q3 = (19+21)/2 = 20。",
+      "IQR = Q3 − Q1 = 20 − 5.5 = 14.5。",
+      "下界 = Q1 − 1.5·IQR = 5.5 − 21.75 = −16.25；上界 = Q3 + 1.5·IQR = 20 + 21.75 = 41.75。",
+      "全部 12 个观测都落在 [−16.25, 41.75] 内，故没有离群值；五数概括 = (1, 5.5, 11.5, 20, 32)。"
+     ],
+     "answer_zh": "(a) m = 11.5、Q1 = 5.5、Q3 = 20；(b) IQR = 14.5；(c) 界限为 −16.25 与 41.75，没有离群值；(d) 五数概括 = (1, 5.5, 11.5, 20, 32)。",
+     "answer_en": "(a) Using the method adopted in this course, the lower half is 1, 3, 5, 6, 9, 11 so Q1 = (5+6)/2 = 5.5; the upper half is 12, 13, 19, 21, 22, 32 so Q3 = (19+21)/2 = 20; the median is (11+12)/2 = 11.5. (b) IQR = Q3 - Q1 = 20 - 5.5 = 14.5. (c) The fences are Q1 - 1.5(IQR) = 5.5 - 21.75 = -16.25 and Q3 + 1.5(IQR) = 20 + 21.75 = 41.75; all twelve observations lie inside the fences, so there are no outliers. (d) The five-number summary is (1, 5.5, 11.5, 20, 32).",
+     "check_zh": "自检：① 中位数 11.5 处在下半组 6 个值与上半组 6 个值之间，两个 11.5 都要出现在答案里才算对称；② IQR = 20 − 5.5 = 14.5（不要写成 20 − 11.5）；③ 界限用 1.5 倍 IQR 而不是 IQR；④ 再用课件练习答案核对：DataSet1 的 Q1=5.5, M=11.5, Q3=20（L2 p.69）。",
+     "rubric": [
+      {
+       "criterion": "给出中位数 11.5 并说明偶数个取中间两个的平均",
+       "marks": 1
+      },
+      {
+       "criterion": "按 Method 2 切出上下半组并得到 Q1 = 5.5、Q3 = 20",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 IQR = 14.5 及界限 −16.25 与 41.75",
+       "marks": 1
+      },
+      {
+       "criterion": "判定无离群值并写出五数概括 (1, 5.5, 11.5, 20, 32)",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "用课件练习原数据，答案与 L2 p.69 可逐项核对，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U02-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "problem_solving",
+    "marks": 8,
+    "topic": "完整描述统计报告（含 Method 2 四分位与样本方差）",
+    "prompt_en": "A small retail chain records its monthly revenue (in HK$'000) for nine months: 12, 15, 18, 22, 25, 31, 34, 40, 88. (a) Compute the mean and the median. (b) Compute Q1 and Q3 using the method adopted in this course. (c) Compute the IQR, the outlier fences, and identify any outlier. (d) Compute the sample variance and sample standard deviation. If these nine months were the entire population rather than a sample, what would the population variance be?",
+    "hint_zh": "先看中位数落在第几位：n = 9 是奇数，课件 Method 2 要把中位数同时放进上下半组；方差记得样本除 n−1、总体除 n。",
+    "answer": {
+     "approach_zh": "按课件顺序走一遍完整描述统计：中心 → 四分位 → 离散 → 离群值 → 方差。",
+     "steps_zh": [
+      "(a) 均值 x̄ = (12+15+18+22+25+31+34+40+88)/9 = 285/9 = 31.67；中位数 m = 第 5 个值 = 25。",
+      "(b) n = 9 为奇数，Method 2 把中位数 25 同时放进上下半组：下半组 12,15,18,22,25 → Q1 = 18；上半组 25,31,34,40,88 → Q3 = 34。",
+      "(c) IQR = 34 − 18 = 16；下界 = 18 − 1.5×16 = −6；上界 = 34 + 1.5×16 = 58；88 > 58，故 88 是离群值。极差 = 88 − 12 = 76。",
+      "(d) SS = Σ(xᵢ−x̄)² = 4238.00；样本方差 s² = 4238/(9−1) = 529.75，s = √529.75 = 23.02。",
+      "(d) 若这九个月就是全部总体：总体方差 σ² = 4238/9 = 470.89，σ = 21.70。",
+      "解读：均值 31.67 被离群值 88 拉高，中位数 25 更能代表典型月份（L2 p.71–73）。"
+     ],
+     "answer_zh": "(a) 均值 31.67、中位数 25；(b) Q1 = 18、Q3 = 34；(c) IQR = 16，界限 −6 与 58，88 是离群值，极差 76；(d) 样本方差 529.75、样本标准差 23.02；总体方差 470.89、总体标准差 21.70。",
+     "answer_en": "(a) The mean is (12+15+18+22+25+31+34+40+88)/9 = 285/9 = 31.67 and the median is the fifth ordered value, 25. (b) There are nine observations, so under the method adopted in this course the median (25) is placed in both halves: the lower half is 12, 15, 18, 22, 25 giving Q1 = 18, and the upper half is 25, 31, 34, 40, 88 giving Q3 = 34. (c) IQR = 34 - 18 = 16, so the fences are Q1 - 1.5(IQR) = 18 - 24 = -6 and Q3 + 1.5(IQR) = 34 + 24 = 58; the value 88 exceeds 58 and is therefore an outlier. The range is 88 - 12 = 76. (d) The sum of squared deviations is 4238, so the sample variance is 4238/(9-1) = 529.75 and the sample standard deviation is 23.02. If the nine months were the whole population, the population variance would be 4238/9 = 470.89 and the population standard deviation 21.70. The mean (31.67) is pulled upwards by the outlier, so the median (25) better describes a typical month.",
+     "check_zh": "自检：① 四分位必须写出两个半组（12,15,18,22,25 与 25,31,34,40,88）才算 Method 2 的证据；② 离群值判定用 1.5·IQR = 24，58 < 88 成立；③ 方差除数：SS = 4238 → 除 8 得 529.75（样本）、除 9 得 470.89（总体），两个数不能混；④ 交叉验证：均值 31.67 > 中位数 25 且存在高端离群值，说明右偏。",
+     "rubric": [
+      {
+       "criterion": "算出均值 31.67 与中位数 25",
+       "marks": 2
+      },
+      {
+       "criterion": "按 Method 2（奇数个、中位数入两半组）得 Q1 = 18、Q3 = 34 并写出半组",
+       "marks": 2
+      },
+      {
+       "criterion": "算出 IQR = 16、界限 −6 与 58，并判定 88 为离群值",
+       "marks": 2
+      },
+      {
+       "criterion": "给出样本方差 529.75（除以 n−1）与总体方差 470.89（除以 n）",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "覆盖五数概括与两种方差除数，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序, 应用",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U02-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "marks": 4,
+    "topic": "条件改变后重算：删去离群月份",
+    "mother_id": "U02-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "Method 2 的四分位切法、1.5·IQR 离群规则与「样本除 n−1」的方差约定",
+     "changes": "删去被确认异常的 88 这一月，样本量 9 → 8，四分位切法由奇数个变成偶数个，并新增「该向管理层汇报哪个指标」的判断题",
+     "purpose": "训练数据条件变化后重算，并理解离群值如何同时改变均值与离散程度"
+    },
+    "prompt_en": "The chain confirms that the branch reporting 88 closed at the end of that month, so that month is removed from the record. The remaining eight monthly revenues (in HK$'000) are 12, 15, 18, 22, 25, 31, 34, 40. (a) Compute the mean, median, Q1, Q3 and IQR of the remaining data. (b) Are there any outliers left? (c) Which measure would you report to the management to describe a typical month, and why?",
+    "hint_zh": "现在是偶数个：下半组取前 4 个、上半组取后 4 个，中间两个只用来算中位数；再用 1.5·IQR 查离群值。",
+    "answer": {
+     "approach_zh": "重算整套描述统计，并回答「用均值还是中位数」这个课件反复强调的业务问题。",
+     "steps_zh": [
+      "(a) 均值 = (12+15+18+22+25+31+34+40)/8 = 197/8 = 24.63；中位数 = (22+25)/2 = 23.5。",
+      "(a) n = 8 为偶数：下半组 12,15,18,22 → Q1 = (15+18)/2 = 16.5；上半组 25,31,34,40 → Q3 = (31+34)/2 = 32.5。",
+      "(a) IQR = 32.5 − 16.5 = 16。",
+      "(b) 界限：16.5 − 24 = −7.5 与 32.5 + 24 = 56.5；八个观测全部落在界内，没有离群值。",
+      "(c) 离群值消失后均值 24.63 与中位数 23.5 接近，分布已大致对称，所以汇报均值 24.63（HK$24,630）是可以接受的；不过若仍担心单月波动，可同时给出中位数 23.5 与极差 28。",
+      "对照母题：删去 88 后均值由 31.67 降到 24.63，中位数由 25 几乎不变（23.5），说明变动全部来自那个极端月份（L2 p.72 的抗离群性）。"
+     ],
+     "answer_zh": "(a) 均值 24.63、中位数 23.5、Q1 = 16.5、Q3 = 32.5、IQR = 16；(b) 界限 −7.5 与 56.5，没有离群值；(c) 此时均值与中位数接近，可用均值 24.63 汇报典型月份，同时给出中位数以防波动。",
+     "answer_en": "(a) The mean is 197/8 = 24.63 and the median is (22+25)/2 = 23.5. With eight observations the lower half is 12, 15, 18, 22 so Q1 = (15+18)/2 = 16.5, and the upper half is 25, 31, 34, 40 so Q3 = (31+34)/2 = 32.5; IQR = 32.5 - 16.5 = 16. (b) The fences are 16.5 - 1.5(16) = -7.5 and 32.5 + 1.5(16) = 56.5, so all eight observations lie inside the fences and there is no outlier left. (c) With the outlier removed the mean (24.63) and the median (23.5) are close, so the distribution is roughly symmetric and the mean of 24.63 (HK$24,630) may be reported as the typical monthly revenue; the median can be quoted alongside it as a safeguard. Note that removing the outlier moved the mean from 31.67 to 24.63 while the median barely changed from 25 to 23.5, which is exactly the resistance of the median to extreme values.",
+     "check_zh": "自检：① 偶数个数据的下半组是前 4 个（12,15,18,22），不是前 5 个；② 母题到本题的中位数只从 25 变到 23.5，均值却从 31.67 变到 24.63——这个对比说明「中位数抗离群」；③ 界限用 1.5×IQR = 24。",
+     "rubric": [
+      {
+       "criterion": "按偶数个切法得到 Q1 = 16.5、Q3 = 32.5，并写出两个半组",
+       "marks": 1
+      },
+      {
+       "criterion": "给出均值 24.63 与中位数 23.5",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 IQR = 16、界限 −7.5 与 56.5，并判定无离群值",
+       "marks": 1
+      },
+      {
+       "criterion": "回答汇报哪个指标并说明理由（均值与中位数接近、可同时给出中位数）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "条件改变后奇偶切法切换，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序, 应用",
+     "cognitive": "apply, evaluate"
+    }
+   },
+   {
+    "id": "U02-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 4,
+    "topic": "找出并改正四分位切法与方差除数的错误",
+    "mother_id": "U02-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题的数据与 1.5·IQR 离群规则",
+     "changes": "给出一份含两处错误的作答（奇数个四分位切法、方差除数），要求逐条诊断并写出正确解",
+     "purpose": "训练自查两个最常错的点：Method 2 的半组切法与 n−1 除数"
+    },
+    "prompt_en": "A student analyses the nine monthly revenues 12, 15, 18, 22, 25, 31, 34, 40, 88 and writes: 'Q1 = 16.5 and Q3 = 37 (I took the median of the four values below the median and the four values above the median). The variance of the data is 470.89 because I divided the sum of squared deviations by 9. The data is fine, no outliers.' Identify every error and write the correct results.",
+    "hint_zh": "两处错误：① 9 是奇数，课件 Method 2 要求中位数同时进入上下半组；② 样本方差要除以 n−1。离群值那一问也请重算。",
+    "answer": {
+     "approach_zh": "逐条对照课件规则诊断，再用正确方法把整题重做一遍。",
+     "steps_zh": [
+      "错误 1（奇数个的四分位切法）：课件 Method 2 在 n 为奇数时把中位数同时放进上下半组（L2 p.66）。学生把中位数 25 从两半组都去掉，得到 Q1 = median(12,15,18,22) = 16.5、Q3 = median(31,34,40,88) = 37。",
+      "正确切法：下半组 12,15,18,22,25 → Q1 = 18；上半组 25,31,34,40,88 → Q3 = 34。",
+      "错误 2（方差除数）：除以 n = 9 得到的是总体方差 σ² = 470.89（以及 σ = 21.70）；样本方差要除以 n−1 = 8，得 s² = 529.75、s = 23.02（L2 p.77；Exam A p.8）。",
+      "错误 3（离群值结论）：用正确的 Q1 = 18、Q3 = 34，IQR = 16，界限为 −6 与 58；88 > 58，所以 88 是离群值，「no outliers」是错的。",
+      "另外注意：极差 76 也会被同一个离群值放大，若要稳健的离散程度应报告 IQR = 16（L2 p.63–64）。"
+     ],
+     "answer_zh": "三处错误：① 奇数个（n=9）时 Method 2 要求中位数同时进入上下半组，正确 Q1 = 18、Q3 = 34（不是 16.5 与 37）；② 样本方差要除以 n−1，正确 s² = 529.75、s = 23.02，除以 9 得到的 470.89 是总体方差；③ 88 是离群值（界限为 −6 与 58），「没有离群值」的结论错误。",
+     "answer_en": "There are three errors. (1) Quartiles: with nine observations the method adopted in this course places the median (25) in both halves, so the lower half is 12, 15, 18, 22, 25 giving Q1 = 18 and the upper half is 25, 31, 34, 40, 88 giving Q3 = 34, not 16.5 and 37. (2) Variance: dividing by n = 9 gives the population variance, 470.89 with sigma = 21.70; the sample variance must divide by n - 1 = 8, giving s-squared = 529.75 and s = 23.02. (3) Outliers: with Q1 = 18 and Q3 = 34 the IQR is 16 and the fences are -6 and 58, so 88 > 58 is an outlier and the claim that there are no outliers is wrong. For a robust measure of spread the IQR of 16 is preferable to the range of 76, which the same outlier inflates.",
+     "check_zh": "自检：① 四分位那一步必须写出两个半组，否则看不出 Method 2；② 方差要同时看到 529.75（÷8）与 470.89（÷9）并说明哪个是样本；③ 离群值重算后 88 > 58，原结论不成立。",
+     "rubric": [
+      {
+       "criterion": "指出奇数个时 Method 2 的半组切法错误，并给出正确 Q1 = 18、Q3 = 34",
+       "marks": 2
+      },
+      {
+       "criterion": "指出方差除数错误，给出样本方差 529.75（÷n−1）并说明 ÷n 得总体方差",
+       "marks": 1
+      },
+      {
+       "criterion": "重算离群值判定（界限 −6 与 58，88 为离群值）并修正结论",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "三处错误对应 L2 p.65–67、p.77、p.64 的课件要点，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 推理",
+     "cognitive": "analyze, evaluate"
+    }
+   },
+   {
+    "id": "U02-Q06",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "marks": 4,
+    "topic": "迁移：均值与中位数在业务比较中的选择",
+    "mother_id": "U02-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "母题的中心与离散度概念、以及「中位数抗离群、均值不抗」的判断",
+     "changes": "从同一组数据算描述统计，换成比较两家分行并追问「用哪个指标汇报」，外加定类变量编码求均值的错误",
+     "purpose": "把统计量的性质迁移到业务汇报决策上，并接上 L2 p.18 的变量类型判断"
+    },
+    "prompt_en": "A bank compares the account balances of two branches. Branch A: 1200, 1250, 1300, 1350, 7800. Branch B: 1500, 1550, 1600, 1650, 1700. (a) Compute the mean balance of each branch. (b) Compute the median balance of each branch. (c) Which branch looks richer, and does the ranking change if you use the median instead? Which measure would you report to the management, and why? (d) An analyst codes the branch names as 1 and 2 and reports the 'average branch code'. Why is this meaningless?",
+    "hint_zh": "先算均值再看两个中位数；然后回想 L2 p.18 关于「数字编码分类不使其变成定量」的那句。",
+    "answer": {
+     "approach_zh": "计算＋解释：均值被极端值拉高，中位数代表典型客户；编码问题回到变量类型。",
+     "steps_zh": [
+      "(a) 分行 A 均值 = (1200+1250+1300+1350+7800)/5 = 12900/5 = 2580；分行 B 均值 = (1500+1550+1600+1650+1700)/5 = 8000/5 = 1600。",
+      "(b) 分行 A 中位数 = 1300；分行 B 中位数 = 1600。",
+      "(c) 按均值 A 更高（2580 > 1600），按中位数 B 更高（1600 > 1300），排名反转：A 的 7800 那一笔把均值拉高了。",
+      "(c) 汇报用中位数（典型客户余额 1300 vs 1600），因为中位数抗离群值（L2 p.72），也与课件用中位数描述收入/财富的做法一致（L2 p.73）。",
+      "(d) 分行名称是定类变量：「We may use numbers to code the categories of a categorical variable, but this does not make the variable quantitative」（L2 p.18），所以「平均分行代码」没有意义，1 与 2 的大小可以任意调换。"
+     ],
+     "answer_zh": "(a) A 的均值 2580、B 的均值 1600；(b) A 的中位数 1300、B 的中位数 1600；(c) 按均值 A 更高，按中位数 B 更高——A 的 7800 把均值拉高，应向管理层汇报中位数（1300 vs 1600），因为中位数抗离群值；(d) 分行是定类变量，数字编码不使它变成定量变量，1 和 2 的顺序可任意调换，故「平均代码」无意义。",
+     "answer_en": "(a) The mean balance of Branch A is 12900/5 = 2580 and of Branch B is 8000/5 = 1600. (b) The median of Branch A is 1300 and of Branch B is 1600. (c) By the mean Branch A looks richer (2580 against 1600), but by the median Branch B looks richer (1600 against 1300): the single balance of 7800 pulls the mean of Branch A upwards. The median should be reported to management, because the median is resistant to outliers while the mean is not, which is the same practice the course uses for income and wealth data. (d) The branch name is a categorical variable, and coding categories with numbers does not make the variable quantitative; the labels 1 and 2 can be swapped without changing anything, so an 'average branch code' is meaningless.",
+     "check_zh": "自检：① 一定要同时给出均值与中位数，只算一个就答不了「排名是否反转」；② 2580 与 1300 的差距要能解释成 7800 这一笔的影响；③ (d) 的理由要落在「变量类型」而不是「数字太大」。",
+     "rubric": [
+      {
+       "criterion": "算出两分行均值 2580 与 1600",
+       "marks": 1
+      },
+      {
+       "criterion": "算出两分行中位数 1300 与 1600",
+       "marks": 1
+      },
+      {
+       "criterion": "指出按均值 A 更高、按中位数 B 更高（排名反转）并解释是 7800 拉高均值，说明应报中位数",
+       "marks": 1
+      },
+      {
+       "criterion": "指出分行是定类变量、数字编码不使其变成定量变量，故平均代码无意义",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "把 L2 p.72–73 的抗离群性结论迁移到业务比较，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "概念, 应用",
+     "cognitive": "evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "不看答案能说出定类与定量的区别，并解释 ID 列为什么两者都不是",
+   "能对任意一组数据按 Method 2 给出四分位、五数概括、IQR 与离群值，并写出中间结果",
+   "能在「均值还是中位数」的汇报场景中给出选择理由，并分清样本方差与总体方差"
+  ]
+ },
+ {
+  "id": "U03",
+  "title_zh": "推断统计：抽样分布、置信区间与 t 检验",
+  "title_en": "Inferential Statistics: Sampling Distribution, Confidence Intervals and t-Tests",
+  "scope": "core",
+  "lecture": "L3 p.1–p.89",
+  "weight": "约 3–4 分",
+  "prerequisites": [
+   "U02"
+  ],
+  "goals": [
+   "能区分参数与统计量，解释抽样分布与标准误的含义并写出 SE = s/√n",
+   "能在 n ≥ 30 的条件下用 x̄ ± 2·SE 构造 95% 置信区间并解释其含义",
+   "能按六步法完成单样本、配对与独立样本 t 检验，并正确判断单尾或双尾"
+  ],
+  "intuition": "业务上真正要回答的从来不是「样本均值是多少」，而是「总体均值大概是多少、有多大把握」。抽样分布与置信区间把样本波动折算成对总体的判断，t 检验则在数据说话之前先约定好「要多强才算显著」。",
+  "terms": [
+   {
+    "zh": "参数",
+    "en": "Parameter",
+    "def": "描述总体的量，如总体均值 μ、总体标准差 σ（L3 p.4）",
+    "confuse": "由样本算出来的量是统计量，不是参数"
+   },
+   {
+    "zh": "统计量",
+    "en": "Statistic",
+    "def": "由样本数据算出的量，如样本均值 x̄、样本标准差 s（L3 p.4）",
+    "confuse": "点估计：x̄→μ，p̂→p（L3 p.10）"
+   },
+   {
+    "zh": "抽样分布",
+    "en": "Sampling distribution",
+    "def": "「the distribution of sample statistic computed for different samples of the same size from the same population」（L3 p.15）",
+    "confuse": "样本量足够大时抽样分布近似正态，且不依赖总体分布（L3 p.23）"
+   },
+   {
+    "zh": "标准误",
+    "en": "Standard error (SE)",
+    "def": "统计量的标准差，「measures how much the statistic varies from sample to sample」（L3 p.18）；SE = s/√n（L3 p.25；公式表 Exam A p.9）",
+    "confuse": "SE 用 s 不用 σ（σ 未知时用 s 估计）"
+   },
+   {
+    "zh": "95% 置信区间",
+    "en": "95% confidence interval",
+    "def": "「a range of values we are sure our true value lies in」；构造式 [x̄ − 2·s_x̄, x̄ + 2·s_x̄]（L3 p.19, p.25–26）",
+    "confuse": "课件规定样本量 n ≥ 30 才用这个 ±2·SE 的构造（L3 p.25）"
+   },
+   {
+    "zh": "经验法则",
+    "en": "Empirical rule",
+    "def": "钟形数据约 95% 落在 μ ± 2σ 或 x̄ ± 2s 之内（L3 p.24）",
+    "confuse": "这是 ±2 的来源，不要与置信区间混为一谈"
+   },
+   {
+    "zh": "自由度",
+    "en": "Degrees of freedom (df)",
+    "def": "「the number of scores that are free to vary when estimating a population parameter from a sample」；单样本 t：df = n − 1（L3 p.33）",
+    "confuse": "独立样本 t：df = df_x + df_y；Wilcoxon 的 N 不是自由度"
+   },
+   {
+    "zh": "合并方差",
+    "en": "Pooled variance",
+    "def": "S²_pooled = (df_x/df_total)·s²_x + (df_y/df_total)·s²_y（L3 p.72）；独立样本 t 只讲同方差版本（L3 p.34 表头 same variance）",
+    "confuse": "pooled 用在独立样本；配对 t 用差值方差，不用 pooled"
+   },
+   {
+    "zh": "单尾与双尾",
+    "en": "One-tailed vs two-tailed tests",
+    "def": "H0: A=B 对 Ha: A>B / A<B / A≠B（L3 p.35）；「From two tailed test, you can only draw the conclusion that A≠B」（L3 p.35）",
+    "confuse": "单尾由研究问题的方向性措辞决定（L3 p.39）"
+   }
+  ],
+  "principles": [
+   {
+    "title": "抽样分布与标准误",
+    "body": "把同一总体中同样大小的样本反复抽取，统计量会形成一个分布：中心在总体参数，样本足够大时对称钟形（L3 p.16, p.23）。标准误衡量统计量在样本与样本之间的波动。",
+    "formula": "SE = s / √n",
+    "conditions": "课件用 s 估计未知的 σ（L3 p.25）；n 越大 SE 越小，样本均值越稳定（L3 p.23）"
+   },
+   {
+    "title": "95% 置信区间的构造",
+    "body": "Step 1 算样本均值与标准误；Step 2 用 Statistic ± 2·SE。2 来自 95% 置信水平（经验法则：钟形数据约 95% 落在 ±2 个标准差内，L3 p.24）。",
+    "formula": "[x̄ − 2·s_x̄, x̄ + 2·s_x̄]",
+    "conditions": "课件限定样本量至少 30（L3 p.25）；σ 未知时用 s 代替 σ"
+   },
+   {
+    "title": "t 检验的两条前提",
+    "body": "前提 1：抽样分布正态分布——用直方图判断，最极端的区间频数通常不是最高（L3 p.30）。前提 2：没有极端分数或离群值——「these have a disproportionate influence on the mean and the variance」（L3 p.31）。",
+    "formula": "—",
+    "conditions": "违反前提或样本量小时考虑非参数检验（L3 p.29、U04）"
+   },
+   {
+    "title": "三类 t 检验与各自的自由度",
+    "body": "单样本 t：一个样本与已知总体均值比较；独立样本 t：两组互不相干的被试；配对 t：同一批被试的两个条件（L3 p.32）。单样本与配对的 df = n − 1（n 为样本量或对子数），独立样本 df = df_x + df_y。",
+    "formula": "单样本/配对：t = (x̄ − μ)/SE，SE = s/√n；独立样本：t = (x̄ − ȳ)/√(S²_pooled(1/m + 1/n))",
+    "conditions": "独立样本用同方差 pooled 版本（L3 p.34, p.68–76）；配对 t 先算差值再对差值做单样本 t（L3 p.50）"
+   },
+   {
+    "title": "单尾还是双尾：看问题的方向",
+    "body": "问题只问「是否不同」→ 双尾；问题本身带方向（「encourage participation」）→ 单尾（L3 p.39）。双尾检验只能得出「A ≠ B」，不能写成「A > B」。",
+    "formula": "临界值：双尾 ±t(α/2, df)；单尾 ±t(α, df)",
+    "conditions": "课件在行为科学一律用 p = .05（L3 p.42）"
+   },
+   {
+    "title": "假设检验六步法",
+    "body": "1 Identify（总体、比较分布、检验类型与前提）→ 2 State the hypotheses → 3 Characteristics of the comparison distribution（μ₀、x̄、s、SE、df）→ 4 Critical values → 5 Calculate → 6 Decide（比较并写结论句）。",
+    "formula": "t = (x̄ − μ₀)/SE；|t| > t_crit → 拒绝 H0",
+    "conditions": "课件范例结论句（L3 p.45）：t = 2.873 > tcrit = 2.776, reject the null hypothesis, p < 0.05."
+   }
+  ],
+  "demo": {
+   "title": "示范：课件单样本 t 检验全流程（L3 p.36–48）",
+   "steps": [
+    "数据：出席治疗次数 6, 6, 12, 7, 8；未签约客户的总体均值 μ₀ = 4.6。",
+    "第 3 步：x̄ = (6+6+12+7+8)/5 = 7.8；SS = Σ(xᵢ−x̄)² = 24.8；s² = 24.8/(5−1) = 6.2；s = 2.490。",
+    "SE = s/√n = 2.490/√5 = 1.114；df = n − 1 = 4。",
+    "第 4 步：双尾 α = .05，df = 4 → t_crit = ±2.776（单尾则 ±2.132，L3 p.48）。",
+    "第 5 步：t = (7.8 − 4.6)/1.114 = 2.873。",
+    "第 6 步：2.873 > 2.776 → 拒绝 H0：t = 2.873 > tcrit = 2.776, reject the null hypothesis, p < 0.05（课件原文结论，L3 p.45）。"
+   ],
+   "note": "通用步骤：六步法——识别 → 假设 → 比较分布特征（x̄、s、SE、df）→ 临界值 → 计算 t → 比较并写结论句。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "自由度写成 n（或把配对的「对子数」当成样本量之外的另一个数）",
+    "why": "课件 L3 p.33：单样本 t 的 df = n − 1，含义是「the number of scores that are free to vary」",
+    "right": "单样本与配对 df = n − 1（配对时 n 是对子数）；独立样本 df = df_x + df_y（L3 p.73）"
+   },
+   {
+    "wrong": "把标准误写成 s，或在配对检验里用两组各自的均值与合并方差",
+    "why": "SE = s/√n（L3 p.25）；配对 t 要先算每对差值再对差值做单样本 t（L3 p.50, p.55–59）",
+    "right": "配对：dᵢ = 条件1 − 条件2 → x̄_d、s_d → SE = s_d/√n；独立：s_Difference = √(s²_x̄ + s²_ȳ)（L3 p.73）"
+   },
+   {
+    "wrong": "双尾检验却写结论「A 比 B 高」",
+    "why": "课件 L3 p.35：双尾只能得出 A≠B；单尾的判定依据是问题的方向性措辞（L3 p.39）",
+    "right": "双尾写「有显著差异」，单尾才写方向"
+   },
+   {
+    "wrong": "样本量不足 30 也照搬 x̄ ± 2·SE 的置信区间",
+    "why": "课件 L3 p.25 明确这个构造用于「a sample of size at least 30」",
+    "right": "小样本改用 t 临界值构造区间，并用直方图检查正态性与离群值（L3 p.30–31）"
+   },
+   {
+    "wrong": "给独立样本 t 写 Welch 校正，或把 p 值定义、Type I/II error、显著性水平与 p 值的区别当作课件内容",
+    "why": "课件只讲同方差版本（L3 p.34 表头），也未讲错误类型与 p 值定义（notes §9.7）",
+    "right": "课件未讲，不要写进答案；只按课件的 pooled variance 流程作答"
+   },
+   {
+    "wrong": "把相关/回归当作本单元内容",
+    "why": "课件未讲相关系数与回归（notes §9.7）",
+    "right": "课件未讲，不要写进答案"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U03-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "参数、统计量、抽样分布与标准误",
+    "prompt_en": "Explain the difference between a parameter and a statistic. What is a sampling distribution, and how is the standard error obtained from it? State the formula used in this course for a 95% confidence interval for a population mean.",
+    "hint_zh": "三个关键词各对应课件一页：参数 vs 统计量（L3 p.4）、抽样分布（L3 p.15–16）、标准误与置信区间（L3 p.18, p.25–26）。",
+    "answer": {
+     "approach_zh": "概念题：每个概念给一句课件定义，再写出公式与适用条件。",
+     "steps_zh": [
+      "参数描述总体（如 μ、σ），统计量由样本算出（如 x̄、s）（L3 p.4）；点估计写成 x̄→μ、p̂→p（L3 p.10）。",
+      "抽样分布：「the distribution of sample statistic computed for different samples of the same size from the same population」，它说明统计量在样本间如何波动，中心在总体参数（L3 p.15–16）。",
+      "标准误就是统计量的标准差，即抽样分布的标准差，衡量统计量在样本间的波动：SE = s/√n（L3 p.18, p.25）。",
+      "95% 置信区间：[x̄ − 2·s_x̄, x̄ + 2·s_x̄]，其中 s_x̄ = s/√n；课件限定样本量至少 30，σ 未知时用 s 代替（L3 p.25–26；公式表 Exam A p.9）。"
+     ],
+     "answer_zh": "参数描述总体（如总体均值 μ），统计量由样本算出（如样本均值 x̄）。抽样分布是同一总体中同样大小的样本所产生的统计量的分布，说明统计量在样本间的波动。标准误是统计量的标准差，SE = s/√n。95% 置信区间为 [x̄ − 2·s_x̄, x̄ + 2·s_x̄]，样本量至少 30 时使用，σ 未知时以 s 代替 σ。",
+     "answer_en": "A parameter describes a population (for example the population mean μ), while a statistic is computed from a sample (for example the sample mean x-bar). A sampling distribution is the distribution of a sample statistic computed for different samples of the same size from the same population; it is centred at the population parameter and shows how much the statistic varies from sample to sample. The standard error is the standard deviation of that statistic, computed as SE = s/sqrt(n). The 95% confidence interval for a population mean is [x-bar - 2(SE), x-bar + 2(SE)], constructed for a sample of at least 30, using s in place of an unknown sigma.",
+     "check_zh": "自检：① 三个概念各有一句定义，缺一个就丢分；② SE 必须是 s/√n，不是 s；③ 置信区间必须带「n ≥ 30」这个课件限定；④ 结论句里的 [x̄−2·SE, x̄+2·SE] 与公式表 Exam A p.9 写法一致。",
+     "rubric": [
+      {
+       "criterion": "说明参数描述总体、统计量由样本算出",
+       "marks": 1
+      },
+      {
+       "criterion": "给出抽样分布的定义并说明标准误是其标准差、SE = s/√n",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 95% 置信区间公式 [x̄ − 2·SE, x̄ + 2·SE] 并注明 n ≥ 30、σ 未知用 s",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "对应 L3 p.4、p.15–18、p.25–26 三处课件内容，无实测数据，为教学估计",
+     "confidence": 0.93,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U03-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 4,
+    "topic": "95% 置信区间的计算与解释",
+    "prompt_en": "Sixty-four randomly selected university students were asked how much they usually spend on textbooks per year. This sample produced a mean of $1450 and a standard deviation of $300 for such annual expenses. Construct a 95% confidence interval for the mean annual textbook spending of university students, state the condition under which this method is valid, and explain what the interval means.",
+    "hint_zh": "先把标准误算出来，再套 x̄ ± 2·SE；最后说清楚「95%」指的是成功率而不是「真值有 95% 落在此区间」。",
+    "answer": {
+     "approach_zh": "三步：SE → 区间 → 条件与含义。",
+     "steps_zh": [
+      "标准误：s_x̄ = s/√n = 300/√64 = 300/8 = 37.5（L3 p.26；σ 未知时用 s 代替 σ）。",
+      "区间：x̄ ± 2·s_x̄ = 1450 ± 2×37.5 = 1450 ± 75。",
+      "所以 95% 置信区间 = [1450 − 75, 1450 + 75] = [$1375, $1525]。",
+      "适用条件：样本随机抽取且 n = 64 ≥ 30（L3 p.25）。",
+      "含义：若反复抽样并每次都这样构造区间，约有 95% 的区间会覆盖总体均值（L3 p.19：成功率为置信水平）。"
+     ],
+     "answer_zh": "SE = 37.5，95% 置信区间为 [$1375, $1525]；该方法要求样本随机、n ≥ 30（本题 64 满足）；含义是反复抽样时约 95% 这样的区间会覆盖总体均值。",
+     "answer_en": "The standard error is s/sqrt(n) = 300/sqrt(64) = 300/8 = 37.5. The 95% confidence interval is x-bar +/- 2(SE) = 1450 +/- 2(37.5) = 1450 +/- 75, that is [$1375, $1525]. The method is valid for a randomly selected sample of at least 30 observations, and n = 64 satisfies this condition. The interval means that if many random samples of this size were taken and an interval constructed from each one, about 95% of those intervals would contain the true population mean; it is the success rate of the method, not a probability attached to this particular fixed interval.",
+     "check_zh": "自检：① √64 = 8，SE = 37.5 算对没有；② 区间两端是 ±75 而不是 ±37.5；③ 记得写出「n ≥ 30」这个课件条件；④ 解释置信区间时不要说成「总体均值有 95% 的概率落在 [1375,1525]」，课件的说法是成功率（success rate）。",
+     "rubric": [
+      {
+       "criterion": "算出标准误 SE = 37.5",
+       "marks": 1
+      },
+      {
+       "criterion": "得到 95% 置信区间 [$1375, $1525]",
+       "marks": 1
+      },
+      {
+       "criterion": "写明适用条件（样本随机、n ≥ 30）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确解释置信水平为区间构造的成功率（约 95% 的区间覆盖总体均值）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "用课件原例（L3 p.26），答案可与课件逐项核对，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.94,
+     "knowledge": "程序, 概念",
+     "cognitive": "apply, understand"
+    }
+   },
+   {
+    "id": "U03-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "problem_solving",
+    "marks": 8,
+    "topic": "单样本 t 检验全流程（六步法）",
+    "prompt_en": "A counselling centre is concerned that students requiring therapy do not take advantage of its services: clients who do not sign a contract attend only 6.0 sessions in a given year. The centre asks eight clients to sign a contract committing them to attend more sessions, and counts the sessions they attend over the year: 9, 10, 8, 7, 12, 6, 11 and 9. Does signing the contract actually influence participation? Perform the appropriate hypothesis test at the 0.05 significance level and report the result.",
+    "hint_zh": "六步法（L3 p.37）：识别 → 假设 → 比较分布特征 → 临界值 → 计算 → 决策；双尾还是单尾看问题有没有方向（influence may increase or decrease）。",
+    "answer": {
+     "approach_zh": "总体均值已知、标准差未知，且只有一个样本 → 单样本 t 检验；问题问「有没有影响」→ 双尾。",
+     "steps_zh": [
+      "第 1 步 Identify：Pop 1 = 签约客户，Pop 2 = 未签约客户；比较分布 = 样本均值的分布；检验类型 = 单样本 t 检验（总体均值已知 μ₀ = 6.0，总体标准差未知）（L3 p.32, p.38）。",
+      "第 2 步 State the hypotheses：H0: μ = 6.0（签约客户与未签约客户出席次数相同）；Ha: μ ≠ 6.0。双尾，因为影响可能增加也可能减少（L3 p.39）。",
+      "第 3 步 比较分布特征：n = 8；x̄ = 72/8 = 9.00；SS = Σ(xᵢ−x̄)² = 28；s² = 28/(8−1) = 4.00；s = 2.00；SE = s/√n = 2.00/2.828 = 0.707；df = n − 1 = 7（L3 p.33, p.40）。",
+      "第 4 步 Critical values：α = .05 双尾，df = 7 → t_crit = ±2.365（L3 p.42–43）。",
+      "第 5 步 Calculate：t = (x̄ − μ₀)/SE = (9.00 − 6.00)/0.707 = 4.243。",
+      "第 6 步 Decide：|t| = 4.243 > 2.365 → 拒绝 H0。结论句：t = 4.243 > tcrit = 2.365, reject the null hypothesis, p < 0.05; clients who sign a contract will attend a different number of sessions than those who do not（双尾只能得出「不同」，不能写「更高」）。"
+     ],
+     "answer_zh": "单样本 t 检验：H0: μ = 6.0，Ha: μ ≠ 6.0（双尾）；x̄ = 9.00，s² = 4.00，s = 2.00，SE = 0.707，df = 7，t_crit = ±2.365，t = 4.243；4.243 > 2.365 故拒绝 H0，签约客户与未签约客户的出席次数有显著差异（双尾只得出「不同」）。",
+     "answer_en": "This is a single-sample t test, because one sample is compared with a known population mean and the population standard deviation is unknown. H0: clients who sign the contract attend the same number of sessions as those who do not (mu = 6.0); Ha: they attend a different number of sessions (mu not equal to 6.0). The test is two-tailed because influence may increase or decrease. The comparison distribution has n = 8, x-bar = 9.00, s-squared = 28/(8-1) = 4.00, s = 2.00, SE = s/sqrt(n) = 2.00/sqrt(8) = 0.707, and df = n - 1 = 7. The critical value at alpha = .05, two-tailed, df = 7 is t = +/- 2.365. The test statistic is t = (9.00 - 6.00)/0.707 = 4.243. Since 4.243 > 2.365 we reject the null hypothesis, p < 0.05: clients who sign a contract will attend a different number of sessions than those who do not. Because the test is two-tailed, the conclusion is a difference and not a direction.",
+     "check_zh": "自检：① df = 7 而不是 8；② SE = s/√n = 0.707 而不是 s = 2；③ 临界值与 df=7 双尾对应 2.365；④ 结论句必须写「a different number of sessions」，不能写「more sessions」——双尾检验只能得出「不同」（L3 p.35）；⑤ 前提检查可提一句：直方图应大致钟形、无极端分数（L3 p.30–31）。",
+     "rubric": [
+      {
+       "criterion": "识别为单样本 t 检验并写明比较分布与前提",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 H0: μ = 6.0 与 Ha: μ ≠ 6.0，并说明为什么是双尾",
+       "marks": 2
+      },
+      {
+       "criterion": "算出 x̄ = 9.00 与 s² = 4.00（除以 n−1）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 s = 2.00、SE = 0.707 与 df = 7",
+       "marks": 2
+      },
+      {
+       "criterion": "写出临界值 ±2.365 与 t = 4.243 并比较",
+       "marks": 1
+      },
+      {
+       "criterion": "给出决策与结论句，且结论限于「有差异」而非方向",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "完整六步法单样本 t，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序, 推理",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U03-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "problem_solving",
+    "marks": 6,
+    "topic": "独立样本 t 检验与合并方差",
+    "mother_id": "U03-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "六步法框架、α = .05 的双尾判定与「|t| > 临界值才拒绝」的决策规则",
+     "changes": "设计由「一个样本 vs 已知总体均值」改为「两组相互独立的样本」，统计量换成均值差分布，方差用合并方差，自由度改为 df_x + df_y",
+     "purpose": "训练按数据结构选择检验类型，并掌握 pooled variance 的完整计算链"
+    },
+    "prompt_en": "A researcher wants to know whether men and women differ in their sense of humour. Four women (X) and five men (Y) were rated on a humour scale: Women (X) = 84, 97, 58, 90; Men (Y) = 88, 90, 52, 97, 86. Perform the appropriate two-tailed hypothesis test at the 0.05 significance level and report the result.",
+    "hint_zh": "两组互不相干 → 独立样本 t；课件只讲同方差版本，所以要先算两个样本方差，再用 df 加权合并成 S²_pooled，然后 s_Difference = √(s²_x̄ + s²_ȳ)。",
+    "answer": {
+     "approach_zh": "独立样本 t 的完整链条：各自方差 → pooled variance → 均值差的标准差 → t → 临界值比较。",
+     "steps_zh": [
+      "第 1–2 步：两组独立被试 → 独立样本 t 检验（同方差版本，L3 p.34 表头 same variance）。H0: μx = μy；Ha: μx ≠ μy（双尾）。",
+      "第 3 步：x̄ = (84+97+58+90)/4 = 82.25；ȳ = (88+90+52+97+86)/5 = 82.60；s²_x = 1158.33/4 = 289.58；s²_y = 1239.20/5 = 309.80。",
+      "自由度：df_x = m − 1 = 3，df_y = n − 1 = 4，df_total = df_x + df_y = 7。",
+      "合并方差：S²_pooled = (df_x/df_total)s²_x + (df_y/df_total)s²_y = (3/7)(289.58) + (4/7)(309.80) = 124.11 + 177.03 = 301.14（L3 p.72）。",
+      "均值差的标准差：s²_x̄ = S²_pooled/m = 301.14/4 = 75.28；s²_ȳ = S²_pooled/n = 301.14/5 = 60.23；s_Difference = √(75.28 + 60.23) = √135.51 = 11.64（L3 p.73）。",
+      "第 4–6 步：t = (x̄ − ȳ)/s_Difference = (82.25 − 82.60)/11.64 = −0.030；t_crit = ±2.365（df = 7，双尾）；|t| = 0.030 < 2.365 → 不能拒绝 H0：两组幽默感没有显著差异。"
+     ],
+     "answer_zh": "独立样本 t 检验（同方差）：H0: μx = μy，Ha: μx ≠ μy；x̄ = 82.25、ȳ = 82.60，s²_x = 289.58、s²_y = 309.80，df_x = 3、df_y = 4、df_total = 7，S²_pooled = 301.14，s_Difference = 11.64，t = −0.030，t_crit = ±2.365；|t| 远小于临界值，不能拒绝 H0，两组幽默感无显著差异。",
+     "answer_en": "This is an independent-samples t test (same variance version). H0: the population mean of the humour score is the same for women and men; Ha: the two population means differ; the test is two-tailed. x-bar = 82.25 and s-squared = 289.58 for the four women; y-bar = 82.60 and s-squared = 309.80 for the five men. The degrees of freedom are df_x = 4 - 1 = 3 and df_y = 5 - 1 = 4, so df_total = 7. The pooled variance is S-squared-pooled = (3/7)(289.58) + (4/7)(309.80) = 301.14. Then s-squared-x-bar = 301.14/4 = 75.28 and s-squared-y-bar = 301.14/5 = 60.23, so s-Difference = sqrt(75.28 + 60.23) = 11.64. The test statistic is t = (82.25 - 82.60)/11.64 = -0.030. The critical value at alpha = .05, two-tailed, df = 7 is +/- 2.365, and since |t| = 0.030 is much less than 2.365 we fail to reject the null hypothesis: there is no significant difference in humour scores between men and women.",
+     "check_zh": "自检：① 两组样本量不同（4 与 5），df_total = 3 + 4 = 7，不要写成 4 或 5；② pooled variance 必须用 df 加权，不是简单平均（301.14 ≠ 299.69）；③ t 的分子是 82.25 − 82.60 = −0.35，除以 11.64 得 −0.030；④ 注意最终结论是「不能拒绝」，与母题的「拒绝」相反。",
+     "rubric": [
+      {
+       "criterion": "识别为独立样本 t（同方差）并写出 H0、Ha 与双尾理由",
+       "marks": 2
+      },
+      {
+       "criterion": "算出 x̄、ȳ 与两个样本方差 s²_x = 289.58、s²_y = 309.80 及 df_x = 3、df_y = 4、df_total = 7",
+       "marks": 1
+      },
+      {
+       "criterion": "用合并方差算出 S²_pooled = 301.14",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 s_Difference = 11.64 与 t = −0.030",
+       "marks": 1
+      },
+      {
+       "criterion": "写出临界值 ±2.365 与结论：不能拒绝 H0，两组无显著差异",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "用课件原例（L3 p.64–76），数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "程序, 推理",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U03-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 6,
+    "topic": "配对 t 检验的差值定义与结论边界",
+    "mother_id": "U03-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题的六步法框架、t = (x̄_d − 0)/SE 与临界值比较的决策方式",
+     "changes": "场景换成同一批被试的重复测量（配对 t），并给出一份用错差值定义、因而结论相反的作答",
+     "purpose": "训练识别配对检验必须先构造正确的配对差值，以及双尾结论不能带方向"
+    },
+    "prompt_en": "A Chinese medicine clinic claims that its herbal treatment increases the height growth of teenagers. The heights (cm) of six teenagers were recorded at three times: six months before the treatment, at the start of the treatment, and six months after the treatment. Teenager 1: 140, 145, 153; Teenager 2: 160, 161, 163; Teenager 3: 154, 157, 162; Teenager 4: 165, 166, 169; Teenager 5: 150, 151, 152; Teenager 6: 157, 159, 160. A student writes: 'The differences (after minus before) are 13, 3, 8, 4, 2 and 3, so the mean difference is 5.50, the standard deviation of the differences is 4.23, t = 5.50/(4.23/sqrt(6)) = 3.18 and since 3.18 > 2.571 we reject the null hypothesis; the treatment increases height growth.' Identify every error and perform the correct test.",
+    "hint_zh": "题目问的是「治疗是否影响增长速度」，所以配对的差值应是治疗前半年与治疗后半年的两个增长量之差，而不是治疗前后两个身高之差。",
+    "answer": {
+     "approach_zh": "先纠正差值定义，再重做配对 t，最后检查结论句是否越界。",
+     "steps_zh": [
+      "错误 1（差值定义）：题目要比较的是「治疗后半年」与「治疗前半年」两个增长量，正确差值 d = (after − start) − (start − before) = 3, 1, 2, 2, 0, −1（期中官方答案正是这样列的）。学生的 (after − before) = 13, 3, 8, 4, 2, 3 回答的是「治疗前后总共长了多少」，是另一个问题。",
+      "第 1–2 步 Identify/State：同一批 6 名青少年在两个时段测量 → 配对 t 检验（L3 p.50）。H0: 治疗对身高增长没有显著影响；Ha: 有显著影响；双尾（问「是否有显著影响」，L3 p.39）。",
+      "第 3 步：x̄_d = (3+1+2+2+0+(−1))/6 = 7/6 = 1.17；SS_d = 10.8333；s_d² = 10.8333/5 = 2.17；s_d = 1.47；SE = s_d/√6 = 1.47/2.449 = 0.60；df = 6 − 1 = 5。",
+      "第 4–5 步：t_crit = ±2.571（α = .05 双尾，df = 5）；t = (1.17 − 0)/0.60 = 1.9415。",
+      "第 6 步 Decide：1.9415 < 2.571 → 不能拒绝 H0。结论句：配对 t 检验没有发现治疗对身高增长有显著影响。",
+      "错误 2（结论越界）：即使拒绝，双尾检验也只能得出「有差异」，不能写「the treatment increases height growth」（L3 p.35）。"
+     ],
+     "answer_zh": "两处错误：① 配对差值取错，应为 d = (治疗后半年增长) − (治疗前半年增长) = 3, 1, 2, 2, 0, −1；学生的 (after − before) 回答了另一个问题。② 结论句越界，双尾检验不能写「治疗使身高增长」。正确解：配对 t 检验，x̄_d = 1.17，s_d = 1.47，SE = 0.60，df = 5，t = 1.9415 < 2.571 → 不能拒绝 H0，没有显著影响。",
+     "answer_en": "The student has two errors. First, the paired differences are wrong: the question compares the growth in the six months after treatment with the growth in the six months before treatment, so d = (after - start) - (start - before) = 3, 1, 2, 2, 0, -1, not (after - before) = 13, 3, 8, 4, 2, 3, which answers a different question. Second, the conclusion overstates the result: from a two-tailed test one can only conclude that the treatment made no significant difference, not that it increases height growth. The correct test is a paired t test, because the same six teenagers were measured in both conditions. With H0: the treatment has no significant effect on height growth, and Ha: it has a significant effect, the differences give a mean of 7/6 = 1.17 and a standard deviation of 1.47, so SE = 1.47/sqrt(6) = 0.60 with df = 6 - 1 = 5. The critical value at alpha = .05, two-tailed, df = 5 is 2.571 and t = (1.17 - 0)/0.60 = 1.9415, which is less than 2.571, so we fail to reject the null hypothesis: the herbal treatment did not produce a significant effect on height growth.",
+     "check_zh": "自检：① 差值列必须能逐个对上（153−145=8，145−140=5，8−5=3 ……）；② df = 5（对子数 6 减 1）；③ t = 1.9415 < 2.571 → 不能拒绝；④ 与母题相反，这里结论是「不能拒绝」，方向性措辞也不能写。",
+     "rubric": [
+      {
+       "criterion": "指出差值定义错误并给出正确差值列 3, 1, 2, 2, 0, −1",
+       "marks": 2
+      },
+      {
+       "criterion": "给出正确 x̄_d = 1.17 与 s_d = 1.47",
+       "marks": 1
+      },
+      {
+       "criterion": "给出 SE = 0.60、df = 5 与 t = 1.9415",
+       "marks": 1
+      },
+      {
+       "criterion": "用临界值 2.571 作决策：不能拒绝 H0，没有显著影响",
+       "marks": 1
+      },
+      {
+       "criterion": "指出双尾结论不能带方向（不能写 increases height growth）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "改写自 2026-27 期中测验 Q3，官方差值与结论已逐项核对，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "概念, 程序, 推理",
+     "cognitive": "analyze, evaluate"
+    }
+   },
+   {
+    "id": "U03-Q06",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "marks": 5,
+    "topic": "改变被检验的总体均值并改用单尾",
+    "mother_id": "U03-Q03",
+    "transformation": {
+     "type": "parameter",
+     "invariants": "同一批数据、同一套六步法与同样的计算量（x̄、s、SE、df）",
+     "changes": "对照的总体均值由 6.0 改为 8.0，研究问题由「有没有影响」改为「是否增加」（单尾）",
+     "purpose": "训练「同一份数据，换一个对照值或换一个问题方向，结论可能反转」，并理解单尾临界值比双尾小"
+    },
+    "prompt_en": "Reconsider the counselling-centre data (sessions attended: 9, 10, 8, 7, 12, 6, 11 and 9). In the following year the centre finds that clients who do not sign a contract attend 8.0 sessions on average, and it now asks only whether signing the contract increases the number of sessions attended. State the hypotheses, perform the test at the 0.05 significance level and report the result. Comment on how the result compares with the two-tailed test against a mean of 6.0.",
+    "hint_zh": "问题带方向（increases）→ 单尾，临界值用 t(α, df)；数据没变，所以 x̄、s、SE、df 都不变，只有 μ₀ 和临界值变了。",
+    "answer": {
+     "approach_zh": "只改两处：假设的写法与方向、临界值；其余计算量复用母题。",
+     "steps_zh": [
+      "第 1–2 步：H0: μ = 8.0；Ha: μ > 8.0。单尾，因为问题明确问「increases」（encourage 类措辞，L3 p.39）。",
+      "第 3 步（数据未变）：x̄ = 9.00；s = 2.00；SE = 0.707；df = 7。",
+      "第 4 步：α = .05 单尾，df = 7 → t_crit = 1.895（比双尾的 2.365 小）。",
+      "第 5 步：t = (9.00 − 8.00)/0.707 = 1.414。",
+      "第 6 步：1.414 < 1.895 → 不能拒绝 H0：证据不足以说明签约客户出席次数高于 8 次。",
+      "对比：同一批数据在双尾、μ₀ = 6.0 时 t = 4.243 > 2.365 拒绝 H0；换成 μ₀ = 8.0 并改单尾后变成「不能拒绝」——差异来自对照值与临界值，不是数据变了。"
+     ],
+     "answer_zh": "H0: μ = 8.0，Ha: μ > 8.0（单尾）；x̄ = 9.00，s = 2.00，SE = 0.707，df = 7，t_crit = 1.895，t = (9.00 − 8.00)/0.707 = 1.414；1.414 < 1.895 → 不能拒绝 H0，证据不足以说明签约后出席次数高于 8 次；同一数据在双尾、μ₀ = 6.0 时是拒绝 H0。",
+     "answer_en": "Because the question asks whether signing the contract increases attendance, the test is one-tailed: H0: mu = 8.0 and Ha: mu > 8.0. The data have not changed, so x-bar = 9.00, s = 2.00, SE = 0.707 and df = 7 as before. The critical value at alpha = .05, one-tailed, df = 7 is 1.895, which is smaller than the two-tailed value of 2.365. The test statistic is t = (9.00 - 8.00)/0.707 = 1.414, which is less than 1.895, so we fail to reject the null hypothesis: the evidence is not sufficient to show that clients who sign the contract attend more than 8 sessions. Note that the same data gave a significant result in the two-tailed test against a mean of 6.0 (t = 4.243 > 2.365); the change in conclusion comes from the reference value and the critical value, not from the data.",
+     "check_zh": "自检：① 单尾临界值 1.895（df = 7、α = .05），双尾才是 2.365，别用反；② t = 1.414 是拿 8.0 减 9.0 的方向，结论是「不能拒绝」；③ 一定要写清「若改用双尾临界值 2.365，同样不能拒绝」，这说明改单尾并没有把结论救回来。",
+     "rubric": [
+      {
+       "criterion": "写出 H0: μ = 8.0 与单尾的 Ha: μ > 8.0，并说明方向来自问题措辞",
+       "marks": 2
+      },
+      {
+       "criterion": "复用 x̄ = 9.00、s = 2.00、SE = 0.707、df = 7 并算出 t = 1.414",
+       "marks": 1
+      },
+      {
+       "criterion": "使用单尾临界值 1.895（并说明双尾为 2.365）",
+       "marks": 1
+      },
+      {
+       "criterion": "决策：不能拒绝 H0，证据不足以说明出席次数高于 8 次",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "同一数据换对照值与单双尾后结论反转，数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序, 推理",
+     "cognitive": "analyze, evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "能解释抽样分布与标准误，并写出 95% 置信区间的构造与适用条件",
+   "能不看答案按六步法完成单样本或配对 t 检验，并说清 df 与 SE 的来源",
+   "能判断单尾还是双尾、独立还是配对，并解释结论句能写到什么程度"
+  ]
+ },
+ {
+  "id": "U04",
+  "title_zh": "非参数检验与方差分析",
+  "title_en": "Non-parametric Tests and ANOVA",
+  "scope": "core",
+  "lecture": "L4 p.1–p.36",
+  "weight": "约 4–6 分（往届 Exam A Q1 Mann-Whitney 全题 16 分，是本单元的主要来源）",
+  "prerequisites": [
+   "U03"
+  ],
+  "goals": [
+   "能说清参数检验与非参数检验的定义差异，并按数据尺度、样本量、正态性与配对关系判断该用哪一个",
+   "能完整执行 Mann-Whitney U 与 Wilcoxon 符号秩检验，并按课件规则（U ≤ 临界值、W ≤ 临界值才显著）下结论",
+   "能完成单因素方差分析的变异分解与 F 检验，并用 Tukey HSD 判断哪几组之间存在差异"
+  ],
+  "intuition": "公司问卷的评分常常是有序的、样本又小，正态检验用不了；产品线又常常要同时比较三组以上的效果。Mann-Whitney、Wilcoxon 与 ANOVA 正是为这两种真实情形准备的工具，关键在于选对方法、并按课件自己的判定规则读临界值表。",
+  "terms": [
+   {
+    "zh": "参数检验",
+    "en": "Parametric test",
+    "def": "「assume the distribution of the sample data (i.e., normality)」（L4 p.12；L3 p.29）",
+    "confuse": "课件只给「参数 vs 非参数」的二分定义，没有系统的前提违反处理流程"
+   },
+   {
+    "zh": "非参数检验",
+    "en": "Non-parametric test",
+    "def": "「do not assume data are drawn from any particular distribution」（L4 p.12）；先把数据转成秩再比较（L4 p.6）",
+    "confuse": "往年卷选它的理由是「the data is ordinal and the sample size is small」（Exam A Q1a）"
+   },
+   {
+    "zh": "Mann-Whitney U 检验",
+    "en": "Mann-Whitney U test",
+    "def": "用于两组独立样本的秩检验：合并排名 → 求秩和 → 算 U → 查临界值表（L4 p.5–11）",
+    "confuse": "U 的判断方向与一般检验相反：U ≤ 临界值才显著（L4 p.11）"
+   },
+   {
+    "zh": "T_x 与 N_x",
+    "en": "T_x and N_x",
+    "def": "T_x 是较大的秩和；N_x 是「给出 T_x 的那组」的样本个数；「N1, N2 and NX do not need to be equal」（L4 p.9）",
+    "confuse": "N_x 不是「样本量较小的组」，也不是样本量本身"
+   },
+   {
+    "zh": "Wilcoxon 符号秩检验",
+    "en": "Wilcoxon signed rank test",
+    "def": "「Use this when the same participants perform both conditions of your study」；数据非正态、两条件方差差异明显、或数据是有序尺度时使用（L4 p.13）",
+    "confuse": "课件不给公式（公式表同款：no formula provided），只给步骤与临界值表"
+   },
+   {
+    "zh": "W 统计量",
+    "en": "Wilcoxon W",
+    "def": "「The Wilcoxon test statistic W is simply the smaller of the rank totals」（L4 p.14）",
+    "confuse": "同样 W ≤ 临界值才显著（L4 p.19）"
+   },
+   {
+    "zh": "N（非零差值个数）",
+    "en": "N in the Wilcoxon test",
+    "def": "N = 零差值被忽略后的差值个数；例 12 − 1 = 11；「this is NOT the same as degrees of freedom」（L4 p.18）",
+    "confuse": "有两个 0 差值时用 N − 2，依此类推"
+   },
+   {
+    "zh": "单因素方差分析",
+    "en": "One-way ANOVA",
+    "def": "「Tests the equality of 2 or more population means」；H0: μ₁=μ₂=…=μₚ，Ha: Not All μ_j Are Equal（L4 p.21）",
+    "confuse": "Ha 不是「全不相等」；F 检验永远单尾（L4 p.26）"
+   },
+   {
+    "zh": "Tukey HSD",
+    "en": "Tukey HSD (Honestly Significant Difference)",
+    "def": "F 检验显著后判断哪几组均值不同的事后比较；「The sizes of three groups should be the same」（L4 p.31）",
+    "confuse": "F 显著只说明「至少一组不同」，不知在哪里，必须接 Tukey（L4 p.30）"
+   }
+  ],
+  "principles": [
+   {
+    "title": "Mann-Whitney U 的六步与反向判定规则",
+    "body": "Step 1 合并全体一起排名，并列取平均秩（ranks 5 and 6 shared → 5.5，下一名次为 7）；Step 2 分别求秩和 T₁、T₂；Step 3 取较大者记为 T_x；Step 4 N₁、N₂、N_x（其中 N_x 是给出 T_x 那组的个数）；Step 5 代入 U 公式；Step 6 查 U 临界值表。",
+    "formula": "U = N₁·N₂ + N_x(N_x + 1)/2 − T_x",
+    "conditions": "「To be statistically significant, our obtained U has to be equal to or less than this critical value」（L4 p.11）——与多数检验相反"
+   },
+   {
+    "title": "Wilcoxon 符号秩检验的八步",
+    "body": "① 求每对差值 d；② 按 |d| 排名，忽略 0 差值与符号；③ 正号秩和；④ 负号秩和；⑤ W 取较小者；⑥ N = 非零差值个数；⑦ 查临界值表；⑧ 比较判断。",
+    "formula": "W = min(正号秩和, 负号秩和)",
+    "conditions": "W ≤ 临界值 才显著（L4 p.19）；课件不给公式，只给步骤与表；结论句式（L4 p.19）：W(N) = …, p > .05, two tailed test"
+   },
+   {
+    "title": "单因素 ANOVA 的假设与变异分解",
+    "body": "把总变异分成组间变异 SST 与组内变异 SSE，再各自除以自由度得到 MST 与 MSE，F = MST/MSE。Ha 是「Not All μ_j Are Equal」，也就是至少一组均值与其他不同，而不是「全不相等」。",
+    "formula": "SST = Σ nᵢ(Ȳᵢ − Ȳ)²；SSE = Σ Σ (Y_ij − Ȳᵢ)²；MST = SST/(p−1)；MSE = SSE/(n−p)；F = MST/MSE",
+    "conditions": "df₁ = p−1、df₂ = n−p（p = 组数，n = 总样本量）；F > 临界值 → 拒绝 H0；「Always One-Tail!」（L4 p.26）"
+   },
+   {
+    "title": "为什么 F 显著之后还要 Tukey HSD",
+    "body": "t 检验显著就知道差异在哪；F 检验显著只知道「有差异」，可能是 A=B>C、A>B>C 或 A>B=C 三种格局之一（L4 p.30），所以必须做事后比较。",
+    "formula": "Tukey：q 统计量 = |Ȳᵢ − Ȳⱼ| / √(MSE/n)，与 q 临界值比较；等价写法 HSD = q_crit·√(MSE/n) 再与 |Ȳᵢ − Ȳⱼ| 比较",
+    "conditions": "课件 p.31 的印刷写法把 HSD 印成 (Ȳᵢ−Ȳⱼ)/√(MSE/n) 再与 q = 3.77 比较；各组样本量应相同；示例：MSE = 0.9211、n = 5 时 √(MSE/n) = 0.43"
+   },
+   {
+    "title": "检验方法选择决策树（按课件措辞）",
+    "body": "① 一个样本 vs 已知总体均值 → 单样本 t（L3 p.32）；② 同一批被试的两个条件（重复测量）→ 配对 t（L3 p.50）；③ 两组相互独立 → 独立样本 t（L3 p.34）；④ 三组及以上 → 单因素 ANOVA（L4 p.21）。当数据非正态、两条件方差差异明显、数据是有序尺度、或样本量很小时，改用非参数检验：配对情形用 Wilcoxon 符号秩（L4 p.13），两组独立用 Mann-Whitney U（L4 p.6）；三组以上若要定位差异则 ANOVA + Tukey（L4 p.30–31）。",
+    "formula": "—",
+    "conditions": "课件对数据尺度只有 categorical / quantitative 二分（L2 p.18），「ordinal scale」只在 L4 p.13 出现；单双尾由问题方向决定（L3 p.39）；α = .05（L3 p.42）"
+   }
+  ],
+  "demo": {
+   "title": "示范：课件 Mann-Whitney 例（L4 p.6–11）",
+   "steps": [
+    "数据：Sample 1 = 7, 13, 8, 9；Sample 2 = 6, 12, 4, 9。",
+    "Step 1 合并排名（并列取平均秩）：Sample 1 得 3, 8, 4, 5.5；Sample 2 得 2, 7, 1, 5.5（两个 9 占名次 5、6，取平均 5.5，下一名为 7）。",
+    "Step 2 秩和：T₁ = 3 + 8 + 4 + 5.5 = 20.5；T₂ = 2 + 7 + 1 + 5.5 = 15.5。",
+    "Step 3–4：T_x = 20.5（较大者，Sample 1）；N₁ = N₂ = N_x = 4。",
+    "Step 5：U = N₁N₂ + N_x(N_x+1)/2 − T_x = 4×4 + 4×5/2 − 20.5 = 16 + 10 − 20.5 = 5.5。",
+    "Step 6：N₁ = N₂ = 4 时 U 的临界值是 0；课件规则是 U ≤ 临界值才显著，而 U = 5.5 > 0，故差异「likely to have occurred by chance」，不显著（L4 p.11）。"
+   ],
+   "note": "通用步骤：合并排名（并列取平均秩）→ 两个秩和 → 取 T_x → 取三个 N → 套 U 公式 → 查表并按「U ≤ 临界值才显著」判断。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "题目给了临界值 11，就直接拿它和 U 比较，不管 H1 是单尾还是双尾",
+    "why": "11 是双尾 α=0.05 的临界值（精确分布：P(U≤11)=0.0210，双尾 p=0.042）。本题 H1 是「香港排名更高」，属于单尾；单尾 α=0.05 的临界值是 14（P(U≤14)=0.0467）。U=13 时：双尾 p≈0.073 不显著，单尾 p≈0.036 显著。",
+    "right": "先写清用的是单尾还是双尾，再查对应的临界值，然后按课件规则「U ≤ 临界值才显著」判断。2024/25 A 卷官方答案写「U > 11 所以拒绝」把比较方向写反了，但它的结论（拒绝）在单尾下是对的——考场上按规则写，不要照抄它的比较式。"
+   },
+   {
+    "wrong": "照抄往年卷官方答案的写法：「N_x = 96」，并且因为「U > 11 所以拒绝 H0」",
+    "why": "2024-25 A 卷 Q1c 官方答案存在两处内部矛盾：其一，N_x 应是「给出较大秩和 T_x 的那组」的个数，本例为 10，官方印成 96；其二，课件 L4 p.11 明确「our obtained U has to be equal to or less than this critical value」才显著，官方却写成 U > 11 即拒绝，方向与课件相反（而且若把 96 代进公式，得 6×10 + 96×97/2 − 102 = 4614，与它自己写的 13 对不上，说明计算时实际用的是 10）",
+    "right": "稳妥考场写法：① 写清是单尾还是双尾；② 写清所用临界值及其来源（N₁、N₂、α）；③ 写清比较式并注明所用规则，例如「U = 13，而 U_crit = 11；按课件 L4 p.11 的规则 U ≤ 临界值才显著，故 13 > 11，本题不显著」；④ 把结论与你写下的规则绑定，阅卷时规则与结论都可核验"
+   },
+   {
+    "wrong": "以为 Mann-Whitney 与其他检验一样「统计量大于临界值才显著」",
+    "why": "课件 L4 p.11 特别加注「(Note that this is different from many statistical tests, where the obtained value has to be equal to or larger than the critical value)」",
+    "right": "Mann-Whitney：U ≤ 临界值才显著；Wilcoxon：W ≤ 临界值才显著（L4 p.19）；而 t 检验与 F 检验相反，是统计量大于临界值才显著"
+   },
+   {
+    "wrong": "并列分数随便给不同名次，或把 N_x 误当成样本量较小的那组",
+    "why": "课件 L4 p.7：并列取所占名次的平均秩；L4 p.9：N_x 是给出 T_x（较大秩和）那组的个数，且「N1, N2 and NX do not need to be equal」",
+    "right": "并列先合并取平均秩再往下排；N_x 跟着 T_x 走"
+   },
+   {
+    "wrong": "Wilcoxon 把 0 差值也排秩，或把 N 当成自由度",
+    "why": "课件 L4 p.16–18：排名时忽略 0 差值；N = 非零差值个数，且「this is NOT the same as degrees of freedom」",
+    "right": "写清 N = 12 − 1 = 11；有两个 0 则用 N − 2"
+   },
+   {
+    "wrong": "把 ANOVA 的 Ha 写成「所有均值都不相等」，或把 F 检验做成双尾",
+    "why": "课件 L4 p.21 明写 Ha: Not All μ_j Are Equal（至少一组不同）；L4 p.26 写「Always One-Tail!」",
+    "right": "H0: μ₁=…=μₚ；Ha: 至少一组与其他不同；单尾查表"
+   },
+   {
+    "wrong": "F 检验显著就直接说「A 组比 B 组高」",
+    "why": "课件 L4 p.30：F 显著只知道「有差异」，不知道在哪里，必须做 Tukey HSD",
+    "right": "F 显著 → 接 Tukey HSD 比较每对均值的差，再报告哪几对不同"
+   },
+   {
+    "wrong": "在答案里写 p 值的定义、Type I/II error 或相关系数",
+    "why": "课件完全未讲这些（notes §9.7）",
+    "right": "课件未讲，不要写进答案；只写课件给的步骤、临界值比较与结论句"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U04-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "参数检验与非参数检验的判据",
+    "prompt_en": "Explain the difference between a parametric test and a non-parametric test. Give two reasons why a non-parametric test should be preferred when analysing business survey data, and name the non-parametric test that would be used to compare the rankings of universities in Hong Kong and South Korea.",
+    "hint_zh": "定义照 L4 p.12 两句抄；两个理由从 L4 p.13 的三种情形里取；最后用 Exam A Q1b 的官方答案。",
+    "answer": {
+     "approach_zh": "定义 + 判据 + 例子，全部有课件或官方答案背书。",
+     "steps_zh": [
+      "参数检验：「assume the distribution of the sample data (i.e., normality)」（L4 p.12；L3 p.29）。",
+      "非参数检验：「do not assume data are drawn from any particular distribution」（L4 p.12）；做法是先把数据转成秩再比较（L4 p.6）。",
+      "选非参数的两个理由（课件 L4 p.13）：数据非正态分布；两条件的方差差异明显；另外若数据是有序尺度（ordinal scale）的测量，或样本量很小，也应转向非参数检验。",
+      "往届官方答案的现成表述（Exam A Q1a）：「The student should use a non-parametric test because the data is ordinal and the sample size is small.」（Exam A Q1b：「The student should use the Mann-Whitney U test.」）"
+     ],
+     "answer_zh": "参数检验假设样本数据的分布（正态性）；非参数检验不假设数据来自任何特定分布，改用秩的比较。业务数据中优先用非参数检验的常见理由：数据非正态、两条件方差差异明显、数据为有序尺度、样本量很小。比较香港与韩国大学排名这种有序、小样本的情形，应使用 Mann-Whitney U 检验。",
+     "answer_en": "Parametric tests assume the distribution of the sample data, that is normality, whereas non-parametric tests do not assume that the data are drawn from any particular distribution; they convert the data into ranks and compare those. A non-parametric test should be preferred when the data are not normally distributed, when the variances for the two conditions are markedly different, when the measurements are on an ordinal scale, or when the sample size is small. The university ranking example is exactly this situation: the data are ordinal and the sample size is small, so a non-parametric test should be used, and the test is the Mann-Whitney U test.",
+     "check_zh": "自检：① 两个定义都要有；② 理由至少两条，且最好包含官方答案那句 ordinal + small sample；③ 检验名称必须是 Mann-Whitney U test（不是 Wilcoxon——后者用于同一被试的两个条件，L4 p.13）。",
+     "rubric": [
+      {
+       "criterion": "写出参数检验与非参数检验的定义（正态性假设 vs 不假设分布）",
+       "marks": 1
+      },
+      {
+       "criterion": "给出两个优先使用非参数检验的理由（非正态 / 方差差异明显 / 有序尺度 / 样本量小）",
+       "marks": 1
+      },
+      {
+       "criterion": "点名 Mann-Whitney U 检验并说明适用的数据结构",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 1,
+     "evidence": "对应往届 Exam A Q1a–b 的真实问法与官方措辞，无实测数据，为教学估计",
+     "confidence": 0.93,
+     "knowledge": "概念, 应用",
+     "cognitive": "understand, apply"
+    }
+   },
+   {
+    "id": "U04-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "application",
+    "marks": 4,
+    "topic": "Mann-Whitney U 的基本计算",
+    "prompt_en": "Two independent samples of scores are collected: Sample 1 = 7, 13, 8, 9 and Sample 2 = 6, 12, 4, 9. Perform the Mann-Whitney U test at the 0.05 significance level. (For N1 = 4 and N2 = 4 the critical value of U is 0.) Report your conclusion.",
+    "hint_zh": "先合并 8 个分数一起排名，两个 9 并列取平均秩 5.5；再求两个秩和，取较大的作 T_x。",
+    "answer": {
+     "approach_zh": "Mann-Whitney 六步（L4 p.7–11），最后一步必须按课件的反向规则判断。",
+     "steps_zh": [
+      "Step 1 合并排名（并列取平均秩）：4→1, 6→2, 7→3, 8→4, 9 与 9 占名次 5、6 → 各得 5.5，下一名为 7；12→7, 13→8。故 Sample 1 得 3, 8, 4, 5.5，Sample 2 得 2, 7, 1, 5.5。",
+      "Step 2 秩和：T₁ = 3 + 8 + 4 + 5.5 = 20.5；T₂ = 2 + 7 + 1 + 5.5 = 15.5。",
+      "Step 3–4：T_x = 20.5（较大者，Sample 1）；N₁ = N₂ = N_x = 4。",
+      "Step 5：U = N₁N₂ + N_x(N_x+1)/2 − T_x = 4×4 + 4×5/2 − 20.5 = 16 + 10 − 20.5 = 5.5。",
+      "Step 6：N₁ = N₂ = 4 时临界值 U_crit = 0。课件规则是 U ≤ 临界值才显著（L4 p.11），而 5.5 > 0，所以不显著——两组评分的差异可能只是偶然。"
+     ],
+     "answer_zh": "合并排名得 Sample 1 = 3, 8, 4, 5.5 与 Sample 2 = 2, 7, 1, 5.5；T₁ = 20.5、T₂ = 15.5，T_x = 20.5，N₁ = N₂ = N_x = 4；U = 16 + 10 − 20.5 = 5.5。临界值为 0，按课件「U ≤ 临界值才显著」的规则，5.5 > 0 故不显著，差异可能是偶然造成的。",
+     "answer_en": "Step 1: rank all eight scores together, ignoring the groups, with tied scores taking the mean of the ranks they occupy: 4 gets rank 1, 6 gets 2, 7 gets 3, 8 gets 4, the two 9s share ranks 5 and 6 so each gets 5.5, 12 gets 7 and 13 gets 8. Sample 1 therefore has ranks 3, 8, 4, 5.5 and Sample 2 has ranks 2, 7, 1, 5.5. Step 2: T1 = 3 + 8 + 4 + 5.5 = 20.5 and T2 = 2 + 7 + 1 + 5.5 = 15.5. Steps 3 and 4: the larger rank total is Tx = 20.5, and N1 = N2 = Nx = 4. Step 5: U = N1N2 + Nx(Nx+1)/2 - Tx = 4(4) + 4(5)/2 - 20.5 = 16 + 10 - 20.5 = 5.5. Step 6: for N1 = 4 and N2 = 4 the critical value of U is 0. In this course a result is significant only when the obtained U is equal to or less than the critical value, and 5.5 is larger than 0, so the difference between the two samples is likely to have occurred by chance.",
+     "check_zh": "自检：① 并列的两个 9 必须是 5.5、5.5，下一名是 7（不是 6）；② T_x 必须取较大的那个 20.5，U 公式里减的也是它；③ N_x = 4（跟着 T_x 走）；④ 最后的判断方向必须是「U ≤ 临界值才显著」，因此 5.5 > 0 判为不显著。",
+     "rubric": [
+      {
+       "criterion": "正确合并排名并对并列的两个 9 取平均秩 5.5",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 T₁ = 20.5、T₂ = 15.5 并取 T_x = 20.5",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 N₁ = N₂ = N_x = 4 并代入 U 公式得 U = 5.5",
+       "marks": 1
+      },
+      {
+       "criterion": "按课件规则（U ≤ 临界值才显著）与临界值 0 比较，得出不显著并说明差异可能是偶然",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "用课件原例（L4 p.6–11），数值与课件逐项一致，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U04-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "problem_solving",
+    "marks": 10,
+    "topic": "往年卷 Q1：大学排名 Mann-Whitney U 完整复算",
+    "prompt_en": "According to a university ranking report in 2025, the rankings of world top 300 universities in Hong Kong and South Korea are as follows. Hong Kong: 35, 44, 66, 80, 84, 251-300. South Korea: 62, 82, 102, 102, 151, 189, 201-250, 201-250, 251-300, 251-300. A student wants to know if there is a significant difference between the ranking of universities in Hong Kong and universities in South Korea. Write the hypothesis, perform the Mann-Whitney U test, and report the result. (The critical value of U at alpha = 0.05 for N1 = 6 and N2 = 10 is 11.)",
+    "hint_zh": "把 16 所大学合并排名；三个并列的 251-300 只能取同一平均秩 15；再求两个秩和，取较大的 T_x 并找出给出它的组的人数 N_x；最后按课件的 U ≤ 临界值规则判断。",
+    "answer": {
+     "approach_zh": "完整走一遍 Mann-Whitney 六步，并把假设、临界值、比较式和所用规则全部写清楚。",
+     "steps_zh": [
+      "第 1 步 合并排名（并列取平均秩）：16 个名次依次为 35(HK)→1、44(HK)→2、62(SK)→3、66(HK)→4、80(HK)→5、82(SK)→6、84(HK)→7、102(SK) 与 102(SK) 占名次 8、9 → 各得 8.5、151(SK)→10、189(SK)→11、201-250 与 201-250 占名次 12、13 → 各得 12.5、三个并列的 251-300 占名次 14、15、16 → 各得 15。",
+      "所以香港的秩为 1, 2, 4, 5, 7, 15；韩国的秩为 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 15, 15。",
+      "第 2 步 秩和：T₁ = 1+2+4+5+7+15 = 34；T₂ = 3+6+8.5+8.5+10+11+12.5+12.5+15+15 = 102。核对：34 + 102 = 136 = 16×17/2。",
+      "第 3–4 步：较大的秩和 T_x = 102（韩国组），故 N_x = 10；给出 T₁ 的组 N₁ = 6，给出 T₂ 的组 N₂ = 10。",
+      "第 5 步：U = N₁N₂ + N_x(N_x+1)/2 − T_x = 6×10 + 10×11/2 − 102 = 60 + 55 − 102 = 13。",
+      "第 6 步：N₁ = 6、N₂ = 10、α = .05 时 U 的临界值为 11。课件规则（L4 p.11）：U ≤ 临界值才显著；本题 U = 13 > 11，故不显著——两地大学排名分布的差异很可能只是偶然。"
+     ],
+     "answer_zh": "H0：香港与韩国大学排名分布相同；Ha：香港大学排名更高（单向）。合并重排名次：香港 1, 2, 4, 5, 7, 15；韩国 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 15, 15。T₁ = 34，T₂ = 102，T_x = 102，N₁ = 6、N₂ = 10、N_x = 10。U = 6×10 + 10×11/2 − 102 = 13。临界值 11；按课件「U ≤ 临界值才显著」的规则，13 > 11，故不显著，差异可能是偶然。",
+     "answer_en": "H0: the ranking of universities in Hong Kong is the same as that in South Korea; H1: the ranking of universities in Hong Kong is higher than that in South Korea. Re-rank the data, ranking all sixteen universities together and giving tied scores the mean of the ranks they occupy: the three universities ranked 251-300 share ranks 14, 15 and 16 and therefore all receive rank 15, and the two ranked 201-250 share ranks 12 and 13 and each receive 12.5. Hong Kong: 1, 2, 4, 5, 7, 15. South Korea: 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 15, 15. The rank totals are T1 = 1+2+4+5+7+15 = 34 and T2 = 3+6+8.5+8.5+10+11+12.5+12.5+15+15 = 102, which sum to 136 = 16x17/2. The larger rank total is Tx = 102, given by the South Korean group, so Nx = 10, while N1 = 6 and N2 = 10. U = N1N2 + Nx(Nx+1)/2 - Tx = 6(10) + 10(11)/2 - 102 = 60 + 55 - 102 = 13. The critical value of U at alpha = .05 for N1 = 6 and N2 = 10 is 11. In this course a result is significant only when the obtained U is equal to or less than the critical value, and since U = 13 is greater than 11 we do not reject the null hypothesis: the difference between the rankings of the universities is likely to have occurred by chance.",
+     "check_zh": "自检：① 三个并列的 251-300 必须同为 15（不能拆成 14、15、16）；② 秩和总和应为 136 = 16×17/2，这是查错并列的快速方法；③ N_x = 10（跟着较大的秩和 T_x = 102 走），不是 6；④ U = 60 + 55 − 102 = 13；⑤ 一定要写清临界值 11 与所用规则（U ≤ 临界值才显著）——往年官方答案在 N_x 与判断方向上与课件冲突，写清规则才能自保。 ⑥ 补充：题目给的临界值 11 是双尾值；若按 H1 的方向做单尾检验，临界值是 14，U=13 ≤ 14 就会显著（单尾 p≈0.036，双尾 p≈0.073）。所以一定要在答案里写明用的是单尾还是双尾。",
+     "rubric": [
+      {
+       "criterion": "写出 H0（两地排名分布相同）与 H1（香港更高），并说明是单向比较",
+       "marks": 2
+      },
+      {
+       "criterion": "正确重排名次：香港 1,2,4,5,7,15；韩国 3,6,8.5,8.5,10,11,12.5,12.5,15,15（并列取平均秩）",
+       "marks": 3
+      },
+      {
+       "criterion": "算出 T₁ = 34、T₂ = 102，取 T_x = 102 并给出 N₁ = 6、N₂ = 10、N_x = 10",
+       "marks": 2
+      },
+      {
+       "criterion": "代入公式得 U = 6×10 + 10×11/2 − 102 = 13",
+       "marks": 2
+      },
+      {
+       "criterion": "写出临界值 11、按课件 U ≤ 临界值才显著的规则比较，并给出结论",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 4,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 4,
+     "evidence": "直接复算 2024-25 A 卷 Q1，秩和与 U 已用脚本复算并与官方重排名次逐项核对，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "概念, 程序, 推理",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U04-Q04",
+    "role": "variant",
+    "level": 4,
+    "kind": "problem_solving",
+    "marks": 6,
+    "topic": "Wilcoxon 符号秩检验（配对重复测量）",
+    "mother_id": "U04-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "同一套假设检验框架：先算统计量、再查临界值、最后按课件规则比较并写结论句",
+     "changes": "数据结构由「两组独立样本」改为「同一批 12 名被试在两个条件下的重复测量」，检验由 Mann-Whitney U 改为 Wilcoxon 符号秩；差值要按 |d| 排名并忽略 0 差值",
+     "purpose": "训练按数据结构选检验，并掌握配对秩检验的八步与「W ≤ 临界值才显著」的规则"
+    },
+    "prompt_en": "In a listening experiment each of twelve participants heard a series of words presented randomly to either the left or the right ear, and reported the number of words they reported correctly: Participant 1: left 25, right 32; 2: 29, 30; 3: 10, 7; 4: 31, 36; 5: 27, 20; 6: 24, 32; 7: 27, 26; 8: 29, 33; 9: 30, 32; 10: 32, 32; 11: 20, 30; 12: 5, 32. Does the ear affect the number of words reported correctly? The data were found to be positively skewed, so use the appropriate non-parametric test. (For N = 11, the critical value of W at alpha = 0.05, two-tailed, is 11.) Report your conclusion.",
+    "hint_zh": "先算每对差值 d = 左耳 − 右耳；按 |d| 排名，忽略 0 差值与符号；正负号秩和分别求出后 W 取较小者；N 是非零差值的个数。",
+    "answer": {
+     "approach_zh": "照课件八步（L4 p.16–19）逐步写，重点是去 0、平均秩、W 取小、N 不是自由度。",
+     "steps_zh": [
+      "Step 1 差值 d = 左耳 − 右耳：−7, −1, 3, −5, 7, −8, 1, −4, −2, 0, −10, −27。",
+      "Step 2 按 |d| 排名并忽略 0 差值与符号：|d| = 1, 1, 2, 3, 4, 5, 7, 7, 8, 10, 27 → 秩 1.5, 1.5, 3, 4, 5, 6, 7.5, 7.5, 9, 10, 11（两个 |d|=1 并列得 1.5，两个 |d|=7 并列得 7.5）。",
+      "Step 3 正号秩和：对应 d = +3, +7, +1 的秩 4, 7.5, 1.5 → 4 + 7.5 + 1.5 = 13。",
+      "Step 4 负号秩和：7.5 + 1.5 + 6 + 9 + 5 + 3 + 10 + 11 = 53（核对 13 + 53 = 66 = 11×12/2）。",
+      "Step 5 W = 两个秩和中较小的那个 = 13。",
+      "Step 6 N = 非零差值个数 = 12 − 1 = 11（有一个 0 差值；课件说明「this is NOT the same as degrees of freedom」）。",
+      "Step 7 查表：N = 11、α = .05 双尾 → 临界值 11。",
+      "Step 8 判断：课件规则是 W ≤ 临界值才显著（L4 p.19），而 13 > 11 → 不显著。结论句：A Wilcoxon test showed that the number of words reported correctly was not significantly affected by which ear they were presented to (W(11) = 13, p > .05, two tailed test)."
+     ],
+     "answer_zh": "差值 d（左−右）= −7, −1, 3, −5, 7, −8, 1, −4, −2, 0, −10, −27；按 |d| 排名（去 0、并列取平均）得秩 1.5, 1.5, 3, 4, 5, 6, 7.5, 7.5, 9, 10, 11；正号秩和 13、负号秩和 53，W 取较小者 = 13；N = 12 − 1 = 11；临界值 11，按「W ≤ 临界值才显著」的规则 13 > 11 → 不显著：左右耳报告正确的词数没有显著差别。",
+     "answer_en": "The appropriate test is the Wilcoxon signed rank test, because the same participants were measured in both conditions and the data are positively skewed. Step 1: the differences d = left ear minus right ear are -7, -1, 3, -5, 7, -8, 1, -4, -2, 0, -10, -27. Step 2: ranking the absolute differences and ignoring the zero difference and the signs gives the ranks 1.5, 1.5, 3, 4, 5, 6, 7.5, 7.5, 9, 10, 11. Step 3: the ranks of the positive differences are 4, 7.5 and 1.5, which sum to 13. Step 4: the ranks of the negative differences sum to 7.5 + 1.5 + 6 + 9 + 5 + 3 + 10 + 11 = 53. Step 5: W is the smaller of the two rank totals, so W = 13. Step 6: N is the number of non-zero differences, N = 12 - 1 = 11; this is not the same as degrees of freedom. Step 7: with N = 11 and a two-tailed test at the .05 level the critical value is 11. Step 8: with the Wilcoxon test an obtained W is significant if it is less than or equal to the critical value, and 13 is larger than 11, so the result is not significant. A Wilcoxon test showed that the number of words reported correctly was not significantly affected by which ear they were presented to (W(11) = 13, p > .05, two tailed test).",
+     "check_zh": "自检：① 0 差值（参与者 10）必须从排名中剔除，N = 11 而不是 12；② 并列的 |d|=1 与 |d|=7 分别给 1.5 与 7.5；③ 两个秩和相加应为 66 = 11×12/2；④ W 取较小者 = 13；⑤ 判断方向是「W ≤ 临界值才显著」，13 > 11 → 不显著。",
+     "rubric": [
+      {
+       "criterion": "说明选用 Wilcoxon 符号秩检验的理由（同一被试两个条件 + 数据偏态非正态）",
+       "marks": 1
+      },
+      {
+       "criterion": "正确列出差值并按 |d| 排名（忽略 0 差值、并列取平均 1.5 与 7.5）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出正号秩和 13 与负号秩和 53",
+       "marks": 1
+      },
+      {
+       "criterion": "取 W = 13（较小者）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 N = 11 并说明 N 不是自由度",
+       "marks": 1
+      },
+      {
+       "criterion": "按 W ≤ 临界值才显著的规则与临界值 11 比较，给出不显著并写出结论句",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "用课件原例（L4 p.15–19），秩和与 W 已用脚本复算并与课件数字逐项核对，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 程序, 推理",
+     "cognitive": "apply, analyze"
+    }
+   },
+   {
+    "id": "U04-Q05",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "marks": 6,
+    "topic": "诊断官方答案与常见错误：并列秩、N_x 与判断方向",
+    "mother_id": "U04-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "母题的数据、重排名次思路与 U 公式",
+     "changes": "给出一份含三处错误的作答（并列未取平均秩、N_x 取错、判断方向与课件相反），要求逐条诊断并写出正确解",
+     "purpose": "让往届卷官方答案里的矛盾成为可控的失分点：考场上只要把规则写清楚就不会被拖下水"
+    },
+    "prompt_en": "A student answers the university-ranking question as follows: 'Re-ranked Hong Kong: 1, 2, 4, 5, 7, 14, 15; South Korea: 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 16, 17. T1 = 34, T2 = 102, N1 = 6, N2 = 10, Nx = 96. U = 6x10 + 96x97/2 - 102 = 13. The critical value of U at alpha = 0.05 is 11, and because U > 11 the null hypothesis is rejected.' Identify every error in this solution and write the correct answer.",
+    "hint_zh": "三处：① 并列的 251-300 名次该怎么分？② N_x 的定义是什么、代进公式得多少？③ 课件的拒绝方向是什么？",
+    "answer": {
+     "approach_zh": "逐条对照课件 L4 p.7、p.9、p.11，最后重写一份可直接交卷的答案。",
+     "steps_zh": [
+      "错误 1（并列未取平均秩）：三个 251-300 并列占名次 14、15、16，应各得平均秩 15（L4 p.7）；两个 201-250 并列占名次 12、13，应各得 12.5。学生把并列拆成不同名次（14、15、16、17 等），名次总数也变成 17，与 16 所大学不符。",
+      "错误 2（N_x 的定义与数值）：N_x 是「给出较大秩和 T_x 的那组」的样本个数（L4 p.9），本例 T_x = 102 来自韩国组，故 N_x = 10，不是 96。而且把 96 代入公式得 6×10 + 96×97/2 − 102 = 4614，与学生自己写的 13 矛盾——说明抄写与实际计算不一致。",
+      "错误 3（判断方向反了）：课件 L4 p.11 写明「our obtained U has to be equal to or less than this critical value」才显著。学生写成 U > 11 即拒绝，与课件规则相反。",
+      "正确解：合并排名（三个 251-300 各得 15，两个 201-250 各得 12.5，两个 102 各得 8.5）→ 香港 1, 2, 4, 5, 7, 15；韩国 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 15, 15；T₁ = 34、T₂ = 102、T_x = 102；N₁ = 6、N₂ = 10、N_x = 10；U = 60 + 55 − 102 = 13。",
+      "结论写法（把规则写清以自保）：临界值 U_crit = 11；按课件 L4 p.11 的规则 U ≤ 临界值才显著，而 U = 13 > 11，故不拒绝 H0，两地排名的差异可能是偶然。"
+     ],
+     "answer_zh": "三处错误：① 并列未取平均秩——三个 251-300 各得 15、两个 201-250 各得 12.5、两个 102 各得 8.5；② N_x 应是给出较大秩和那组的人数 = 10（不是 96，且 96 代入会得 4614，与所写的 13 矛盾）；③ 判断方向与课件相反——课件规定 U ≤ 临界值才显著，U = 13 > 11 应判不显著。正确解：T₁ = 34、T₂ = 102、T_x = 102、N₁ = 6、N₂ = 10、N_x = 10、U = 13，临界值 11，不拒绝 H0。",
+     "answer_en": "There are three errors. First, tied scores have not been given the mean of the ranks they occupy: the three universities ranked 251-300 share ranks 14, 15 and 16 and must each receive rank 15, the two ranked 201-250 must each receive 12.5, and the two ranked 102 must each receive 8.5; as written the ranks also run to 17 although there are only sixteen universities. Second, Nx is the number of scores in the group that gave the larger rank total Tx, and since Tx = 102 comes from the South Korean group, Nx = 10 and not 96; substituting 96 would give 6(10) + 96(97)/2 - 102 = 4614, which does not match the student's own U = 13, so the working is internally inconsistent. Third, the decision rule is reversed: the course states that a result is significant only when the obtained U is equal to or less than the critical value. The correct solution is: Hong Kong ranks 1, 2, 4, 5, 7, 15 and South Korea ranks 3, 6, 8.5, 8.5, 10, 11, 12.5, 12.5, 15, 15; T1 = 34 and T2 = 102, so Tx = 102 with N1 = 6, N2 = 10 and Nx = 10; U = 6(10) + 10(11)/2 - 102 = 13. The critical value of U at alpha = .05 is 11, and since in this course U must be equal to or less than the critical value to be significant, 13 > 11 means we do not reject the null hypothesis and the difference in rankings is likely to have occurred by chance.",
+     "check_zh": "自检：① 三个 251-300 同为 15，秩的总和必须回到 136 = 16×17/2；② N_x = 10 且代入后确实得 13；③ 结论句必须把「规则」和「临界值」一起写出；④ 记住本单元的两个非参数检验都是「≤ 临界值才显著」，与 t/F 检验相反。",
+     "rubric": [
+      {
+       "criterion": "指出并列未取平均秩并给出正确秩（三个 251-300 各 15）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出 N_x 的定义错误并给出 N_x = 10（且指出代入 96 与 13 矛盾）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出判断方向与课件 L4 p.11 相反，并按 U ≤ 临界值得出不显著的正确结论",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 4,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 3,
+     "evidence": "三处错误分别对应 L4 p.7、p.9、p.11，U 与 4614 的矛盾已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念, 推理",
+     "cognitive": "analyze, evaluate"
+    }
+   },
+   {
+    "id": "U04-Q06",
+    "role": "variant",
+    "level": 5,
+    "kind": "problem_solving",
+    "marks": 10,
+    "topic": "检验选择、单因素 ANOVA 与 Tukey HSD",
+    "mother_id": "U04-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "母题的整体骨架：先判断该用哪种检验，再完整算出统计量、查临界值、按规则比较，最后写结论",
+     "changes": "场景从两组有序数据换成三组定量数据（三个推广方案 × 5 家门店），检验改为参数检验的单因素 ANOVA，并在 F 显著后补做 Tukey HSD 定位差异",
+     "purpose": "检验能否把同一套推断框架迁移到「三组以上 + 需要指出哪几组不同」的决策树终点"
+    },
+    "prompt_en": "A retailer runs three advertising campaigns (A, B and C). The weekly orders obtained in five comparable stores under each campaign are: Campaign A: 12, 15, 14, 16, 13; Campaign B: 13, 15, 14, 16, 12; Campaign C: 20, 22, 19, 21, 18. (a) Which test should be used to compare the mean orders of the three campaigns, and why? (b) State the null and alternative hypotheses and the degrees of freedom. (c) Compute the group means, SST, SSE, MST, MSE and the F statistic, and test it at the 0.05 level. (The critical value of F at alpha = 0.05 with df = (2, 12) is 3.89.) (d) The campaign means differ. Use Tukey HSD to determine which campaigns differ. (The critical value of q at alpha = 0.05 for three groups of five is 3.77.)",
+    "hint_zh": "(a) 三个组 → 单因素 ANOVA（L4 p.21）；(b) Ha 是 Not All Equal，永远单尾；(c) SST = Σnᵢ(Ȳᵢ−Ȳ)²、SSE = ΣΣ(Y_ij−Ȳᵢ)²；(d) F 显著只知道「有差异」，还要 Tukey 才知道在哪。",
+    "answer": {
+     "approach_zh": "把决策树、单因素 ANOVA 的变异分解与事后比较连成一条完整流程。",
+     "steps_zh": [
+      "(a) 三个组比较定量响应 → 单因素 ANOVA（L4 p.21：「Tests the equality of 2 or more population means」）；数据是定量、组间独立且方差齐，正是参数检验适用的情形。",
+      "(b) H0: μ_A = μ_B = μ_C（All population means are equal / No treatment effect）；Ha: Not All μ_j Are Equal（至少一组均值与其他不同，不是「全不相等」）（L4 p.21）。p = 3 组、n = 15 → df₁ = p − 1 = 2，df₂ = n − p = 12；F 检验永远单尾（L4 p.26）。",
+      "(c) 组均值：Ȳ_A = 70/5 = 14，Ȳ_B = 70/5 = 14，Ȳ_C = 100/5 = 20；总均值 Ȳ = 240/15 = 16。",
+      "(c) SST = Σnᵢ(Ȳᵢ−Ȳ)² = 5[(14−16)² + (14−16)² + (20−16)²] = 5(4 + 4 + 16) = 120；SSE = ΣΣ(Y_ij−Ȳᵢ)² = 10 + 10 + 10 = 30。",
+      "(c) MST = SST/(p−1) = 120/2 = 60；MSE = SSE/(n−p) = 30/12 = 2.5；F = MST/MSE = 60/2.5 = 24.00。",
+      "(c) 决策：F = 24.00 > 3.89 → 拒绝 H0；结论：至少一个推广方案的均值与其他不同（at least one is different from the others）。",
+      "(d) Tukey HSD：√(MSE/n) = √(2.5/5) = √0.5 = 0.7071；按课件 p.31 的写法算 q 统计量并与 q 临界值 3.77 比较：A−B：|14−14| = 0 → 0/0.7071 = 0.00；A−C：|14−20| = 6 → 6/0.7071 = 8.49；B−C：|14−20| = 6 → 8.49。",
+      "(d) 等价的标准写法：HSD = q_crit·√(MSE/n) = 3.77 × 0.7071 = 2.67，再与 |Ȳᵢ−Ȳⱼ| 比较：0 < 2.67（不显著），6 > 2.67（显著）。",
+      "(d) 结论：A 与 B 没有显著差异，A 与 C、B 与 C 都有显著差异，即格局是 A = B < C（F 显著但只有两组不同，正是 L4 p.30 说的 A=B>C 情形）。各组样本量相同（各 5），满足 Tukey 的要求（L4 p.31）。"
+     ],
+     "answer_zh": "(a) 用单因素方差分析，因为要比较三个组的总体均值（L4 p.21）；(b) H0: μ_A = μ_B = μ_C，Ha: Not All μ_j Are Equal，df = (2, 12)，永远单尾；组均值为 14、14、20，总均值 16；(c) SST = 120、SSE = 30、MST = 60、MSE = 2.5、F = 24.00 > 3.89 → 拒绝 H0，至少一组与其他不同；(d) Tukey：√(MSE/n) = 0.7071，q 值 A−B = 0.00、A−C = 8.49、B−C = 8.49，与 3.77 比较 → A 与 B 无差异、A 与 C 及 B 与 C 均有差异，格局为 A = B < C。",
+     "answer_en": "(a) A one-way ANOVA should be used, because three independent groups of a quantitative response are being compared and the test addresses the equality of two or more population means. (b) H0: mu_A = mu_B = mu_C, all population means are equal and there is no treatment effect; Ha: Not All mu_j Are Equal, that is at least one population mean differs from the others (and not that all of them are different). With p = 3 groups and n = 15 the degrees of freedom are df1 = p - 1 = 2 and df2 = n - p = 12, and the F test is always one-tailed. (c) The group means are Y-bar_A = 14, Y-bar_B = 14 and Y-bar_C = 20, with a grand mean of 16. SST = sum ni(Y-bar_i - Y-bar)^2 = 5[(14-16)^2 + (14-16)^2 + (20-16)^2] = 120, and SSE = sum sum (Y_ij - Y-bar_i)^2 = 10 + 10 + 10 = 30. Therefore MST = 120/2 = 60 and MSE = 30/12 = 2.5, and F = MST/MSE = 60/2.5 = 24.00. Since 24.00 > 3.89 we reject the null hypothesis: at least one campaign is different from the others. (d) With Tukey HSD, sqrt(MSE/n) = sqrt(2.5/5) = 0.7071. The q statistic for A versus B is |14-14|/0.7071 = 0.00, for A versus C is |14-20|/0.7071 = 8.49, and for B versus C is 8.49; compared with the critical value q = 3.77, A and B do not differ significantly while A versus C and B versus C do differ significantly. Equivalently, HSD = 3.77(0.7071) = 2.67, which is larger than 0 but smaller than 6. The pattern is A = B < C: the F test tells us that a difference exists, and the post-hoc test tells us where it is.",
+     "check_zh": "自检：① 组均值为 14、14、20 且总均值 16，SST = 5×(4+4+16) = 120、SSE = 30 都要能核对；② df = (2, 12) 与临界值 3.89 配套，别用别的 df；③ F 显著只说明「至少一组不同」，必须接 Tukey 才能说哪一组不同；④ Tukey 的两种写法（q 统计量比 3.77，或 HSD = 3.77×0.7071 = 2.67 再比均值差）结论一致；⑤ 别把 Ha 写成「三组都不相等」。",
+     "rubric": [
+      {
+       "criterion": "选出单因素 ANOVA 并说明理由（比较三个组的总体均值）",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 H0 与 Ha（Not All μ_j Are Equal）及 df = (2, 12)、说明永远单尾",
+       "marks": 2
+      },
+      {
+       "criterion": "算出组均值 14、14、20 与总均值 16",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 SST = 120 与 SSE = 30",
+       "marks": 2
+      },
+      {
+       "criterion": "算出 MST = 60、MSE = 2.5、F = 24.00 并与 3.89 比较得出拒绝 H0",
+       "marks": 2
+      },
+      {
+       "criterion": "用 Tukey HSD 得出 A 与 B 无差异、A 与 C 及 B 与 C 有差异（格局 A = B < C）",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 3,
+     "reasoning": 4,
+     "abstraction": 4,
+     "transfer": 4,
+     "representation": 3,
+     "evidence": "df 与临界值沿用课件同款设计（3 组 × 5，df = 2, 12，F_crit = 3.89，q = 3.77），全部数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "概念, 程序, 推理, 应用",
+     "cognitive": "apply, analyze, evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "能不看答案说出 Mann-Whitney 与 Wilcoxon 的完整步骤，并说明为什么「U ≤ 临界值、W ≤ 临界值」才显著",
+   "能独立复算往年卷大学排名题并拿到 U = 13，且不会把 N_x 算成 96",
+   "能在考试中写清假设、临界值、比较式与所用规则，遇到官方答案与课件冲突时不被带偏"
+  ]
+ }
+]

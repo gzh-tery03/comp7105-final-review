@@ -1,0 +1,935 @@
+{
+ "course": {
+  "code": "COMP7105",
+  "title_en": "Business Data Analytics",
+  "title_zh": "商业数据分析"
+ },
+ "exam": {
+  "when": "2026-12-17（周四）19:00–22:00",
+  "format": "9 道大题；概念解释为主，计算题少；闭卷，附公式表（formula sheet）",
+  "weights": [
+   {
+    "topic": "Statistics（概率与统计）",
+    "marks": "约 10",
+    "units": [
+     "U01",
+     "U02",
+     "U03",
+     "U04"
+    ]
+   },
+   {
+    "topic": "Data processing（数据预处理）",
+    "marks": "约 10–12",
+    "units": [
+     "U05"
+    ]
+   },
+   {
+    "topic": "Regression（线性回归）",
+    "marks": "约 10",
+    "units": [
+     "U06"
+    ]
+   },
+   {
+    "topic": "Supervised learning（感知机 / 神经网络）",
+    "marks": "约 10",
+    "units": [
+     "U07"
+    ]
+   },
+   {
+    "topic": "SVM",
+    "marks": "约 10",
+    "units": [
+     "U08"
+    ]
+   },
+   {
+    "topic": "KNN",
+    "marks": "约 10",
+    "units": [
+     "U09"
+    ]
+   },
+   {
+    "topic": "SQL & data management",
+    "marks": "约 30",
+    "units": [
+     "U13",
+     "U14",
+     "U15"
+    ]
+   },
+   {
+    "topic": "Visualization",
+    "marks": "少量",
+    "units": [
+     "U12"
+    ]
+   }
+  ],
+  "note": "分值来自你提供的考试说明；往年卷为 10 题、2 小时、100 分（Part A 50 + Part B 50），今年是 9 题、3 小时。"
+ },
+ "plan": [
+  {
+   "day": "12/11 周五（今天）",
+   "title": "SQL 地基",
+   "tasks": [
+    "读 U13 数据库与关系模型",
+    "读 U14 SQL 建表与修改",
+    "在练习器里跑通 SQL-1 的 8 道题",
+    "装好本地库（sql/ 目录）"
+   ]
+  },
+  {
+   "day": "12/12 周六",
+   "title": "SQL 查询（30 分的主战场）",
+   "tasks": [
+    "精读 U15 查询",
+    "刷 SQL-2 到 SQL-5（聚合、连接、子查询、整题演练）",
+    "把 SQL5-Q01 整题默写一遍",
+    "晚上做网站练习：sqlcasefiles Season 1–3"
+   ]
+  },
+  {
+   "day": "12/13 周日",
+   "title": "统计",
+   "tasks": [
+    "U01 概率 + U02 描述统计",
+    "U03 推断统计与 t 检验",
+    "U04 非参数与 ANOVA（重点：Mann-Whitney 完整流程）",
+    "把公式表里的统计部分默写一遍"
+   ]
+  },
+  {
+   "day": "12/14 周一",
+   "title": "预处理与回归",
+   "tasks": [
+    "U05 数据预处理（三种归一化、分箱要能手算）",
+    "U06 线性回归（残差/代价函数/最小二乘/梯度下降）",
+    "刷完这两单元的 12 道题"
+   ]
+  },
+  {
+   "day": "12/15 周二",
+   "title": "监督学习三件套",
+   "tasks": [
+    "U07 感知机与神经网络（必须能手算迭代表和 ReLU 前向）",
+    "U08 SVM",
+    "U09 KNN",
+    "U10 无监督聚类",
+    "U11 算法选型"
+   ]
+  },
+  {
+   "day": "12/16 周三",
+   "title": "可视化 + 限时模拟",
+   "tasks": [
+    "U12 可视化（背六种交互功能与选图表五问）",
+    "限时做模拟卷 A（120 分钟）",
+    "对答案，把错题对应单元回看一遍",
+    "睡前过一遍术语表"
+   ]
+  },
+  {
+   "day": "12/17 周四（考试日）",
+   "title": "收口",
+   "tasks": [
+    "上午：模拟卷 B 的错题 + SQL 整题再默写一次",
+    "下午：公式速查 + 勘误清单 + 掌握核对表",
+    "18:00 后不再刷新题，只看错题和公式",
+    "19:00–22:00 考试"
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "kw_zh": "参数检验还是非参数检验 / 该用哪个检验",
+   "kw_en": "parametric or non-parametric test, which test should be used",
+   "family": "检验方法选择",
+   "distinguish": "先看数据尺度（定序→非参数）、样本量（小样本→非参数）、是否正态、有无离群；再看是两组独立还是配对",
+   "first_step": "写一句理由：数据是 ordinal / 样本量小 / 不满足正态，所以用非参数",
+   "targets": [
+    "U03",
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "Mann-Whitney / 秩和",
+   "kw_en": "Mann-Whitney U, rank sum, re-rank the data",
+   "family": "非参数检验（两独立样本）",
+   "distinguish": "两组相互独立 + 有序或小样本 → Mann-Whitney；同一批人两个条件 → Wilcoxon",
+   "first_step": "合并两组数据一起排名，并列取平均秩",
+   "targets": [
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "Wilcoxon / 符号秩",
+   "kw_en": "Wilcoxon signed rank test",
+   "family": "非参数检验（配对）",
+   "distinguish": "同一批被试两个条件 + 不满足参数前提才用；课件不给公式，只给步骤和临界值表",
+   "first_step": "求每对差值，按 |d| 排名（忽略 0 差值）",
+   "targets": [
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "写出假设并完成检验",
+   "kw_en": "write the hypothesis, perform the test, report the result",
+   "family": "假设检验完整流程",
+   "distinguish": "题目问「是否有差异」→ 双尾；问「是否更高/更好」→ 单尾",
+   "first_step": "按六步法：Identify → Hypotheses → 分布特征 → 临界值 → 计算 → 决策",
+   "targets": [
+    "U03",
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "独立样本 t 检验",
+   "kw_en": "independent samples t-test, pooled variance",
+   "family": "参数检验（两独立样本）",
+   "distinguish": "两组独立 + 正态 + 无离群才用；课件只讲等方差版本，要先算 pooled variance",
+   "first_step": "算 s²_x、s²_y、df_x、df_y，再求 S²_pooled",
+   "targets": [
+    "U03"
+   ]
+  },
+  {
+   "kw_zh": "配对 t 检验",
+   "kw_en": "paired t-test, dependent samples",
+   "family": "参数检验（配对）",
+   "distinguish": "同一批被试两个条件 → 用差值；不要用独立样本公式",
+   "first_step": "列差值表，求差值均值与差值标准差",
+   "targets": [
+    "U03"
+   ]
+  },
+  {
+   "kw_zh": "方差分析 / F 检验",
+   "kw_en": "one-way ANOVA, F statistic, MST, MSE",
+   "family": "多组均值比较",
+   "distinguish": "三组及以上才用 ANOVA；两组用 t 检验",
+   "first_step": "先写 H0: μ1=μ2=…=μp，Ha: Not all equal（不是「全不相等」）",
+   "targets": [
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "事后检验 / 哪一组不同",
+   "kw_en": "post-hoc test, Tukey HSD, which group differs",
+   "family": "ANOVA 后续",
+   "distinguish": "F 显著只知道「有差异」，必须做 Tukey 才知道位置",
+   "first_step": "算 HSD = q·√(MSE/n)，与各组均值差比较",
+   "targets": [
+    "U04"
+   ]
+  },
+  {
+   "kw_zh": "标准误 / 置信区间",
+   "kw_en": "standard error, 95% confidence interval",
+   "family": "抽样分布",
+   "distinguish": "n≥30 时用 x̄ ± 2·SE；σ 未知用 s 代替",
+   "first_step": "SE = s/√n",
+   "targets": [
+    "U03"
+   ]
+  },
+  {
+   "kw_zh": "概率质量函数 / 期望相同能否推出分布相同",
+   "kw_en": "probability mass function, same expected value",
+   "family": "概念辨析",
+   "distinguish": "这是概念题，不是计算题；要说清「相同 min/max/期望不代表相同 PMF」",
+   "first_step": "先给 PMF 定义（课件原句），再答 No 并说明理由（方差/形状可能不同）",
+   "targets": [
+    "U01"
+   ]
+  },
+  {
+   "kw_zh": "条件概率 / 贝叶斯 / 全概率",
+   "kw_en": "conditional probability, Bayes theorem, law of total probability",
+   "family": "概率计算",
+   "distinguish": "看到「已知 B 发生，求 A」→ 条件概率；看到「分情况求概率」→ 全概率",
+   "first_step": "先画事件关系，再决定用哪一个公式",
+   "targets": [
+    "U01"
+   ]
+  },
+  {
+   "kw_zh": "离群值 / 四分位 / 箱线图",
+   "kw_en": "outlier, IQR, boxplot, quartile",
+   "family": "描述统计",
+   "distinguish": "四分位按课件 Method 2；离群判定用 1.5·IQR",
+   "first_step": "排序 → 求 Q1、中位数、Q3 → 算 IQR",
+   "targets": [
+    "U02"
+   ]
+  },
+  {
+   "kw_zh": "均值还是中位数 / 偏态",
+   "kw_en": "mean vs median, skewness, resistant",
+   "family": "描述统计",
+   "distinguish": "有离群或偏态 → 中位数更稳健；对称分布 mean≈median",
+   "first_step": "先判断分布形状，再说明哪个更合适",
+   "targets": [
+    "U02"
+   ]
+  },
+  {
+   "kw_zh": "残差 / 代价函数 / 拟合优度",
+   "kw_en": "residual, cost function, goodness of fit",
+   "family": "回归概念题",
+   "distinguish": "残差衡量单个点，代价函数衡量整体；问「哪个衡量拟合优度」答代价函数",
+   "first_step": "写出两个定义，再说明代价函数越小拟合越好",
+   "targets": [
+    "U06"
+   ]
+  },
+  {
+   "kw_zh": "梯度下降 / 学习率",
+   "kw_en": "gradient descent, learning rate, simultaneous update",
+   "family": "优化",
+   "distinguish": "概念题常问「为什么要同时更新」「学习率太大/太小会怎样」",
+   "first_step": "写出更新式 θⱼ := θⱼ − α·∂J/∂θⱼ，强调同时更新",
+   "targets": [
+    "U06"
+   ]
+  },
+  {
+   "kw_zh": "归一化 / min-max / z-score / 小数定标",
+   "kw_en": "normalization, min-max, z-score, decimal scaling",
+   "family": "数据变换计算",
+   "distinguish": "题目给目标区间 → min-max；给均值标准差 → z-score；只给数据 → decimal scaling",
+   "first_step": "先确认用哪个公式，再代入 min/max 或 mean/sd",
+   "targets": [
+    "U05"
+   ]
+  },
+  {
+   "kw_zh": "分箱 / 平滑 / 噪声数据",
+   "kw_en": "binning, smoothing, noisy data, equal-width",
+   "family": "数据清洗计算",
+   "distinguish": "等宽按范围等分、等深按样本数等分；平滑有箱均值/中位数/边界三种",
+   "first_step": "先排序，再算宽度 w=(max−min)/N",
+   "targets": [
+    "U05"
+   ]
+  },
+  {
+   "kw_zh": "缺失值怎么处理",
+   "kw_en": "missing value, incomplete data, imputation",
+   "family": "数据清洗概念",
+   "distinguish": "问「有哪些做法」→ 四种策略；问「怎么做」→ 均值/中位数/众数/回归填补",
+   "first_step": "先说缺失的三种成因，再列处理策略与代价",
+   "targets": [
+    "U05"
+   ]
+  },
+  {
+   "kw_zh": "感知机 / 权重向量收敛",
+   "kw_en": "perceptron algorithm, weight vector w converges",
+   "family": "手算迭代题",
+   "distinguish": "先判断是否线性可分；表格列必须是 w(old)/x/y/y(wᵀx)/更新?/yx/w(new)",
+   "first_step": "加人工特征 x0=1，写出 X 和 y，再按顺序循环遍历",
+   "targets": [
+    "U07"
+   ]
+  },
+  {
+   "kw_zh": "激活函数 / ReLU / 神经网络输出",
+   "kw_en": "activation function, ReLU, calculate the outputs",
+   "family": "前向传播计算",
+   "distinguish": "隐层要过激活函数（负值截断为 0），输出层只是加权和",
+   "first_step": "逐个节点写 max(0, 加权和)，再算输出层",
+   "targets": [
+    "U07"
+   ]
+  },
+  {
+   "kw_zh": "感知机 vs SVM / 间隔 / 核技巧",
+   "kw_en": "perceptron vs SVM, margin, kernel trick, linearly separable",
+   "family": "概念比较题",
+   "distinguish": "问「设计目标差别」→ 一个找任意分离超平面，一个找最大间隔；问「能否处理线性不可分」→ 感知机不能（不收敛），SVM 用 kernel trick",
+   "first_step": "先写两者的目标，再各答一句能否处理非线性",
+   "targets": [
+    "U08",
+    "U07"
+   ]
+  },
+  {
+   "kw_zh": "KNN / 最近邻 / k 的选择",
+   "kw_en": "k nearest neighbor, majority vote, choose k",
+   "family": "KNN 计算与概念",
+   "distinguish": "有标签预测 → KNN；无标签分组 → K-Means；k 常取奇数防平票",
+   "first_step": "算欧氏距离，排序取前 k 个，投票",
+   "targets": [
+    "U09",
+    "U11"
+   ]
+  },
+  {
+   "kw_zh": "K-Means 还是 KNN（圈选）",
+   "kw_en": "choose either K-Means or KNN, circle your choice",
+   "family": "算法选型",
+   "distinguish": "看任务：发现共同模式/分组 → K-Means；预测某个个体的标签 → KNN",
+   "first_step": "先判断有没有标签、任务是分组还是预测，再写理由",
+   "targets": [
+    "U11"
+   ]
+  },
+  {
+   "kw_zh": "K-Means 步骤 / 质心",
+   "kw_en": "K-Means steps, centroids, assignment, update",
+   "family": "聚类手算题",
+   "distinguish": "必须按题目给的初始质心；收敛判据是「质心不再变化」",
+   "first_step": "初始化质心 → 算距离分配 → 求均值更新质心 → 重复",
+   "targets": [
+    "U10"
+   ]
+  },
+  {
+   "kw_zh": "层次聚类 / 链接方式",
+   "kw_en": "hierarchical clustering, single/complete/average/centroid linkage, dendrogram",
+   "family": "聚类概念与计算",
+   "distinguish": "MIN=最小距离、MAX=最大距离、AVERAGE=平均、CENTROID=质心距离；凝聚自底向上更常用",
+   "first_step": "先写清用的是哪种 linkage，再找最相似的一对簇合并",
+   "targets": [
+    "U10"
+   ]
+  },
+  {
+   "kw_zh": "监督 vs 无监督",
+   "kw_en": "supervised vs unsupervised learning, labelled data",
+   "family": "概念对比表",
+   "distinguish": "常以表格形式考「训练数据」和「任务」两行",
+   "first_step": "写训练数据（有标签/无标签）和任务（预测标签/发现结构）",
+   "targets": [
+    "U11"
+   ]
+  },
+  {
+   "kw_zh": "可视化对商业决策的作用",
+   "kw_en": "importance of data visualization in business decision-making",
+   "family": "可视化论述题",
+   "distinguish": "要举商业例子（销售仪表盘、热力图、季节性趋势）",
+   "first_step": "先说可视化把复杂数据变成可理解的形式，再说趋势/模式/离群，最后给例子",
+   "targets": [
+    "U12"
+   ]
+  },
+  {
+   "kw_zh": "交互如何提升参与度",
+   "kw_en": "user-interface interaction, overview, zoom, filter, details on demand",
+   "family": "可视化论述题",
+   "distinguish": "直接背 Shneiderman 六种功能与口诀",
+   "first_step": "列 Overview / Zoom / Filtering / Details on demand / Relate / History，再各举一例",
+   "targets": [
+    "U12"
+   ]
+  },
+  {
+   "kw_zh": "建表 / 主键 / 外键",
+   "kw_en": "CREATE TABLE, PRIMARY KEY, FOREIGN KEY, REFERENCES",
+   "family": "SQL DDL",
+   "distinguish": "复合主键必须用表级 CONSTRAINT；外键要写 REFERENCES 父表(列)",
+   "first_step": "先确定哪些列是主键、哪些是外键，再写 CREATE TABLE",
+   "targets": [
+    "U14"
+   ]
+  },
+  {
+   "kw_zh": "级联更新 / 级联删除",
+   "kw_en": "ON UPDATE CASCADE, ON DELETE CASCADE",
+   "family": "SQL DDL",
+   "distinguish": "问「父表改了/删了子表怎么办」→ 级联；没写级联时 DBMS 会拒绝",
+   "first_step": "在 REFERENCES 后面加 ON DELETE CASCADE 或 ON UPDATE CASCADE",
+   "targets": [
+    "U14",
+    "U13"
+   ]
+  },
+  {
+   "kw_zh": "插入 / 更新 / 删除",
+   "kw_en": "INSERT INTO, UPDATE SET, DELETE FROM",
+   "family": "SQL DML",
+   "distinguish": "字符串必须单引号；UPDATE/DELETE 忘写 WHERE 会作用于整表",
+   "first_step": "INSERT 写清列名顺序；UPDATE/DELETE 先写 WHERE 条件",
+   "targets": [
+    "U14"
+   ]
+  },
+  {
+   "kw_zh": "解释 SQL 关键字",
+   "kw_en": "explain the following SQL keywords, write one syntactically correct statement",
+   "family": "SQL 概念+举例",
+   "distinguish": "每题要「一句解释 + 一条正确语句」两样都给",
+   "first_step": "先写一句中文/英文含义，再写一条最小可运行语句",
+   "targets": [
+    "U14",
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "列出…并排序",
+   "kw_en": "list the name of ... sorted by",
+   "family": "SQL 查询（连接+排序）",
+   "distinguish": "题目给了「接受/录取」等业务词，要转成 Status='Accepted' 这样的条件",
+   "first_step": "先确定要连哪几张表，再写 WHERE，最后写 ORDER BY",
+   "targets": [
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "统计每所学校的人数",
+   "kw_en": "number of students accepted by each school, GROUP BY, descending order",
+   "family": "SQL 聚合分组",
+   "distinguish": "计数含 0 要用 LEFT JOIN + COUNT(列)；只统计有记录的直接 INNER JOIN",
+   "first_step": "连接 → WHERE 过滤 → GROUP BY → ORDER BY 计数 DESC",
+   "targets": [
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "至少三个 / HAVING",
+   "kw_en": "at least three offers, HAVING COUNT(*) >= 3",
+   "family": "SQL 分组过滤",
+   "distinguish": "条件里有聚合值 → 必须用 HAVING，不能用 WHERE",
+   "first_step": "先 GROUP BY 学生，再用 HAVING COUNT(...) >= 3",
+   "targets": [
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "子查询 / 高于本部门平均",
+   "kw_en": "subquery, IN (SELECT ...), correlated subquery",
+   "family": "SQL 子查询",
+   "distinguish": "内层不引用外层 → 非相关（跑一次）；引用了外层别名 → 相关（每行跑一次）",
+   "first_step": "先写内层查询确认返回什么，再决定用 IN 还是比较运算符",
+   "targets": [
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "去重 / 模糊匹配 / 限制行数",
+   "kw_en": "DISTINCT, LIKE, wildcard, ORDER BY, LIMIT",
+   "family": "SQL 基础检索",
+   "distinguish": "DISTINCT 作用于整行；% 匹配多个字符、_ 匹配一个字符",
+   "first_step": "先写 SELECT 列，再补 WHERE / ORDER BY / LIMIT",
+   "targets": [
+    "U15"
+   ]
+  },
+  {
+   "kw_zh": "参照完整性 / 空值",
+   "kw_en": "referential integrity, null value, metadata",
+   "family": "数据库概念",
+   "distinguish": "概念题：外键值必须在父表存在；NULL 不等于 0 或空字符串",
+   "first_step": "先解释约束，再举一个会被 DBMS 拒绝的例子",
+   "targets": [
+    "U13"
+   ]
+  }
+ ],
+ "formulas": [
+  {
+   "group": "概率（公式表）",
+   "items": [
+    {
+     "name": "条件概率",
+     "f": "P(A|B) = P(A∩B) / P(B)"
+    },
+    {
+     "name": "贝叶斯定理",
+     "f": "P(A|B) = P(B|A)·P(A) / P(B)"
+    },
+    {
+     "name": "全概率",
+     "f": "P(B) = Σᵢ P(B|Aᵢ)·P(Aᵢ)"
+    },
+    {
+     "name": "容斥（三事件）",
+     "f": "P(A∪B∪C) = P(A)+P(B)+P(C) − P(A∩B) − P(A∩C) − P(B∩C) + P(A∩B∩C)"
+    }
+   ]
+  },
+  {
+   "group": "描述统计（公式表）",
+   "items": [
+    {
+     "name": "均值",
+     "f": "x̄ = (1/n)·Σxᵢ"
+    },
+    {
+     "name": "极差",
+     "f": "R = max − min"
+    },
+    {
+     "name": "总体方差",
+     "f": "σ² = (1/n)·Σ(xᵢ − x̄)²"
+    },
+    {
+     "name": "样本方差",
+     "f": "s² = (1/(n−1))·Σ(xᵢ − x̄)²"
+    },
+    {
+     "name": "四分位距",
+     "f": "IQR = Q3 − Q1"
+    },
+    {
+     "name": "离群值",
+     "f": "xᵢ < Q1 − 1.5·IQR 或 xᵢ > Q3 + 1.5·IQR"
+    }
+   ]
+  },
+  {
+   "group": "推断统计（公式表）",
+   "items": [
+    {
+     "name": "标准误",
+     "f": "SE = s / √n"
+    },
+    {
+     "name": "95% 置信区间",
+     "f": "[x̄ − 2·SE, x̄ + 2·SE]"
+    },
+    {
+     "name": "单样本 / 配对 t",
+     "f": "t = (x̄ − μ) / SE = (x̄ − μ) / (s/√n)"
+    },
+    {
+     "name": "独立样本 t",
+     "f": "t = (x̄ − ȳ) / √(S²_pooled·(1/m + 1/n))"
+    },
+    {
+     "name": "合并方差",
+     "f": "S²_pooled = (df_x/df_total)·s²_x + (df_y/df_total)·s²_y"
+    },
+    {
+     "name": "ANOVA 组间均方",
+     "f": "MST = SST/(p−1) = Σ nᵢ(Ȳᵢ − Ȳ)² / (p−1)"
+    },
+    {
+     "name": "ANOVA 组内均方",
+     "f": "MSE = SSE/(n−p) = ΣΣ(Yᵢⱼ − Ȳᵢ)² / (n−p)"
+    },
+    {
+     "name": "F 统计量",
+     "f": "F = MST / MSE"
+    },
+    {
+     "name": "Tukey HSD",
+     "f": "HSD = (Ȳᵢ − Ȳⱼ) / √(MSE/n)，与 q 临界值比较"
+    },
+    {
+     "name": "Mann-Whitney U",
+     "f": "U = N₁·N₂ + N_x(N_x+1)/2 − T_x"
+    },
+    {
+     "name": "Wilcoxon 符号秩",
+     "f": "课件不给公式；W 取两个秩和中较小者，W ≤ 临界值才显著"
+    }
+   ]
+  },
+  {
+   "group": "数据挖掘（公式表）",
+   "items": [
+    {
+     "name": "等宽分箱宽度",
+     "f": "w = (max − min) / n"
+    },
+    {
+     "name": "min-max 归一化",
+     "f": "xᵢ′ = (xᵢ − min)/(max − min) · (max_new − min_new) + min_new"
+    },
+    {
+     "name": "小数定标",
+     "f": "xᵢ′ = xᵢ / 10ʲ"
+    },
+    {
+     "name": "z-score（课件补充）",
+     "f": "xᵢ′ = (xᵢ − x̄) / s"
+    },
+    {
+     "name": "残差",
+     "f": "eᵢ = |yᵢ − h_θ(xᵢ)|"
+    },
+    {
+     "name": "代价函数",
+     "f": "J(θ₀,θ₁) = (1/2m)·Σ(h_θ(xᵢ) − yᵢ)²"
+    },
+    {
+     "name": "一元线性回归斜率",
+     "f": "θ₁ = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)²"
+    },
+    {
+     "name": "一元线性回归截距",
+     "f": "θ₀ = ȳ − θ₁·x̄"
+    },
+    {
+     "name": "感知机判别",
+     "f": "f(x) = Σⱼ wⱼxⱼ > 0 → y = 1；< 0 → y = −1"
+    },
+    {
+     "name": "KNN 欧氏距离",
+     "f": "d(x, x′) = √(Σᵢ (xᵢ − xᵢ′)²)"
+    },
+    {
+     "name": "K-Means 新质心",
+     "f": "cₖ′ = (1/|Cₖ|)·Σ_{xᵢ∈Cₖ} xᵢ"
+    },
+    {
+     "name": "层次聚类链接",
+     "f": "MAX / MIN / AVERAGE / CENTROID"
+    }
+   ]
+  },
+  {
+   "group": "课件补充（公式表没有，但可能用得上）",
+   "items": [
+    {
+     "name": "梯度下降",
+     "f": "θⱼ := θⱼ − α·(1/m)·Σ(h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)·xⱼ⁽ⁱ⁾（同时更新所有 j）"
+    },
+    {
+     "name": "法方程",
+     "f": "θ = (XᵀX)⁻¹Xᵀy"
+    },
+    {
+     "name": "感知机更新",
+     "f": "若 yᵢ·wᵀxᵢ ≤ 0，则 w ← w + yᵢ·xᵢ"
+    },
+    {
+     "name": "ReLU",
+     "f": "f(x) = max(0, x)"
+    },
+    {
+     "name": "SVM 间隔",
+     "f": "γ = minᵢ (wᵀxᵢ + b)/‖w‖；规范化后 γ = 1/‖w‖"
+    },
+    {
+     "name": "SVM 优化",
+     "f": "min (1/2)‖w‖² + C·Σξᵢ，约束 yᵢ(wᵀxᵢ + b) ≥ 1 − ξᵢ"
+    },
+    {
+     "name": "RBF 核",
+     "f": "k(x,z) = exp(−γ‖x − z‖²)"
+    }
+   ]
+  }
+ ],
+ "errata": [
+  {
+   "title": "2024/25 A 卷 Q1c：官方答案把 U 与临界值的比较方向写反了",
+   "detail": "官方写「Critical value of U at α = 0.05 is 11. The null hypothesis is rejected because U > 11」，而课件 L4 p.11 的规则是「U ≤ 临界值才显著」；同一处还把 N_x 写成 96（计算里实际用的是 10）。我用精确分布核对过：n₁=6、n₂=10 时，双尾 α=0.05 的临界值确实是 11（P(U≤11)=0.0210，双尾 p=0.042），单尾 α=0.05 的临界值是 14（P(U≤14)=0.0467）。本题 H1 是「香港排名更高」，属单尾；U=13 时单尾 p≈0.036（显著）、双尾 p≈0.073（不显著）。也就是说官方答案的结论（拒绝 H0）在单尾下成立，错的只是它写的比较方向和 N_x。",
+   "advice": "考场上先写清「单尾还是双尾」+「临界值是多少」，再按课件规则「U ≤ 临界值 → 显著」判断。这样无论阅卷按哪种口径，你的推理链都是自洽的。"
+  },
+  {
+   "title": "2024/25 B 卷 Q7.3：官方 K-Means 距离表与题目数据不符",
+   "detail": "按四维欧氏距离重算，第一轮：UID1→C2 应为 15.81（官方 14.14）、UID2→C3 应为 31.62（官方 21.79）、UID4→C1 应为 23.45（官方 22.36）、UID6→C1 应为 7.07（官方 5.00）。关键点：UID5 到 C1 和 C3 的距离都是 12.25（并列）。按官方的取舍（UID5 归 C3）继续算，最终质心 (42.5,10,27.5,20)、(55,5,20,20)、(32.5,17.5,35,15) 与分簇 {1,6}/{2,4}/{3,5} 和官方完全一致；但官方第二轮的距离表同样与正确值不符（例如 UID1 官方写 4.79/15.81/16.58，正确是 3.54/18.71/12.75），分配结果不变。如果把并列判给 C1，会得到另一组解 {1,5,6}/{2,4}/{3}，最终质心也随之不同。",
+   "advice": "按题目数据自己算距离表，不要背官方表里的数字。遇到并列时一定要写明「UID5 到 C1 和 C3 距离相同（12.25），此处取 C3」，这样即使后续数值与官方不同，过程也是自洽的、可以拿分。"
+  },
+  {
+   "title": "2024/25 B 卷 Q6：感知机表里一个数值算错",
+   "detail": "第 2 轮第 3 行 w=[1,6,−3]、x=[1,2,6]、y=−1，官方写 y(wᵀx) = 9，按数据应为 5（wᵀx = 1+12−18 = −5）。结论（不更新）与最终 w = [1,6,−3] 不受影响。",
+   "advice": "写表格时逐行自己算，阅卷看的是过程是否自洽。"
+  },
+  {
+   "title": "2024/25 B 卷 Q8.1：student 版漏了 ReLU 截断",
+   "detail": "student 版写 h₃ = −0.1、o = 0.61；solution-updated 版已改为 h₃ = 0、o = 0.65。正确做法是 max(0, −0.1) = 0。",
+   "advice": "隐层输出一定要过激活函数；输出层 o 只是加权和，不再加激活。"
+  },
+  {
+   "title": "课件本身的缺口（不要写进答案）",
+   "detail": "课件未讲：R²/决定系数、正则化、交叉验证、Type I/II error、p 值定义、相关与回归的关系、Apriori 关联规则、DBSCAN、降维专章、KNN 复杂度与维度灾难、数据集成与数据规约。",
+   "advice": "如果题目问「拟合优度用什么衡量」，按官方答案答代价函数；不要答 R²。"
+  },
+  {
+   "title": "课件例题的已知小笔误",
+   "detail": "L4 p.35 的 ANOVA 例 2 幻灯片数字与按数据重算不一致（结论同为拒绝）；L3 p.86–89 的啤酒例 σ_Difference 与其自身方差不自洽；L5 p.79 分子最后两项写错顺序（结果 0.9 不变）。",
+   "advice": "以题目给的数据为准自己算；这些笔误不影响结论。"
+  }
+ ],
+ "sql_sites": {
+  "casefiles": {
+   "name": "sqlcasefiles.com",
+   "engine": "SQLite（在浏览器里跑，不用安装）",
+   "note": "侦探闯关式练习，需要注册（免费，只需填一个名字）。每关是一张真实感的表 + 一个小问题，答对解锁下一关。",
+   "seasons": [
+    {
+     "no": 1,
+     "title": "The Rookie Files",
+     "tables": "suspects / incidents / victims",
+     "concepts": "SELECT、WHERE、DISTINCT、AS、ORDER BY + LIMIT、AND",
+     "verdict": "必做"
+    },
+    {
+     "no": 2,
+     "title": "Payroll Poison",
+     "tables": "employees / payroll",
+     "concepts": "COUNT、SUM、AVG、MAX、MIN、GROUP BY、HAVING、JOIN",
+     "verdict": "必做"
+    },
+    {
+     "no": 3,
+     "title": "Double Dealer",
+     "tables": "vendors / contracts / shipments",
+     "concepts": "JOIN、多表 JOIN、JOIN + 聚合、JOIN + 条件",
+     "verdict": "必做"
+    },
+    {
+     "no": 4,
+     "title": "Disappearing Cargo",
+     "tables": "purchase_orders / deliveries / inventory",
+     "concepts": "LEFT JOIN、三表 LEFT JOIN、找缺失记录",
+     "verdict": "必做"
+    },
+    {
+     "no": 5,
+     "title": "Pattern of Violence",
+     "tables": "incidents / suspects / locations",
+     "concepts": "GROUP BY + COUNT、HAVING + AVG、日期分组",
+     "verdict": "必做"
+    },
+    {
+     "no": 6,
+     "title": "Web of Lies",
+     "tables": "operatives / relationships / communications",
+     "concepts": "SELF JOIN",
+     "verdict": "超纲（可选）"
+    },
+    {
+     "no": 7,
+     "title": "Ghost Accounts",
+     "tables": "accounts / transactions / companies",
+     "concepts": "CASE WHEN",
+     "verdict": "超纲（可选）"
+    },
+    {
+     "no": 8,
+     "title": "Public Doubts",
+     "tables": "officials / vendors / contracts / payments",
+     "concepts": "子查询、EXISTS、相关子查询",
+     "verdict": "推荐"
+    },
+    {
+     "no": 9,
+     "title": "Insider Threat",
+     "tables": "employees / files / access_logs / security_events",
+     "concepts": "窗口函数 ROW_NUMBER/LAG/RANK",
+     "verdict": "超纲（不急）"
+    },
+    {
+     "no": 10,
+     "title": "The Mastermind",
+     "tables": "suspects / associates / evidence_log",
+     "concepts": "CTE、递归 CTE",
+     "verdict": "超纲（不急）"
+    }
+   ],
+   "route": "考前 6 天里，Season 1–5 是必须刷完的（正好覆盖 SELECT/聚合/JOIN/LEFT JOIN/GROUP BY），Season 8 用来练子查询。Season 6、7、9、10 涉及自连接、CASE、窗口函数、CTE，课件没讲，时间紧可以跳过。"
+  },
+  "playground": {
+   "name": "sqltutorial.org/playground",
+   "engine": "PostgreSQL（浏览器内运行，不上传数据）",
+   "note": "左侧可切换数据库，默认是 Sample（HR 库：regions / countries / locations / departments / jobs / employees / dependents）。还内置 Full Join、Join、Union、Intersect、Salaries 等小库。",
+   "use": [
+    "练 JOIN / LEFT JOIN / FULL OUTER JOIN：切换到 Join 或 Full Join 库，表小、结果一眼能核对",
+    "练聚合与分组：用 Sample 库算每个部门的平均工资、最高工资",
+    "练子查询：找出工资高于本部门平均工资的员工（和课件相关子查询例题同构）",
+    "注意方言：这是 PostgreSQL，字符串拼接用 ||，LIMIT 语法与课件一致；课件里的写法在 MySQL/SQLite 也通用"
+   ],
+   "caution": "它和考卷的差别在于表结构不同——考卷是「小学-中学-学生-申请」这类业务表，练手时重点放在「怎么把业务问题翻译成 SQL」，而不是背某张表。"
+  }
+ },
+ "templates": [
+  {
+   "name": "概念解释题（Explain the concept of X / What is X?）",
+   "skeleton": [
+    "① 定义：用课件原句写一句（不要自己造词）",
+    "② 作用：它解决什么问题 / 为什么需要它",
+    "③ 边界：什么时候不适用、和什么容易混",
+    "④ 结论：一句话收束"
+   ],
+   "example": "题目：Explain the concepts of residual and cost function.（2024/25 A 卷 Q2，6 分）\n作答：Residual is the difference between the observed value and the predicted value. Cost function is a function that measures the error between the predicted value and the observed value. The cost function is used to measure the goodness of fit, because it holistically measures the fit of all points rather than the residual that measures the distance of one data point. The smaller the cost function, the better the model fits the data."
+  },
+  {
+   "name": "概念比较题（Discuss the difference between X and Y）",
+   "skeleton": [
+    "① 各自的目标：X 想要什么、Y 想要什么",
+    "② 关键差别：一句对比（越具体越好）",
+    "③ 各自的能力边界：能不能处理某种情况",
+    "④ 结论"
+   ],
+   "example": "题目：Discuss the difference between the primary design of the Perceptron and SVM.（B 卷 Q9.2，4 分）\n作答：The Perceptron algorithm aims to find a hyperplane that separates the classes. SVM aims to find the optimal hyperplane that maximizes the margin between different classes. The Perceptron cannot handle non-linearly separable data (it would not converge); such problems need a multi-layer perceptron or a kernel method. SVM can handle non-linearly separable data using the kernel trick."
+  },
+  {
+   "name": "判断 + 理由题（Justify whether… / Should the student use…）",
+   "skeleton": [
+    "① 先给判断（Yes / No / 选哪个）",
+    "② 再给理由：数据尺度、样本量、是否正态、有无离群、是否配对",
+    "③ 补一句「所以用 X 方法」"
+   ],
+   "example": "题目：Should the student use a parametric test or a non-parametric test?（A 卷 Q1a，4 分）\n作答：The student should use a non-parametric test because the data is ordinal and the sample size is small."
+  },
+  {
+   "name": "假设检验计算题（Write the hypothesis, perform the test, report the result）",
+   "skeleton": [
+    "① Identify：比较什么、检验类型、前提是否满足",
+    "② Hypotheses：H0 与 H1（写清单尾还是双尾）",
+    "③ 分布特征：x̄、s、SE、df",
+    "④ 临界值：查表，写清 α 与自由度",
+    "⑤ 计算：代入公式，写出中间量",
+    "⑥ Decide：统计量与临界值比较 + 结论句"
+   ],
+   "example": "Mann-Whitney 专用骨架：合并排名（并列取平均秩）→ T₁、T₂ → 取较大者 T_x，N_x 是它那一组的个数 → U = N₁N₂ + N_x(N_x+1)/2 − T_x → 查临界值 → 按课件规则「U ≤ 临界值才显著」判断 → 结论句：A Mann-Whitney U test showed that … (U = 13, p > .05)."
+  },
+  {
+   "name": "感知机迭代题（Show the steps until w converges）",
+   "skeleton": [
+    "① 说明数据线性可分（画图或一句话）",
+    "② 加人工特征 x₀ = 1，写出 X 与 y（标签用 ±1）",
+    "③ 写初始 w，按样本顺序循环",
+    "④ 表格七列：w(old) / x / y / y(wᵀx) / 更新? / yx / w(new)",
+    "⑤ 判定：y(wᵀx) ≤ 0 才更新，更新式 w ← w + y·x",
+    "⑥ 一轮内全部不更新 → 收敛，写出最终 w",
+    "⑦ 决策边界：w₀ + w₁x₁ + w₂x₂ = 0，代入两点画线"
+   ],
+   "example": "要点：看 y(wᵀx) 的符号，不要看 wᵀx 的正负；y = −1 时更新相当于减去 x。"
+  },
+  {
+   "name": "K-Means 迭代题（Show your steps with K = n）",
+   "skeleton": [
+    "① 初始化：按题目指定的初始质心",
+    "② 分配：算每个点到各质心的欧氏距离，列成表，取最近者",
+    "③ 更新：质心 = 簇内各维坐标的算术平均",
+    "④ 重复②③",
+    "⑤ 收敛判据：质心不再变化（不是「分配不再变化」）",
+    "⑥ 写出最终簇"
+   ],
+   "example": "易错：质心是算术平均不是中位数；距离要按题目给的全部维度算；遇到并列距离要写明取舍。"
+  },
+  {
+   "name": "SQL 答题骨架",
+   "skeleton": [
+    "① 先把业务问题翻译成条件：accept → Status = 'Accepted'；at least three → HAVING COUNT(*) >= 3",
+    "② 按固定顺序写：FROM / JOIN … ON → WHERE → GROUP BY → HAVING → ORDER BY",
+    "③ SELECT 里：非聚合列必须都出现在 GROUP BY 里",
+    "④ 排序题看清是升序还是降序；列别名按题目要求写（带空格要加引号）",
+    "⑤ 写完自检：连接条件齐不齐、聚合值有没有误写进 WHERE"
+   ],
+   "example": "往年 Q5(e) 的骨架：applications JOIN students JOIN prischools JOIN secschools → WHERE Banding = 1 AND Status = 'Accepted' → GROUP BY 学生 → HAVING COUNT(*) >= 3 → ORDER BY 计数 DESC。"
+  },
+  {
+   "name": "可视化论述题（Explain the importance / How can … provide examples）",
+   "skeleton": [
+    "① 观点：可视化把复杂数据变成可理解的形式",
+    "② 机制：它能凸显趋势、模式、离群值，让人更快做判断",
+    "③ 商业例子：销售仪表盘、热力图、季节性趋势等",
+    "④ 交互（如果问）：Overview / Zoom / Filtering / Details on demand / Relate / History"
+   ],
+   "example": "口诀：Overview first, zoom and filter, then details-on-demand."
+  }
+ ]
+}
