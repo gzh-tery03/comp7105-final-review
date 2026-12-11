@@ -1,0 +1,1928 @@
+[
+ {
+  "id": "U05",
+  "title_zh": "数据预处理",
+  "title_en": "Data Preprocessing",
+  "scope": "core",
+  "lecture": "L5 p.8–p.44",
+  "weight": "约 10 分",
+  "prerequisites": [
+   "U02"
+  ],
+  "goals": [
+   "能说出脏数据的三类（Incomplete / Noisy / Inconsistent）并各举一例",
+   "能列出缺失值处理的四类策略，并说明何时用回归填补（data imputation）",
+   "能解释噪声处理三条路（分箱 / 回归 / 聚类）并区分等宽与等深分箱",
+   "能把 Nominal 属性做 one-hot 编码、把 Ordinal 属性保持顺序转成数值",
+   "能写出 min-max、z-score、decimal scaling 三个归一化公式，并判断某个场景该用哪一个"
+  ],
+  "intuition": "公司拿到一份客户订单表：Age 栏有空白、Salary 栏有 −10、分档评分一半是 “A,B,C” 一半是 “1,2,3”，Amount 又是美元而 Score 是百分制。直接丢进模型，得到的预测全是垃圾（Garbage In, Garbage Out）。课件说数据预处理要占掉一个数据分析项目 60% 以上的工夫（L5 p.11），这个单元就是教你把这份“脏表”变成能建模的表。",
+  "terms": [
+   {
+    "zh": "脏数据三类",
+    "en": "Incomplete / Noisy / Inconsistent dirty data",
+    "def": "Incomplete：缺属性值（lacking attribute values），如 Occupation=\" \"；Noisy：含错误或离群值，如 Salary=\"-10\"；Inconsistent：编码或名称不一致，如 Age=\"40\" 但 Birthday=\"03/02/1990\"（L5 p.9）",
+    "confuse": "Incomplete 是「没有值」，Noisy 是「值是错的」，Inconsistent 是「值和别处对不上」"
+   },
+   {
+    "zh": "缺失值处理策略",
+    "en": "Strategies for handling missing values",
+    "def": "① 忽略含缺失值的样本（\"Not a good solution, especially when data is scarce\"）；② 忽略含缺失值的属性（\"May leave out important features\"）；③ 填补：全局常量（如 \"unknown\"）、属性均值/中位数/众数、预测缺失值（L5 p.17）",
+    "confuse": "第③类里的「回归填补（data imputation）」不等于②「忽略属性」，它是用其他特征建模预测缺失值"
+   },
+   {
+    "zh": "回归填补",
+    "en": "Regression imputation (data imputation)",
+    "def": "\"Replace missing value by predicted values by a prediction model (e.g., a regression model)\"；\"Requires attribute dependencies\"（L5 p.20）",
+    "confuse": "前提是属性之间有依赖关系；若无关，回归填补不会比均值填补好"
+   },
+   {
+    "zh": "噪声",
+    "en": "Noise",
+    "def": "\"Noise: random error or variance in a measured variable\"；成因：采集仪器故障、输入错误、技术限制（L5 p.25）",
+    "confuse": "离群值（outlier）是噪声的一种表现，但课件把「检测并移除离群值」单列为聚类的用途"
+   },
+   {
+    "zh": "等宽分箱",
+    "en": "Equal-width (distance) binning",
+    "def": "\"Divides the range into N intervals of equal size: uniform grid\"，宽度 w = (max − min)/N；\"The most straight-forward method\"；缺点：\"Outliers may dominate presentation\"、\"Skewed data is not handled well\"（L5 p.27）",
+    "confuse": "等宽是「区间长度相等」，样本数可以差很多"
+   },
+   {
+    "zh": "等深分箱",
+    "en": "Equal-depth (frequency) binning",
+    "def": "\"Divides the range into N intervals, each containing approximately same the number of samples\"；偏态数据也处理得好（L5 p.27、p.32）",
+    "confuse": "等深是「每箱样本数相近」，区间长度不相等"
+   },
+   {
+    "zh": "箱边界平滑",
+    "en": "Smoothing by bin boundaries",
+    "def": "\"Bin boundaries are the minimum and maximum values in a given bin. Each bin value then is replaced by the closest boundary value\"（L5 p.30）",
+    "confuse": "边界是「箱内实际出现的最小值与最大值」，不是等分点 64/67/70/…"
+   },
+   {
+    "zh": "特征类型转换",
+    "en": "Feature type conversion",
+    "def": "Numeric→Nominal 用 Binning；Nominal→Numeric 用 One-hot encoding；Ordinal→Numeric 要保序（如 A→4.0, A-→3.7, B+→3.3, B→3）（L5 p.36）",
+    "confuse": "Ordinal→Numeric 不是 one-hot，one-hot 会丢掉顺序信息"
+   },
+   {
+    "zh": "归一化",
+    "en": "Normalization (scaling attribute values)",
+    "def": "三种：min-max x' = (x−min)/(max−min)·(max_new−min_new)+min_new；z-score x' = (x−x̄)/S；decimal scaling x' = x/10^j（L5 p.40–p.44）",
+    "confuse": "z-score 用的是标准差 S，不是极差；decimal scaling 的 j 是使 max|x_i| < 1 的最小整数"
+   }
+  ],
+  "principles": [
+   {
+    "title": "为什么要做预处理",
+    "body": "现实数据是脏的：缺失（Not applicable、不愿透露、人为/硬件/软件故障）、含噪（仪器故障、人与计算机错误）、不一致（来自不同数据源）。课件结论是 \"No quality data, no quality results\" 与 \"Garbage In, Garbage Out\"，并强调数据预处理通常占掉数据分析项目 60% 以上的工夫。",
+    "formula": "data pre-processing consumes more than 60% of a data analytics project effort",
+    "conditions": "L5 Outline 只有 Data Clean 与 Data Transformation 两块（L5 p.8、p.12）；课件没有讲 Data Integration（数据集成）与 Data Reduction（数据规约），只有 p.13 列了名字"
+   },
+   {
+    "title": "缺失值的四类处理策略",
+    "body": "① 忽略整个样本（数据稀缺时是坏方案）；② 忽略整列（可能丢掉重要特征）；③ 填补：全局常量、属性均值/中位数/众数、预测缺失值（data imputation）。第③类里又分两种子例：用常识推断（如按名字猜性别、按名字流行度猜年龄）、以及用其他特征建预测模型（如回归模型）。课件明确：回归填补要求属性之间存在依赖关系，且可同时用于处理缺失数据与噪声数据。",
+    "formula": "Replace missing value by predicted values by a prediction model (e.g., a regression model)",
+    "conditions": "「Requires attribute dependencies」（L5 p.20–p.24）"
+   },
+   {
+    "title": "噪声处理的三条路与分箱",
+    "body": "分箱：先排序再划分箱，然后按箱均值/中位数/箱边界平滑；回归：把数据拟合到回归函数上来平滑；聚类：用聚类检测并移除离群值。分箱的两种方式：等宽（uniform grid，w=(max−min)/N）与等深（每箱样本数大致相同）。",
+    "formula": "w = (max − min) / N",
+    "conditions": "等宽优点：\"Simple and easy to implement\"、\"Produce a reasonable abstraction of data\"；缺点：\"Where does N come from?\"、\"Sensitive to outliers\"（L5 p.31）。课件结论：\"In general, the larger the width, the greater the effect of the smoothing\"（L5 p.30）"
+   },
+   {
+    "title": "特征类型转换与 one-hot",
+    "body": "有些工具只吃标称值、有些只吃数值，所以属性必须按工具要求转换。Numeric→Nominal 用分箱；Nominal→Numeric 用 one-hot；Ordinal→Numeric 要保留顺序（等级越高数值越大或越小都行，但顺序不能乱）。one-hot 的定义：一个标称特征变成「取值个数的向量」，每种取值对应一个 0/1 列。",
+    "formula": "a nominal feature becomes a vector whose size is the number of possible choices for that features",
+    "conditions": "L5 p.36–p.37 示例：Color={Red,Green,Blue} → Color_red/Color_green/Color_Blue"
+   },
+   {
+    "title": "三种归一化",
+    "body": "归一化的动机是量纲不可比：课件举例 (4.6 ft, 55 kg) 与 (5.6 ft, 56 kg)，若直接用欧氏距离就分不出谁更接近 (5.9 ft, 50 kg)。课件给出的正式理由是针对距离型方法：归一化能避免取值范围大的属性压过取值范围小的属性。min-max 把值线性拉到指定区间（如 [0,1]）；z-score 归一到均值 0、标准差 1；decimal scaling 用 10 的幂把最大绝对值压到 1 以内。",
+    "formula": "min-max: x' = (x − min)/(max − min)·(max_new − min_new) + min_new ； z-score: x' = (x − x̄)/S ； decimal: x' = x/10^j",
+    "conditions": "min-max 的缺陷：\"will encounter an 'out-of-bounds' error if a future input value falls outside of the original data range\"，而且往往事先不知道该属性的最小最大值（L5 p.43）"
+   }
+  ],
+  "demo": {
+   "title": "示范：14 个温度值的等宽分箱与两种平滑（L5 p.28–p.30）",
+   "steps": [
+    "数据已排序：64, 65, 68, 69, 70, 71, 72, 72, 75, 75, 80, 81, 83, 85；取 N = 7。",
+    "算宽度 w = (85 − 64)/7 = 3，得箱边界 [64,67) [67,70) [70,73) [73,76) [76,79) [79,82) [82,85]。",
+    "逐箱归入成员：[64,67)→64,65；[67,70)→68,69；[70,73)→70,71,72,72；[73,76)→75,75；[76,79)→空；[79,82)→80,81；[82,85]→83,85。",
+    "箱均值：64.5、68.5、71.25、75、（空箱跳过）、80.5、84；每个成员换成所在箱的均值，得 [64.5, 64.5, 68.5, 68.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 80.5, 80.5, 84, 84]。",
+    "箱边界平滑：边界取「该箱内实际出现的最小值与最大值」——[64,67) 的边界是 64 与 65，[67,70) 是 68 与 69，[70,73) 是 70 与 72（71 距 70 更近 → 变 70），[73,76) 是 75 与 75，[79,82) 是 80 与 81，[82,85] 是 83 与 85；结果 [64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]。"
+   ],
+   "note": "通用步骤：排序 → 定宽度（或按频数切箱）→ 划区间并归入成员 → 选一种平滑（箱均值 / 箱中位数 / 箱边界）→ 检查箱是否为空。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把 min-max 归一化说成对任何新数据都安全",
+    "why": "L5 p.43 明确：新数据超出原 min–max 范围会得到 out-of-bounds 的值",
+    "right": "说明适用范围；若要持续接收新数据，考虑 z-score（以均值与标准差为中心）"
+   },
+   {
+    "wrong": "把等宽分箱说成每箱样本数一样，或把等深说成区间等长",
+    "why": "L5 p.27：等宽 = uniform grid（区间等长），等深 = 每箱样本数大致相同",
+    "right": "先说清「等分的是区间长度还是样本数」，再各说一个优点：等宽简单、等深能处理偏态数据"
+   },
+   {
+    "wrong": "箱边界平滑时用等分点 64、67、70、73… 当作边界",
+    "why": "L5 p.30 定义：边界是该箱内实际出现的最小值与最大值",
+    "right": "用箱内 min/max，再把每个值换成离它更近的那个边界值"
+   },
+   {
+    "wrong": "把归一化的理由写成「加速梯度下降收敛」",
+    "why": "课件（L5 p.39）给出的理由是针对距离型方法：避免取值范围大的属性压过范围小的属性；课件没有讲归一化对梯度下降的影响",
+    "right": "按课件写：for distance-based methods, normalization prevents attributes with large ranges from out-weighting attributes with small ranges；若要补充梯度下降收敛的说法，必须标明是推断"
+   },
+   {
+    "wrong": "回答「完整的数据预处理流程有哪些环节」时写上 Data Integration（数据集成）与 Data Reduction（数据规约）",
+    "why": "L5 Outline 只有 Data Clean 与 Data Transformation（L5 p.8、p.12），集成与规约课件未讲，只在 p.13 列了名字",
+    "right": "只写 Data Cleaning（填补缺失值 / 平滑噪声 / 识别并移除离群值）与 Data Transformation（特征类型转换 / 归一化 / 属性构造）"
+   },
+   {
+    "wrong": "在数据预处理题里写 R²、决定系数、L1/L2 正则化、交叉验证、数据规约的具体算法",
+    "why": "课件完全没有讲这些内容（全课程 grep 无命中）",
+    "right": "不要写进答案；若题目问「拟合优度怎么看」，那是 U06 的代价函数 J，不是 R²"
+   },
+   {
+    "wrong": "把「忽略含缺失值的样本 / 忽略含缺失值的属性」当作推荐做法",
+    "why": "L5 p.17 明确：前者 \"Not a good solution, especially when data is scarce\"，后者 \"May leave out important features\"",
+    "right": "要写清代价；数据稀缺时优先考虑填补（常量 / 均值中位数众数 / 回归填补）"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U05-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "脏数据三类",
+    "prompt_en": "Real world data is dirty. List the three types of dirty data and give one example of each. In particular, state which type of dirty data a salary value of \"-10\" belongs to, and explain why.",
+    "hint_zh": "先把三类名字和课件给的例子写出来（职业空白 / 工资为负 / 年龄与生日对不上），再单独解释 −10 属于哪一类、为什么。",
+    "answer": {
+     "approach_zh": "这题考的是「三类脏数据 + 各自的成因 + 能否用预处理修复」，照课件 p.9–p.10 的表格写即可。",
+     "steps_zh": [
+      "课件原话：\"Real world data is dirty\"，分三类（lacking attribute values / containing errors or outliers / containing discrepancies in codes or names）。",
+      "Incomplete 例子：Occupation = \" \"（缺属性值）；成因：\"Not applicable\"（儿童无年收入）、不愿透露（age、birthday）、人为/硬件/软件问题。",
+      "Noisy 例子：Salary = \"-10\"（含错误或离群值）；成因：采集仪器故障、人为或计算机错误。",
+      "Inconsistent 例子：Age = \"40\" 但 Birthday = \"03/02/1990\"，或评分从 \"1,2,3\" 改成 \"A,B,C\"，或重复记录之间不一致；成因：来自不同数据源。",
+      "结论句：课件强调 \"No quality data, no quality results\" 与 \"Garbage In, Garbage Out\"，并指出预处理占项目 60% 以上工夫。"
+     ],
+     "answer_zh": "脏数据分三类：不完整（Incomplete，缺属性值，如 Occupation 空白）、含噪（Noisy，含错误或离群值，如 Salary = −10）、不一致（Inconsistent，编码或名称不一致，如 Age=40 但 Birthday=03/02/1990）。Salary = −10 属于含噪数据：它是一个明显不合理的取值（负工资），即错误值或离群值，可通过平滑噪声、识别并移除离群值来处理；而不一致数据要先解决编码/来源冲突。",
+     "answer_en": "Real world data is dirty in three ways. Incomplete data is lacking attribute values, e.g. Occupation = \" \" (missing because a value is not applicable, people do not want to disclose it, or there are human/hardware/software problems). Noisy data contains errors or outliers, e.g. Salary = \"-10\" (caused by faulty data collection instruments or human/computer errors). Inconsistent data contains discrepancies in codes or names, e.g. Age = \"40\" but Birthday = \"03/02/1990\", or ratings changed from \"1, 2, 3\" to \"A, B, C\", or discrepancies between duplicate records (caused by different data sources). A salary of \"-10\" is noisy data: it is an incorrect or outlying value that must be smoothed or detected and removed as an outlier. As the lecture notes, \"No quality data, no quality results\" and \"Garbage In, Garbage Out\".",
+     "check_zh": "自检三点：① 三类名称与顺序（Incomplete / Noisy / Inconsistent）没写错；② −10 必须归到 Noisy 而不是 Inconsistent；③ 每个成因用的是课件给的来源（Not applicable / 不愿透露 / 仪器与人为错误 / 不同数据源），不要自己编。",
+     "rubric": [
+      {
+       "criterion": "正确列出三类脏数据（Incomplete / Noisy / Inconsistent）及各自含义",
+       "marks": 1
+      },
+      {
+       "criterion": "每类各给一个课件例子，并把 Salary = −10 判为 Noisy（含错误/离群值）且说明成因",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "只需回忆课件 p.9 的三类与例子，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "remember"
+    }
+   },
+   {
+    "id": "U05-Q02",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "三种归一化",
+    "prompt_en": "Explain three methods of normalizing the values of an attribute. Write down the formula of each method, state the range or property of the normalized values, and give one limitation of the min-max method.",
+    "hint_zh": "先写「为什么要归一化」（量纲不可比、距离型方法会被大范围属性主导），再分别写 min-max / z-score / decimal scaling 的公式与结果性质，最后写 min-max 的越界问题。",
+    "answer": {
+     "approach_zh": "这题考公式与适用性，三种方法各一分，min-max 局限一分。公式要一字不差。",
+     "steps_zh": [
+      "动机：不同量纲的数值不能直接比较（L5 p.38 例子：4.6 ft / 55 kg vs 5.6 ft / 56 kg，谁更接近 5.9 ft / 50 kg）；\"For distance-based methods, normalization helps to prevent that attributes with large ranges out-weight attributes with small ranges\"（L5 p.39）。",
+      "min-max：x' = (x − min)/(max − min) · (max_new − min_new) + min_new；把属性线性映射到指定区间（如 [0,1]）。",
+      "z-score：x' = (x − x̄)/S；结果均值为 0、标准差为 1（用到原始 x 的均值 x̄ 与标准差 S）。",
+      "decimal scaling：x' = x/10^j，j 是使 max|x_i| < 1 的最小整数（例如 −986 ~ 917 时 j = 3，−986 → −0.986，917 → 0.917）。",
+      "min-max 局限：\"Min-max normalization will encounter an 'out-of-bounds' error if a future input value falls outside of the original data range\"，而且常常事先不知道该属性的最小最大值（L5 p.43）。"
+     ],
+     "answer_zh": "min-max：x' = (x−min)/(max−min)·(max_new−min_new)+min_new，线性映射到指定区间（如 [0,1]）；z-score：x' = (x−x̄)/S，归一到均值 0、标准差 1；decimal scaling：x' = x/10^j（j 为使最大绝对值小于 1 的最小整数）。min-max 的局限是当未来新数据落在原 min–max 范围之外时会产生 out-of-bounds 值。",
+     "answer_en": "Normalization rescales attribute values so that attributes measured on different scales become comparable; the lecture gives as its reason that \"for distance-based methods, normalization helps to prevent that attributes with large ranges out-weight attributes with small ranges\". (1) Min-max normalization: x' = (x - min)/(max - min) * (max_new - min_new) + min_new, which maps the attribute linearly onto a chosen range such as [0, 1]. (2) Z-score normalization: x' = (x - x-bar)/S, which normalizes the values to a scale with a mean value of 0 and standard deviation of 1. (3) Decimal scaling: x' = x / 10^j, where j is the smallest integer such that max|x_i| < 1 (e.g. for values from -986 to 917, j = 3, giving -0.986 and 0.917). One limitation of min-max normalization is that it will encounter an 'out-of-bounds' error if a future input value falls outside of the original data range, and we may not know the minimum and maximum values of the attribute in advance.",
+     "check_zh": "自检：① 三个公式的符号对不对（z-score 用标准差 S 不是极差；decimal 是除以 10^j 不是乘）；② 每个方法的结果性质写对了吗（min-max→指定区间、z-score→均值0标准差1、decimal→|x|<1）；③ min-max 局限写的是「新数据超出原范围会越界」而不是别的。",
+     "rubric": [
+      {
+       "criterion": "写出 min-max 公式并说明结果落在指定区间",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 z-score 公式 x'=(x−x̄)/S 并说明结果均值为 0、标准差为 1",
+       "marks": 1
+      },
+      {
+       "criterion": "写出 decimal scaling x'=x/10^j 并说明 j 的取法，同时指出 min-max 的 out-of-bounds 局限",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "三个公式的记忆题，需注意 z-score 与 decimal 的区别，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "remember"
+    }
+   },
+   {
+    "id": "U05-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "calculation",
+    "marks": 6,
+    "topic": "等宽分箱与平滑",
+    "prompt_en": "The following attribute values (already sorted) have been collected: 64, 65, 68, 69, 70, 71, 72, 72, 75, 75, 80, 81, 83, 85. (a) Divide the data into 7 equal-width bins and write down the width w and the bin boundaries. (b) Smooth the data by bin means and give the smoothed data set. (c) Smooth the same data by bin boundaries and give the smoothed data set. (d) Comment on the general effect of the bin width on the amount of smoothing.",
+    "hint_zh": "先算 w = (max−min)/N；再逐箱列成员，算箱均值；箱边界平滑的边界是「箱内实际出现的最小值与最大值」，不是等分点；最后写课件那句「箱越宽，平滑作用越强」。",
+    "answer": {
+     "approach_zh": "这是课件 L5 p.28–p.30 的原例，三小问都要照课件算法做；关键是 (c) 的边界取箱内 min/max。",
+     "steps_zh": [
+      "(a) 宽度 w = (85 − 64)/7 = 3；箱边界：[64,67) [67,70) [70,73) [73,76) [76,79) [79,82) [82,85]。",
+      "各箱成员：[64,67)→{64,65}；[67,70)→{68,69}；[70,73)→{70,71,72,72}；[73,76)→{75,75}；[76,79)→空箱；[79,82)→{80,81}；[82,85]→{83,85}。",
+      "(b) 箱均值依次为 64.5、68.5、71.25、75、（空箱跳过）、80.5、84；箱内每个值换成所在箱的均值 → [64.5, 64.5, 68.5, 68.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 80.5, 80.5, 84, 84]。",
+      "(c) 每箱的边界取该箱内实际出现的最小值与最大值：[64,67)→(64,65)；[67,70)→(68,69)；[70,73)→(70,72)；[73,76)→(75,75)；[79,82)→(80,81)；[82,85]→(83,85)。逐值换成更近的边界：64→64, 65→65, 68→68, 69→69, 70→70, 71→70（|71−70|=1 与 |72−71|=1 等距，课件取 70）, 72→72, 75→75, 75→75, 80→80, 81→81, 83→83, 85→85 → [64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]。",
+      "(d) 课件结论（L5 p.30）：\"In general, the larger the width, the greater the effect of the smoothing\"。"
+     ],
+     "answer_zh": "(a) w = (85−64)/7 = 3，箱为 [64,67) [67,70) [70,73) [73,76) [76,79) [79,82) [82,85]。(b) 箱均值平滑后：[64.5, 64.5, 68.5, 68.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 80.5, 80.5, 84, 84]。(c) 箱边界平滑后：[64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]。(d) 箱越宽，平滑作用越强。",
+     "answer_en": "(a) The width is w = (85 - 64)/7 = 3, so the bins are [64, 67) [67, 70) [70, 73) [73, 76) [76, 79) [79, 82) [82, 85]. (b) Smoothing by bin means (the bin means are 64.5, 68.5, 71.25, 75, - empty bin -, 80.5, 84) gives [64.5, 64.5, 68.5, 68.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 80.5, 80.5, 84, 84]. (c) Smoothing by bin boundaries, where the boundaries of a bin are the minimum and maximum values actually occurring in that bin, gives [64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]. (d) In general, the larger the width, the greater the effect of the smoothing.",
+     "check_zh": "自检：① w 的分子分母别写反成 (max+min)/N；② 箱均值里 [70,73) 是四个成员所以是 71.25，不是 71.5；③ [76,79) 是空箱，不能写 0 进去（写出来会破坏其他箱的对齐）；④ 箱边界平滑后应只有一个值从 71 变成 70，若你的结果大量数字被换成 64/67/70 等等分点，说明用了等分点当边界；⑤ 末句结论与课件一致。",
+     "rubric": [
+      {
+       "criterion": "算出 w = (max−min)/N = 3 并列出七个箱边界",
+       "marks": 1
+      },
+      {
+       "criterion": "正确归入各箱成员并得到箱均值 64.5/68.5/71.25/75/80.5/84",
+       "marks": 1
+      },
+      {
+       "criterion": "写出完整的箱均值平滑结果（14 个值）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明箱边界取箱内最小值与最大值，并写出完整的箱边界平滑结果",
+       "marks": 2
+      },
+      {
+       "criterion": "指出箱越宽平滑作用越强，并说明等宽分箱对离群值敏感",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "课件原例的手算题，已用脚本逐位复算（含空箱与 71 的等距取舍），无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U05-V1",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "mother_id": "U05-Q03",
+    "transformation": {
+     "type": "parameter",
+     "invariants": "保留：等宽分箱 + 箱均值平滑的算法、同一批温度数据、箱边界取值的定义不变。",
+     "changes": "相对母题改：分箱数 N 由 7 改为 4，宽度由 3 变为 5.25，箱边界、箱成员与箱均值全部要重算。",
+     "purpose": "目的：检验条件改变后能否重跑整套分箱与平滑，而不是套用母题的结果。"
+    },
+    "marks": 3,
+    "topic": "改变分箱数 N",
+    "prompt_en": "The manager argues that 7 bins is too many for the same data 64, 65, 68, 69, 70, 71, 72, 72, 75, 75, 80, 81, 83, 85 and asks for only 4 equal-width bins. (a) Compute the new width w and list the four bins together with their members. (b) Smooth the data by bin means and give the smoothed data set. (c) Explain why the number of bins N cannot be chosen arbitrarily.",
+    "hint_zh": "宽度还是 (85−64)/N，N 换成 4；注意边界出现小数 5.25，成员归属要按左闭右开判断；最后一问课件原话是「Where does N come from?」。",
+    "answer": {
+     "approach_zh": "改变的是条件（N 从 7 变 4），算法完全不变，重点是把小数边界与成员归属算准。",
+     "steps_zh": [
+      "(a) w = (85 − 64)/4 = 21/4 = 5.25；边界 64, 69.25, 74.5, 79.75, 85；箱为 [64,69.25)、[69.25,74.5)、[74.5,79.75)、[79.75,85]。",
+      "成员：[64,69.25)→{64,65,68,69}（4 个）；[69.25,74.5)→{70,71,72,72}（4 个）；[74.5,79.75)→{75,75}（2 个）；[79.75,85]→{80,81,83,85}（4 个）。",
+      "(b) 箱均值 = 264/4 = 66.5；286/4 = 71.25；150/2 = 75；329/4 = 82.25。平滑结果：[66.5, 66.5, 66.5, 66.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 82.25, 82.25, 82.25, 82.25]。",
+      "(c) 课件 p.31 列出等宽分箱的缺点第一条就是 \"Where does N come from?\"；N 越大分箱越细、平滑越弱（接近原始数据），N 越小抽象越粗、可能丢掉细节。"
+     ],
+     "answer_zh": "(a) w = (85−64)/4 = 5.25，四箱为 [64,69.25)、[69.25,74.5)、[74.5,79.75)、[79.75,85]，成员依次为 {64,65,68,69}、{70,71,72,72}、{75,75}、{80,81,83,85}。(b) 箱均值平滑后：[66.5, 66.5, 66.5, 66.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 82.25, 82.25, 82.25, 82.25]。(c) 课件指出等宽分箱的缺点之一就是「N 从哪来？」没有给出答案，需按分析目的选择；箱越宽平滑作用越强。",
+     "answer_en": "(a) With N = 4 the width is w = (85 - 64)/4 = 5.25, giving the bins [64, 69.25) [69.25, 74.5) [74.5, 79.75) [79.75, 85] with members {64, 65, 68, 69}, {70, 71, 72, 72}, {75, 75} and {80, 81, 83, 85} respectively. (b) Smoothing by bin means (66.5, 71.25, 75, 82.25) gives [66.5, 66.5, 66.5, 66.5, 71.25, 71.25, 71.25, 71.25, 75, 75, 82.25, 82.25, 82.25, 82.25]. (c) The number of bins N cannot be chosen arbitrarily: the lecture lists \"Where does N come from?\" as a disadvantage of equal-width binning, and the general rule is that the larger the width, the greater the effect of the smoothing.",
+     "check_zh": "自检：① w 应是 5.25 不是 21；② 四个箱的成员个数应为 4/4/2/4，加起来 14；③ 各箱均值核对：64+65+68+69=264→66.5；70+71+72+72=285→71.25（注意是 285 不是 286，285/4 = 71.25）；75+75=150→75；80+81+83+85=329→82.25；④ 最后一问别自己编 N 的来源，课件只说「Where does N come from?」。",
+     "rubric": [
+      {
+       "criterion": "算出新宽度 w = 5.25 并列出四个箱边界",
+       "marks": 1
+      },
+      {
+       "criterion": "正确归入各箱成员并算出四个箱均值 66.5/71.25/75/82.25",
+       "marks": 1
+      },
+      {
+       "criterion": "写出完整的箱均值平滑结果并指出 N 无固定答案（课件：Where does N come from?）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "与母题同一算法、只改 N=4，已用脚本复算箱成员与均值，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U05-V2",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "mother_id": "U05-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "保留：同一批数据、同样 7 个等宽箱、同样用箱边界平滑。",
+     "changes": "相对母题改：同伴把等分点当作箱边界并给出一组错误结果，要求指出错误所在并给出正确结果与课件结论。",
+     "purpose": "目的：检验对课件箱边界定义（该箱内实际出现的最小值与最大值）的理解与纠错能力。"
+    },
+    "marks": 3,
+    "topic": "辨错：箱边界平滑用错了边界",
+    "prompt_en": "A colleague smoothed the same data (64, 65, 68, 69, 70, 71, 72, 72, 75, 75, 80, 81, 83, 85) by bin boundaries and obtained [64, 64, 67, 70, 70, 70, 73, 73, 76, 76, 79, 82, 82, 85]. (a) Explain why this answer is wrong according to the lecture. (b) Give the correct smoothed data set. (c) State the general rule the lecture gives about the effect of the bin width on smoothing, and explain what the two results tell you about the strength of smoothing in this example.",
+    "hint_zh": "先看课件 p.30 的定义：边界是「箱内出现的最小值与最大值」，同事却用了等分点 64/67/70/73…。再重算一遍正确结果，最后写「箱越宽、平滑越强」。",
+    "answer": {
+     "approach_zh": "辨错题要先引用课件定义指出错在哪，再用正确规则重算并对比两个结果的差异。",
+     "steps_zh": [
+      "(a) 课件 L5 p.30：\"Bin boundaries are the minimum and maximum values in a given bin. Each bin value then is replaced by the closest boundary value\"。同事把等分点 64、67、70、73、76、79、82 当成边界，那是箱的区间端点，不是箱内实际出现的值，所以错。",
+      "(b) 正确边界：[64,67)→(64,65)；[67,70)→(68,69)；[70,73)→(70,72)；[73,76)→(75,75)；[79,82)→(80,81)；[82,85]→(83,85)。逐值换成更近者：65→65、68→68、69→69、70→70、71→70（等距，课件取 70）、72→72、75→75、80→80、81→81、83→83、85→85 ⇒ [64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]。",
+      "(c) 课件结论：\"In general, the larger the width, the greater the effect of the smoothing\"。本例中正确结果只有一个值被改动（71→70），而同事的错结果改动了 8 个值，说明用错边界会夸大平滑效果。"
+     ],
+     "answer_zh": "(a) 错在把等分点当作箱边界；课件定义是「该箱内实际出现的最小值与最大值」，每个值再换成离它更近的那个边界值。(b) 正确结果：[64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85]。(c) 课件结论是箱越宽平滑作用越强；正确做法在本例只改动一个值（71→70），而错误做法改动了 8 个值，说明用错边界会夸大平滑。",
+     "answer_en": "(a) The colleague has used the equal-width partition points (64, 67, 70, 73, 76, 79, 82) as the bin boundaries. This is wrong: the lecture defines the bin boundaries as \"the minimum and maximum values in a given bin\", and each bin value is then replaced by the closest boundary value. (b) With the correct rule the result is [64, 65, 68, 69, 70, 70, 72, 72, 75, 75, 80, 81, 83, 85] (only 71 is changed, to 70, because it is equidistant from 70 and 72 and the lecture takes 70). (c) The lecture states that in general the larger the width, the greater the effect of the smoothing. Comparing the two results shows that using the wrong boundaries exaggerated the smoothing: 8 values were changed instead of only one.",
+     "check_zh": "自检：① (a) 必须先写课件定义再指出错误，不能只说「他算错了」；② 正确结果应与原始数据只差一个值（71→70），若你的结果里出现 67、73、76、79、82 这类等分点，说明又用错了边界；③ (c) 要落到课件原句而不是自己发挥。",
+     "rubric": [
+      {
+       "criterion": "引用课件定义（箱边界 = 箱内最小值与最大值）指出同事把等分点当边界",
+       "marks": 1
+      },
+      {
+       "criterion": "给出正确的箱边界平滑结果",
+       "marks": 1
+      },
+      {
+       "criterion": "写出课件结论「箱越宽、平滑作用越强」，并用两个结果的差异说明用错边界会夸大平滑",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "常见误解的辨错题，两个结果均已用脚本复算对比，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "概念",
+     "cognitive": "analyze"
+    }
+   },
+   {
+    "id": "U05-V3",
+    "role": "variant",
+    "level": 5,
+    "kind": "application",
+    "mother_id": "U05-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "保留：缺失值四类策略、三种归一化公式与 one-hot 编码这些方法本身不变。",
+     "changes": "相对母题改：所求目标从「算分箱与平滑」改为「为一个要喂给距离型分类器的业务数据集选缺失值策略、选归一化、处理标称列」。",
+     "purpose": "目的：把三块知识迁移到具体业务场景，每一问都要给出选择加课件依据。"
+    },
+    "marks": 4,
+    "topic": "迁移：缺失值策略 + 归一化 + 标称编码",
+    "prompt_en": "You are preparing a customer churn dataset (10,000 rows) for a distance-based classifier such as k-NN. The \"Age\" column has 5% missing values and is strongly correlated with \"Annual Income\"; there is also a nominal column \"Customer Segment\" with four levels (Consumer, Corporate, Home Office, Other); and the features are recorded on very different scales (Annual Income in dollars, Tenure in months, Support Tickets in counts). (a) Which missing-value strategy would you choose for Age, and why? (b) Which normalization would you apply, and what is the lecture's reason for normalizing? (c) How would you convert \"Customer Segment\" into a numeric form?",
+    "hint_zh": "分三问对应三块内容：(a) 缺失值填补里带「predict the missing value」的那一支，并点出它要求属性之间有依赖关系；(b) 课件归一化的理由是针对距离型方法；(c) 标称转数值用 one-hot，向量长度 = 取值个数。",
+    "answer": {
+     "approach_zh": "迁移题：把三块知识挂到同一个业务场景上，每个空都要有「选择 + 理由」，理由必须来自课件。",
+     "steps_zh": [
+      "(a) 选预测型填补（data imputation）：用其他属性建预测模型（回归模型）预测缺失的 Age。课件依据：回归填补 \"Requires attribute dependencies\"，而 Age 与 Annual Income 强相关，正好满足前提；反例是均值/中位数填补会把「高收入→年长」的关系抹平，等于人为压缩方差、引入偏差。",
+      "(b) 用 min-max 归一化（或 z-score）。课件理由：\"For distance-based methods, normalization helps to prevent that attributes with large ranges out-weight attributes with small ranges\"——Annual Income 以美元计（几万），Tenure 以月计（几十），不归一化则收入列会主导距离计算。若持续有新数据进入且会超出原 min–max，min-max 会 out-of-bounds，此时用 z-score 更稳。",
+      "(c) one-hot encoding：Customer Segment 变成 4 列（Consumer/Corporate/Home Office/Other），每行只有一个 1，其余为 0；课件定义「a nominal feature becomes a vector whose size is the number of possible choices for that features」。",
+      "补充：不推荐「忽略含缺失值的样本」——课件说 \"Not a good solution, especially when data is scarce\"。"
+     ],
+     "answer_zh": "(a) 用预测型填补（回归填补）：以 Annual Income 等其他特征建模预测缺失的 Age，课件指出该方法要求属性之间存在依赖关系，而 Age 与收入强相关正好满足；均值填补会抹平这种关系、引入偏差。(b) 用 min-max（或 z-score）归一化，课件理由是归一化能避免取值范围大的属性在距离型方法中压过范围小的属性（Annual Income 以美元计会主导距离）；若新数据会超出原 min–max，min-max 会越界，应改用 z-score。(c) 用 one-hot 编码：Customer Segment 变成 4 个 0/1 列，每行恰有一个 1。",
+     "answer_en": "(a) Use predictive imputation: build a regression model on the other attributes (for example Annual Income) and replace each missing Age by its predicted value. The lecture states that this \"requires attribute dependencies\", and Age is strongly correlated with Annual Income, so the assumption holds; filling with the attribute mean would destroy the income-age relationship and introduce bias, while ignoring the incomplete samples is \"not a good solution, especially when data is scarce\". (b) Apply min-max normalization (or z-score). The lecture's reason for normalizing is that \"for distance-based methods, normalization helps to prevent that attributes with large ranges out-weight attributes with small ranges\" - Annual Income measured in dollars would otherwise dominate the distance computation over Tenure in months and Support Tickets in counts. If new values may fall outside the original min-max range, min-max suffers an out-of-bounds error, so z-score is safer. (c) Use one-hot encoding: Customer Segment becomes four binary columns (Consumer, Corporate, Home Office, Other), with exactly one 1 in each row, because a nominal feature becomes a vector whose size is the number of possible choices for that feature.",
+     "check_zh": "自检：① (a) 的理由必须是「属性之间有依赖关系」这条课件条件，且不能只答「忽略缺失值」；② (b) 的理由要落在「距离型方法 / 大范围属性压过小范围属性」，不是「让数据好看」也不是「加速梯度下降」（那是推断）；③ (c) 列数应是 4（取值个数），不是 3。",
+     "rubric": [
+      {
+       "criterion": "为 Age 选择预测型/回归填补，并说明它要求属性依赖（Age 与收入强相关）",
+       "marks": 2
+      },
+      {
+       "criterion": "选择 min-max 或 z-score，并引用课件理由：归一化避免大范围属性在距离型方法中压过小范围属性",
+       "marks": 1
+      },
+      {
+       "criterion": "用 one-hot 编码 Customer Segment，向量长度等于取值个数 4",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "综合应用题，需要把三块知识映射到业务场景并给出课件依据，无实测数据，为教学估计",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "不看答案能说清等宽与等深的区别，以及课件给出的归一化理由",
+   "能独立完成一道等宽分箱 + 平滑的计算题并自行验算",
+   "能为具体业务场景选出缺失值处理策略与归一化方式，并说出课件依据"
+  ]
+ },
+ {
+  "id": "U06",
+  "title_zh": "线性回归与梯度下降",
+  "title_en": "Linear Regression and Gradient Descent",
+  "scope": "core",
+  "lecture": "L5 p.45–p.80 + L6 p.3–p.17",
+  "weight": "约 10 分",
+  "prerequisites": [
+   "U05"
+  ],
+  "goals": [
+   "能写出假设函数、残差与代价函数，并说明回归的学习目标",
+   "能解释残差与代价函数的区别，并说清为什么用代价函数衡量拟合优度",
+   "能描述梯度下降流程，写出同时更新规则，并说明学习率过大或过小的后果",
+   "能用最小二乘闭式解算出一元回归的 θ₀、θ₁，并代回检查",
+   "能把多元回归写成矩阵形式，比较法方程与梯度下降的优劣",
+   "能判断过拟合与欠拟合"
+  ],
+  "intuition": "中介要估算每套房的售价：面积、楼层、房龄都能推价格，误差越少越好。线性回归就是给这套「价格 ≈ 截距 + 系数 × 特征」找最合适的参数，梯度下降是「一格一格往山下走」的求法，而闭式解是「一步算到位」。",
+  "terms": [
+   {
+    "zh": "假设函数",
+    "en": "Hypothesis function",
+    "def": "h_θ(x) = θ₀ + θ₁x（L5 p.55/p.58）；多元时 h_θ(x) = θ₀ + θ₁x₁ + … + θₙxₙ，令 x₀ = 1 后写成 h_θ(x) = θᵀx（L6 p.4）",
+    "confuse": "θ₀ 是截距，不是特征；x₀ = 1 是人工特征，不是观测值"
+   },
+   {
+    "zh": "残差",
+    "en": "Residual",
+    "def": "e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)|，即单个数据点到拟合直线的竖直距离（L5 p.56）",
+    "confuse": "残差只描述「一个点」离得有多远；不是所有点的整体误差"
+   },
+   {
+    "zh": "代价函数",
+    "en": "Cost function",
+    "def": "J(θ₀,θ₁) = (1/2m) Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²（L5 p.58）",
+    "confuse": "1/(2m) 里的 1/2 用来抵消平方求导出的 2、1/m 让 J 成为平均误差（这一点课件未明说，属推断）"
+   },
+   {
+    "zh": "梯度下降",
+    "en": "Gradient descent",
+    "def": "Start with some θ; keep changing θ to reduce J until we hopefully end up at a minimum；更新式 θⱼ := θⱼ − α ∂J/∂θⱼ（L5 p.60–p.67）",
+    "confuse": "必须同时更新所有 θ；课件明确把先更新 θ₀ 再用它算 θ₁ 标为 Incorrect（L5 p.63）"
+   },
+   {
+    "zh": "学习率",
+    "en": "Learning rate α",
+    "def": "\"If α is too small, gradient descent can be slow. If α is too large, gradient descent can overshoot the minimum. It may fail to converge, or even diverge.\"（L5 p.65）",
+    "confuse": "收敛判据是 ∂J/∂θⱼ = 0（L5 p.61），不是「迭代次数够了」"
+   },
+   {
+    "zh": "最小二乘闭式解",
+    "en": "Least squares closed-form solution",
+    "def": "θ₁ = Σ(x⁽ⁱ⁾−x̄)(y⁽ⁱ⁾−ȳ) / Σ(x⁽ⁱ⁾−x̄)²，θ₀ = ȳ − θ₁x̄（L5 p.76–p.77）",
+    "confuse": "分母是 x 的离差平方和，分子是 x 与 y 的离差乘积和；别把两个 y 写成分母"
+   },
+   {
+    "zh": "法方程",
+    "en": "Normal equation",
+    "def": "\"Normal equation: Method to solve for θ analytically. Gradient Descent: Method to solve for θ numerically.\" 由 ∂J/∂θ = −(1/m)Xᵀ(y−Xθ) = 0 得 XᵀXθ = Xᵀy ⇒ θ = (XᵀX)⁻¹Xᵀy（L6 p.10, p.12）",
+    "confuse": "法方程不用选 α、不用迭代，但要算 (XᵀX)⁻¹，n 很大时慢；梯度下降要选 α、要迭代，n 大时依然好用（L6 p.13）"
+   },
+   {
+    "zh": "过拟合与欠拟合",
+    "en": "Overfitting and underfitting",
+    "def": "\"Overfitting: Training error is low, but testing error is significantly higher.\" \"Underfitting: Errors are consistently high across training and testing data sets.\"（L6 p.77）",
+    "confuse": "判断过拟合必须同时看训练误差与测试误差，缺一不可"
+   }
+  ],
+  "principles": [
+   {
+    "title": "假设函数与学习目标",
+    "body": "线性回归的假设函数是一条直线。目标是 \"Choose θ₀, θ₁ so that h_θ(x) is close to y for our training examples\"，课件把它写成最小化平方误差和（SSE）。记号：m 是训练样本数，(x, y) 是一个训练样本，x 是输入变量、y 是输出变量。",
+    "formula": "h_θ(x) = θ₀ + θ₁x ； J(θ₀,θ₁) = (1/2m)·Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²",
+    "conditions": "一元：L5 p.52–p.58；多元：L6 p.4 设 x₀ = 1 后 h_θ(x) = θᵀx"
+   },
+   {
+    "title": "残差 vs 代价函数",
+    "body": "残差是单个观测值与预测值之差（竖直距离）；代价函数把所有点的平方误差汇总成一个数。官方答案原话：代价函数用于衡量线性回归模型的拟合优度，因为它整体（holistically）衡量所有点的拟合情况，而残差只衡量单个点到直线的距离；代价函数越小，模型拟合越好。",
+    "formula": "e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)| ； J = (1/2m)·Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²",
+    "conditions": "课件未讲 R² / 决定系数，拟合优度只能用代价函数 J 来答（课程内容缺口，非本课内容）"
+   },
+   {
+    "title": "梯度下降：同时更新与学习率",
+    "body": "流程：先给一组 θ，反复试着让 J 变小，直到 \"repeat until convergence\"，收敛判据是 ∂J/∂θⱼ = 0。关键细节有两个：一是 θ₀ 与 θ₁ 必须用旧值同时更新（课件把顺序更新明确标为 Incorrect）；二是学习率 α 两头都会出错——太小会非常慢，太大会 overshoot 最小值，甚至不收敛或发散。",
+    "formula": "θ₀ := θ₀ − α·(1/m)·Σᵢ (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾) ； θ₁ := θ₁ − α·(1/m)·Σᵢ (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)·x⁽ⁱ⁾ （simultaneously update）",
+    "conditions": "L5 p.60–p.67；梯度方向直觉见 L6 p.47：梯度指向损失上升最快的方向，所以要往反方向走"
+   },
+   {
+    "title": "最小二乘闭式解",
+    "body": "令 ∂J/∂θⱼ = 0 可解出最优参数的解析式：先用离差求斜率 θ₁，再用 θ₀ = ȳ − θ₁x̄ 求截距。课件例题（5 名学生 IQ 与考试成绩）得 θ₁ = 0.9、θ₀ = −10，即 y = −10 + 0.9x。",
+    "formula": "θ₁ = Σ(x⁽ⁱ⁾−x̄)(y⁽ⁱ⁾−ȳ) / Σ(x⁽ⁱ⁾−x̄)² ； θ₀ = ȳ − θ₁x̄",
+    "conditions": "L5 p.76–p.79；注意 L5 p.79 分子最后两项写成 (70−80)(90−100) 与 (60−80)(80−100)，与分母不一致，属课件笔误，乘积数值相同故结果 900/1000 = 0.9 不受影响"
+   },
+   {
+    "title": "多元线性回归与法方程",
+    "body": "多元时把截距吸收进权重向量（x₀ = 1），代价函数写成矩阵形式 J(θ) = (1/2m)‖y − Xθ)²。解法有两条路：法方程解析求解，梯度下降数值求解。课件的对比结论：法方程不需要选 α、不需要迭代，但要计算 (XᵀX)⁻¹，n 很大时慢；梯度下降需要选 α、需要很多次迭代，但 n 大时依然好用。",
+    "formula": "J(θ) = (1/2m)·(y − Xθ)ᵀ(y − Xθ) ； θ = (XᵀX)⁻¹Xᵀy",
+    "conditions": "L6 p.10–p.13；X 为 m×(n+1)，y 为 m×1，θ 为 (n+1)×1（L6 p.11）"
+   },
+   {
+    "title": "过拟合与欠拟合",
+    "body": "课件给的是判别口诀，不是方法：训练误差低而测试误差明显更高 ⇒ 过拟合；训练与测试误差都持续偏高 ⇒ 欠拟合。典型例子：医学影像模型记住了训练图像里的噪声与伪影；天气模型只用温度湿度，捕捉不到季节性与多因素交互。课件没有讲正则化或交叉验证。",
+    "formula": "Overfitting: training error low, testing error significantly higher. Underfitting: errors consistently high across training and testing.",
+    "conditions": "L6 p.73–p.77；MLP 的 cons 中含 \"Overfitting issue (how to select the structure; how to achieve good generalization)\""
+   }
+  ],
+  "demo": {
+   "title": "示范：5 名学生的最小二乘直线与一次梯度下降（L5 p.78–p.79、L6 p.15）",
+   "steps": [
+    "数据（IQ, 成绩）：(110,100)、(120,90)、(100,80)、(90,70)、(80,60)；x̄ = 500/5 = 100，ȳ = 400/5 = 80。",
+    "θ₁ = [(10)(20)+(20)(10)+(0)(0)+(−10)(−10)+(−20)(−20)] / [(10)²+(20)²+(0)²+(−10)²+(−20)²] = (200+200+0+100+400)/(100+400+0+100+400) = 900/1000 = 0.9。",
+    "θ₀ = ȳ − θ₁x̄ = 80 − 0.9×100 = −10 ⇒ 拟合直线 y = −10 + 0.9x。",
+    "代回检查：拟合值 [89, 98, 80, 71, 62]，残差（y−h）[11, −8, 0, −1, −2]；J = (1/10)(121+64+0+1+4) = 19。",
+    "一次梯度下降（从 θ₀=0、θ₁=0、α = 0.01）：在 (0,0) 处 ∂J/∂θ₀ = (1/5)Σ(0−yᵢ) = −80，∂J/∂θ₁ = (1/5)Σ(0−yᵢ)xᵢ = −40900/5 = −8180；同时更新得 θ₀ = 0.8、θ₁ = 81.8，J 从 3300 暴涨到 33,465,980.32 —— 这正是课件所说 α 太大导致 overshoot 的情形。"
+   ],
+   "note": "通用步骤：先算均值 → 用离差公式求 θ₁ → 求 θ₀ → 逐点算拟合值与残差 → 用 J 汇总误差；若改用梯度下降，先定 α 并确认同时更新。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "回答「哪个量衡量线性回归的拟合优度」时写 R² 或决定系数",
+    "why": "课件（L5/L6 全篇）没有讲 R²，官方答案用的就是代价函数",
+    "right": "答：cost function，因为它整体衡量所有点的拟合情况，代价函数越小模型拟合越好"
+   },
+   {
+    "wrong": "把残差说成「所有点的误差」或「预测值与观测值之差（全体）」",
+    "why": "残差是单个点到拟合直线的竖直距离 e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)|（L5 p.56）",
+    "right": "区分：残差 = 一个点；代价函数 = 全部点的汇总"
+   },
+   {
+    "wrong": "先更新 θ₀，再用新的 θ₀ 去算 θ₁",
+    "why": "L5 p.63 把这种做法明确标为 Incorrect；所有参数必须用旧值同时更新",
+    "right": "先算出 temp0、temp1，最后 θ₀ := temp0、θ₁ := temp1 一并赋值"
+   },
+   {
+    "wrong": "学习率「越大越快，收敛越好」",
+    "why": "L5 p.65：α 太大可能 overshoot 最小值，甚至不收敛或发散；α 太小则很慢",
+    "right": "两头都会出错：太小慢、太大 overshoot；并结合数据量纲说明（特征值上千时 α 要相应调小）"
+   },
+   {
+    "wrong": "把法方程与梯度下降的优劣说反",
+    "why": "L6 p.13：法方程不用选 α、不用迭代，但要算 (XᵀX)⁻¹，n 很大时慢；梯度下降要选 α、要多次迭代，但 n 大时依然好用",
+    "right": "按课件对比表写：解析 vs 数值、是否要 α、是否要迭代、n 大时谁更快"
+   },
+   {
+    "wrong": "在回归题里写正则化（L1/L2）、交叉验证、学习曲线、R²",
+    "why": "课件完全没有讲这些（全课程 grep 无命中）",
+    "right": "不要写进答案；拟合优度只答代价函数 J，过拟合只答 L6 p.77 的两句判别"
+   },
+   {
+    "wrong": "说 1/(2m) 里的 1/2 是「为了看起来简洁」或「随便加的」",
+    "why": "课件未明说，属推断：1/2 抵消平方求导产生的 2，使梯度为 (1/m)Σ(h−y)x；1/m 把 J 变成平均平方误差，使 m 变化时量级可比",
+    "right": "若写进答案，标明是推断，并给出上面的理由"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U06-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "假设函数与代价函数",
+    "prompt_en": "In the context of univariate linear regression, state the hypothesis function, the cost function, and the learning objective of the model. Write down the closed-form expressions for the two parameters.",
+    "hint_zh": "先写 h_θ(x) 的形式，再写代价函数（带 1/2m 的平方误差和），然后写目标「让 J 最小」，最后写 θ₁、θ₀ 的闭式解。",
+    "answer": {
+     "approach_zh": "这题考记号与目标，写公式即可，但 θ₁ 的分子分母不能写错。",
+     "steps_zh": [
+      "假设函数：h_θ(x) = θ₀ + θ₁x，其中 θ₀ 是截距、θ₁ 是斜率（L5 p.55/p.58）。",
+      "目标：选一组 θ₀、θ₁ 使 h_θ(x) 尽量接近 y，即最小化平方误差和。",
+      "代价函数：J(θ₀,θ₁) = (1/2m)·Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²。",
+      "闭式解：θ₁ = Σ(x⁽ⁱ⁾−x̄)(y⁽ⁱ⁾−ȳ) / Σ(x⁽ⁱ⁾−x̄)²；θ₀ = ȳ − θ₁x̄（L5 p.76–p.77）。"
+     ],
+     "answer_zh": "假设函数 h_θ(x) = θ₀ + θ₁x（θ₀ 为截距、θ₁ 为斜率）；代价函数 J(θ₀,θ₁) = (1/2m)·Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²；学习目标是选一组 θ₀、θ₁ 使 h_θ(x) 接近训练样本的 y，即最小化 J（最小化平方误差和）。闭式解为 θ₁ = Σ(x⁽ⁱ⁾−x̄)(y⁽ⁱ⁾−ȳ)/Σ(x⁽ⁱ⁾−x̄)²，θ₀ = ȳ − θ₁x̄。",
+     "answer_en": "The hypothesis function of univariate linear regression is h_theta(x) = theta_0 + theta_1*x, where theta_0 is the intercept and theta_1 is the slope. The cost function is J(theta_0, theta_1) = (1/2m) * sum_{i=1..m} (h_theta(x^(i)) - y^(i))^2, and the learning objective is to choose theta_0 and theta_1 so that h_theta(x) is close to y for our training examples, i.e. to minimize the sum of squared errors. Setting the partial derivatives of J to zero gives the closed-form solution theta_1 = sum (x^(i) - x-bar)(y^(i) - y-bar) / sum (x^(i) - x-bar)^2 and theta_0 = y-bar - theta_1 * x-bar.",
+     "check_zh": "自检：① 代价函数前面的系数是 1/(2m) 还是 1/2（漏掉 m 也算错）；② θ₁ 分母是 x 的离差平方和，分子含 y 的离差；③ θ₀ 用的是 ȳ − θ₁x̄，别写成 ȳ + θ₁x̄。",
+     "rubric": [
+      {
+       "criterion": "写出假设函数 h_θ(x) = θ₀ + θ₁x 并说明 θ₀、θ₁ 的含义",
+       "marks": 1
+      },
+      {
+       "criterion": "写出代价函数 J = (1/2m)Σ(h_θ(x) − y)²、说明目标是最小化它，并写出 θ₁ 与 θ₀ 的闭式解",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "纯公式回忆题，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "概念",
+     "cognitive": "remember"
+    }
+   },
+   {
+    "id": "U06-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "梯度下降与学习率",
+    "prompt_en": "Describe the gradient descent algorithm for linear regression. Write down the update rules for theta_0 and theta_1 and explain why they must be updated simultaneously. What happens if the learning rate alpha is too small or too large?",
+    "hint_zh": "流程：初始化 θ → 算梯度 → 同时更新 → 重复直到收敛（∂J/∂θⱼ = 0）。学习率两头的后果照课件 p.65 写。",
+    "answer": {
+     "approach_zh": "这题考三件事：更新式、同时更新的理由（课件 p.63）、学习率的两端后果（p.65）。",
+     "steps_zh": [
+      "流程（L5 p.60）：\"Start with some θ; keep changing θ to reduce J until we hopefully end up at a minimum\"；收敛判据 ∂J/∂θⱼ = 0（L5 p.61）。",
+      "更新式（L5 p.67）：θ₀ := θ₀ − α·(1/m)Σᵢ (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)；θ₁ := θ₁ − α·(1/m)Σᵢ (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)·x⁽ⁱ⁾。",
+      "同时更新（L5 p.63）：先用旧 θ 算出 temp0 与 temp1，最后一起赋值；顺序更新被课件明确标为 Incorrect。",
+      "学习率（L5 p.65）：α 太小 → 下降很慢；α 太大 → overshoot 最小值，可能不收敛甚至发散。"
+     ],
+     "answer_zh": "梯度下降：先任取一组 θ，重复「计算 J 对 θ 的梯度 → 用学习率 α 沿负梯度方向更新 θ → 直到 ∂J/∂θⱼ = 0 收敛」。更新式为 θ₀ := θ₀ − α(1/m)Σᵢ(h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)、θ₁ := θ₁ − α(1/m)Σᵢ(h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)·x⁽ⁱ⁾。两个参数必须同时更新，因为两个梯度都要用同一组旧 θ 计算；先更新 θ₀ 再用新 θ₀ 算 θ₁ 会被课件标为 Incorrect。学习率太小则收敛很慢，太大会 overshoot 最小值，甚至不收敛或发散。",
+     "answer_en": "Gradient descent starts with some initial theta and repeatedly reduces J by moving against the gradient until we hopefully end up at a minimum, with the convergence condition dJ/dtheta_j = 0. The update rules are theta_0 := theta_0 - alpha*(1/m)*sum_i (h_theta(x^(i)) - y^(i)) and theta_1 := theta_1 - alpha*(1/m)*sum_i (h_theta(x^(i)) - y^(i))*x^(i). Theta_0 and theta_1 must be updated simultaneously, that is both are computed from the same old theta and then assigned together; updating theta_0 first and using the new theta_0 to compute theta_1 is marked Incorrect in the lecture. If alpha is too small, gradient descent can be slow; if alpha is too large, gradient descent can overshoot the minimum, it may fail to converge or even diverge.",
+     "check_zh": "自检：① 两个更新式都带 (1/m) 和 α；② 要写出「同时更新」这个理由，别只写更新式；③ 学习率两头的后果都要写（慢 / overshoot 甚至发散）。",
+     "rubric": [
+      {
+       "criterion": "写出梯度下降的流程与收敛判据，并给出 θ₀、θ₁ 的更新式",
+       "marks": 1
+      },
+      {
+       "criterion": "说明两个参数必须用旧值同时更新（顺序更新是 Incorrect）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 α 太小会慢、α 太大可能 overshoot 甚至不收敛或发散",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "课件 p.60–p.67 的核心内容复述，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "程序",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U06-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "conceptual",
+    "marks": 6,
+    "topic": "残差 vs 代价函数（往年 A 卷 Q2）",
+    "prompt_en": "Explain the concepts of residual and cost function in the context of linear regression. Which term is used to measure the goodness of fit of a linear regression model? Why?",
+    "hint_zh": "照官方答案的结构写三段：先分别定义残差与代价函数，再指出用代价函数衡量拟合优度，并给出理由（整体衡量所有点 vs 只衡量一个点），最后一句「代价函数越小，模型拟合越好」。",
+    "answer": {
+     "approach_zh": "这是往年 A 卷 Q2 原题（6 分），官方答案的措辞可直接引用；补上公式即可。",
+     "steps_zh": [
+      "第一段（官方原文）：\"Residual is the difference between the observed value and the predicted value. Cost function is a function that measures the error between the predicted value and the observed value.\"",
+      "第二段（官方原文）：\"The cost function is used to measure the goodness of fit of a linear regression model.\"",
+      "第三段（理由，官方原文）：\"Because the cost function holistically measure the goodness of fit of all points rather than the residual that measure the distance of one data point. The smaller the cost function, the better the model fits the data.\"",
+      "补公式：残差 e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)|（L5 p.56，公式表同）；代价函数 J(θ₀,θ₁) = (1/2m)Σᵢ₌₁..m (h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²（L5 p.58，公式表同）。",
+      "补一句量纲直觉（可选）：残差是单个点的竖直距离（单位跟 y 一样），J 把所有点的平方误差平均后汇总成一个可比较的数，所以能用来比较不同模型的拟合。"
+     ],
+     "answer_zh": "残差是观测值与预测值之差（公式 e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)|，即单个点到拟合直线的竖直距离）。代价函数是衡量预测值与观测值之间误差的函数（J(θ₀,θ₁) = (1/2m)Σ(h_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²）。用来衡量线性回归模型拟合优度的是代价函数：代价函数整体衡量所有点的拟合情况，而残差只衡量单个数据点到直线的距离；代价函数越小，模型对数据拟合得越好。",
+     "answer_en": "Residual is the difference between the observed value and the predicted value, e^(i) = |y^(i) - h_theta(x^(i))|, i.e. the vertical distance of one data point from the fitted line. Cost function is a function that measures the error between the predicted value and the observed value, J(theta_0, theta_1) = (1/2m) * sum_{i=1..m} (h_theta(x^(i)) - y^(i))^2. The cost function is used to measure the goodness of fit of a linear regression model, because the cost function holistically measures the goodness of fit of all points rather than the residual, which measures the distance of one data point. The smaller the cost function, the better the model fits the data.",
+     "check_zh": "自检：① 一定要回答「用哪个衡量拟合优度」并给出理由，只定义不给结论会失分；② 理由要落到「整体衡量所有点 vs 只衡量一个点」；③ 不要写 R²（课件未讲）；④ 公式若写了，检查 1/(2m) 的系数没写错。",
+     "rubric": [
+      {
+       "criterion": "正确定义残差（观测值与预测值之差/到拟合直线的距离）",
+       "marks": 2
+      },
+      {
+       "criterion": "正确定义代价函数（衡量预测值与观测值之间误差的函数）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出用代价函数衡量拟合优度，并说明它整体衡量所有点而残差只衡量一个点，代价函数越小拟合越好",
+       "marks": 2
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 2,
+     "evidence": "往年 A 卷 Q2 原题（6 分），官方答案措辞可直接引用，无实测数据，为教学估计",
+     "confidence": 0.95,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U06-V1",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "mother_id": "U06-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "保留：同一批学生数据、同一套最小二乘与代价函数定义、残差与代价函数的区别。",
+     "changes": "相对母题改：从概念解释改为用闭式解算出 θ₀、θ₁、J 以及逐点拟合值与残差。",
+     "purpose": "目的：把母题的概念落成实际计算，用量化的代价函数说明拟合优度。"
+    },
+    "marks": 4,
+    "topic": "最小二乘闭式解与代价函数计算",
+    "prompt_en": "The training data for a simple linear regression is given below, where x is the IQ of a student and y is the test score: (110, 100), (120, 90), (100, 80), (90, 70), (80, 60). (a) Compute x-bar and y-bar, and then compute the least-squares parameters theta_1 and theta_0. (b) Write the fitted regression line. (c) Compute the fitted value and the residual of every training point, and then compute the cost function J. (d) Which training point is fitted exactly, and what does a large residual tell you about that point?",
+    "hint_zh": "θ₁ 用离差公式：分子 Σ(x−x̄)(y−ȳ)、分母 Σ(x−x̄)²；θ₀ = ȳ − θ₁x̄。残差按课件是绝对值 e = |y − h|，所以每个点要写绝对值；J = (1/2m)Σ(h−y)²。",
+    "answer": {
+     "approach_zh": "用闭式解求参数，再逐点代回算拟合值与残差，最后用代价函数汇总——这就是母题「残差 vs 代价函数」的手算版本。",
+     "steps_zh": [
+      "(a) x̄ = (110+120+100+90+80)/5 = 100；ȳ = (100+90+80+70+60)/5 = 80。",
+      "θ₁ = [(110−100)(100−80) + (120−100)(90−80) + (100−100)(80−80) + (90−100)(70−80) + (80−100)(60−80)] / [(110−100)² + (120−100)² + (100−100)² + (90−100)² + (80−100)²] = (200 + 200 + 0 + 100 + 400) / (100 + 400 + 0 + 100 + 400) = 900/1000 = 0.9。",
+      "θ₀ = ȳ − θ₁x̄ = 80 − 0.9×100 = −10。",
+      "(b) 拟合直线 y = −10 + 0.9x。",
+      "(c) 拟合值 h(x) = −10 + 0.9x：x=110 → 89；x=120 → 98；x=100 → 80；x=90 → 71；x=80 → 62。残差（按课件 e⁽ⁱ⁾ = |y⁽ⁱ⁾ − h_θ(x⁽ⁱ⁾)| 取绝对值）：|100−89| = 11；|90−98| = 8；|80−80| = 0；|70−71| = 1；|60−62| = 2。带符号的 y−h 为 11、−8、0、−1、−2。",
+      "J = (1/2m)Σ(h−y)² = (1/10)(121 + 64 + 0 + 1 + 4) = 190/10 = 19。",
+      "(d) 第三个点 (100, 80) 被拟合得完全准确（残差 0）。残差 11 最大的第一个点 (110, 100) 说明模型低估了该学生的成绩 11 分——这个点离拟合直线最远，可能值得回查原始数据是否录入有误。"
+     ],
+     "answer_zh": "(a) x̄ = 100，ȳ = 80；θ₁ = 900/1000 = 0.9，θ₀ = 80 − 0.9×100 = −10。(b) 拟合直线 y = −10 + 0.9x。(c) 拟合值 [89, 98, 80, 71, 62]，残差（绝对值）[11, 8, 0, 1, 2]，J = (1/10)(121+64+0+1+4) = 19。(d) 第三个样本 (100, 80) 残差为 0，被完全拟合；残差最大的第一个点 (110, 100) 的预测偏低 11 分，说明该点离拟合直线最远，可能是模型没捕捉到的模式或数据录入问题。",
+     "answer_en": "(a) x-bar = 100 and y-bar = 80. theta_1 = [200 + 200 + 0 + 100 + 400] / [100 + 400 + 0 + 100 + 400] = 900/1000 = 0.9, and theta_0 = y-bar - theta_1*x-bar = 80 - 0.9*100 = -10. (b) The fitted line is y = -10 + 0.9x. (c) The fitted values are 89, 98, 80, 71, 62 and the residuals e = |y - h| are 11, 8, 0, 1, 2, so J = (1/10)(121 + 64 + 0 + 1 + 4) = 19. (d) The third training point (100, 80) is fitted exactly, since its residual is 0. The first point (110, 100) has the largest residual, so the model under-predicts that student's score by 11 points; it is the point farthest from the fitted line and may indicate a pattern the model has not captured or a data-entry error worth checking.",
+     "check_zh": "自检：① θ₁ 的分子分母都算对了吗（900/1000 = 0.9，不要算成 0.8 或 1.8）；② 拟合值代回 J：h−y = −11、8、0、1、2，平方和 190，除以 2m = 10 得 19，若得 190 说明忘了除 2m；③ 残差按课件要取绝对值，但可顺带写出带符号值；④ 确认第 3 个点残差为 0。",
+     "rubric": [
+      {
+       "criterion": "算出 x̄、ȳ 与 θ₁ = 0.9、θ₀ = −10，并写出拟合直线",
+       "marks": 1
+      },
+      {
+       "criterion": "逐点算出拟合值与残差（绝对值）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出代价函数 J = 19（用 1/(2m)）",
+       "marks": 1
+      },
+      {
+       "criterion": "指出第三个点残差为 0，并说明大残差表示该点离拟合直线最远、模型低估了它",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "课件例题数据（L5 p.78–p.79）的完整复算，参数、拟合值、残差与 J 均已用脚本验证，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U06-V2",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "mother_id": "U06-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "保留：同一批数据、同一套梯度下降更新式与代价函数。",
+     "changes": "相对母题改：给出学生的错误迭代结果（顺序更新），要求定位错误、给出正确的同时更新，并判断问题出在实现还是学习率。",
+     "purpose": "目的：检验对同时更新规则与学习率两端后果的理解。"
+    },
+    "marks": 4,
+    "topic": "辨错：同时更新与学习率",
+    "prompt_en": "A student implements gradient descent on the data (110, 100), (120, 90), (100, 80), (90, 70), (80, 60), starting from theta_0 = 0 and theta_1 = 0 with learning rate alpha = 0.01. After one iteration the student reports theta_0 = 0.8, theta_1 = 81.0, and concludes: \"J jumped from 3,300 to about 32.8 million, so my gradient descent implementation must be broken.\" (a) Identify the error in the student's update procedure and give the correct simultaneous update and the resulting cost function. (b) Is the implementation broken, or is the learning rate the problem? Justify your answer using the lecture.",
+    "hint_zh": "在 (0,0) 处先算两个梯度：∂J/∂θ₀ = (1/5)Σ(0−yᵢ) = −80，∂J/∂θ₁ = (1/5)Σ(0−yᵢ)xᵢ = −8180。想想学生算 θ₁ 时用的是旧的 θ₀ 还是刚更新出来的 θ₀。再看 J 暴涨对应课件 p.65 的哪一种情形。",
+    "answer": {
+     "approach_zh": "辨错题分两步：先定位更新流程的错误并给出正确结果，再判断 J 暴涨的真正原因。",
+     "steps_zh": [
+      "在 (θ₀,θ₁) = (0,0) 处：h_θ(xᵢ) = 0，残差 h−y = −100, −90, −80, −70, −60。",
+      "∂J/∂θ₀ = (1/5)Σ(h−y) = (1/5)(−400) = −80；∂J/∂θ₁ = (1/5)Σ(h−y)xᵢ = (1/5)(−11000−10800−8000−6300−4800) = (1/5)(−40900) = −8180。",
+      "(a) 学生的错误：先更新了 θ₀，再用刚更新出来的 θ₀ = 0.8 去算 ∂J/∂θ₁。这正是课件 p.63 标为 Incorrect 的顺序更新；正确做法是两个参数都用旧的 θ = (0,0) 同时更新。",
+      "正确同时更新：θ₀ = 0 − 0.01(−80) = 0.8；θ₁ = 0 − 0.01(−8180) = 81.8 ⇒ (0.8, 81.8)。",
+      "学生的顺序更新数值：θ₀ = 0.8 后重新算 ∂J/∂θ₁ = (1/5)Σ(0.8−yᵢ)xᵢ = (1/5)(−40500) = −8100 ⇒ θ₁ = 81.0 —— 与学生报告一致，反证学生用的是旧 θ₀ 已被替换的算法。",
+      "代价函数核对：J(0.8, 81.8) = 33,465,980.32；J(0.8, 81.0) = 32,808,236.32（学生值）。",
+      "(b) 两种结果都远高于起点 J(0,0) = 3300，说明并不是「算错了」，而是 α = 0.01 对这个数据量纲（x 约 100）太大：一大步直接越过最小值（overshoot）。这正是课件 p.65 的 \"If α is too large, gradient descent can overshoot the minimum. It may fail to converge, or even diverge.\"，所以必须把 α 显著调小（例如 10⁻⁴ 量级）才能稳定下降。"
+     ],
+     "answer_zh": "(a) 学生的错误是顺序更新：先更新 θ₀，再用新 θ₀ 算 θ₁。课件明确把这种做法标为 Incorrect，所有参数必须用同一组旧值同时更新。正确结果：在 (0,0) 处 ∂J/∂θ₀ = −80、∂J/∂θ₁ = −8180，同时更新得 θ₀ = 0.8、θ₁ = 81.8，J = 33,465,980.32。(b) 实现本身没有崩，问题是学习率太大：J 从 3300 暴涨到三千多万，正是课件所说 α 太大导致 overshoot 最小值、可能不收敛甚至发散；特征值达到上百时应把 α 调到 10⁻⁴ 量级。",
+     "answer_en": "(a) The student updated theta_0 first and then used the newly updated theta_0 = 0.8 to compute the gradient for theta_1; this is the sequential update that the lecture marks Incorrect, because all parameters must be updated simultaneously from the same old theta. At (0, 0) the gradients are dJ/dtheta_0 = (1/5) sum (0 - y_i) = -80 and dJ/dtheta_1 = (1/5) sum (0 - y_i)x_i = -8180, so the correct simultaneous update gives theta_0 = 0 - 0.01*(-80) = 0.8 and theta_1 = 0 - 0.01*(-8180) = 81.8, with J = 33,465,980.32. (The student's 81.0 comes from recomputing the gradient with theta_0 = 0.8, which gives -8100, confirming the sequential update.) (b) The implementation is not broken; the learning rate is the problem. J rose from 3,300 to over 33 million, which is exactly the case the lecture warns about: if alpha is too large, gradient descent can overshoot the minimum, it may fail to converge or even diverge. Since the feature values here are of the order of 100, alpha must be reduced drastically (to around 10^-4) before the descent behaves well.",
+     "check_zh": "自检：① 两个梯度都要用同一组旧 θ 算（此处旧 θ = (0,0)）；② 正确结果 θ₁ = 81.8 而不是 81.0，81.0 正是「用新 θ₀ 重算」的错解，可用来反证学生错在哪；③ J 的起点 3300 = (1/10)(100²+90²+80²+70²+60²) 要能自己算出来；④ (b) 必须区分「公式写错」与「α 太大」，两者的处置完全不同。",
+     "rubric": [
+      {
+       "criterion": "指出学生的错误是顺序更新（先更新 θ₀ 再用它算 θ₁），并引用课件的正确做法",
+       "marks": 2
+      },
+      {
+       "criterion": "算出 (0,0) 处的两个梯度并给出正确的同时更新结果 (0.8, 81.8) 与 J",
+       "marks": 1
+      },
+      {
+       "criterion": "判断实现本身没坏而是 α 太大导致 overshoot，并引用课件 L5 p.65 的表述",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "把课件 p.63 的 Incorrect 与 p.65 的学习率两处结论落到同一次迭代上，全部数值已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "analyze"
+    }
+   },
+   {
+    "id": "U06-V3",
+    "role": "variant",
+    "level": 5,
+    "kind": "application",
+    "mother_id": "U06-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "保留：同一批学生数据、同一套代价函数与梯度下降思想。",
+     "changes": "相对母题改：从一元升级到多元（加入 x₂ = 学习时长），用法方程 θ = (XᵀX)⁻¹Xᵀy 求解，并要求比较法方程与梯度下降。",
+     "purpose": "目的：检验从一元到多元、从闭式解到矩阵形式的迁移。"
+    },
+    "marks": 4,
+    "topic": "多元回归与法方程",
+    "prompt_en": "Using the same five students, now build a multiple linear regression with two features: x1 = IQ (110, 120, 100, 90, 80) and x2 = study hours (40, 30, 20, 0, 10), predicting the test score y (100, 90, 80, 70, 60). (a) Set up the design matrix X (including the artificial feature x0 = 1) and the vector y, then compute X^T X and X^T y. (b) Solve the normal equation theta = (X^T X)^-1 X^T y and write the fitted model. (c) Compute the fitted value of every student. (d) Compare the normal equation with gradient descent as stated in the lecture: give one advantage and one disadvantage of each.",
+    "hint_zh": "X 的第一列全是 1（x₀ = 1）。先算 XᵀX 与 Xᵀy，再解方程；最后按课件 p.13 的对比写——法方程不用选 α、不用迭代，但要算 (XᵀX)⁻¹，n 很大时慢；梯度下降要选 α、要迭代多次，但 n 大时依然好用。",
+    "answer": {
+     "approach_zh": "把一元升级到多元：用 x₀ = 1 把截距并进 θ，再用矩阵形式求解法方程，最后做方法对比。",
+     "steps_zh": [
+      "(a) X = [[1,110,40],[1,120,30],[1,100,20],[1,90,0],[1,80,10]]，y = [100,90,80,70,60]ᵀ。",
+      "XᵀX = [[5, 500, 100],[500, 51000, 10800],[100, 10800, 3000]]；Xᵀy = [400, 40900, 8900]。",
+      "(b) 解 θ = (XᵀX)⁻¹Xᵀy 得 θ = [20, 0.5, 0.5]（可代回验算：XᵀX·θ = [100+250+50, 10000+25500+5400, 2000+5400+1500] = [400, 40900, 8900] = Xᵀy ✓）。拟合模型 y = 20 + 0.5x₁ + 0.5x₂。",
+      "(c) 拟合值：x=(110,40) → 20+55+20 = 95；x=(120,30) → 20+60+15 = 95；x=(100,20) → 20+50+10 = 80；x=(90,0) → 20+45+0 = 65；x=(80,10) → 20+40+5 = 65。残差（真实 − 拟合）为 5, −5, 0, 5, −5。",
+      "(d) 法方程（L6 p.13）：优点是不用选 α、不用迭代；缺点是要计算 (XᵀX)⁻¹，n 很大时慢。梯度下降：优点是 n 大时依然好用；缺点是要选 α、需要很多次迭代。"
+     ],
+     "answer_zh": "(a) X = [[1,110,40],[1,120,30],[1,100,20],[1,90,0],[1,80,10]]，y = [100,90,80,70,60]ᵀ；XᵀX = [[5,500,100],[500,51000,10800],[100,10800,3000]]，Xᵀy = [400,40900,8900]。(b) 解法方程得 θ = [20, 0.5, 0.5]，拟合模型 y = 20 + 0.5x₁ + 0.5x₂。(c) 拟合值 [95, 95, 80, 65, 65]，残差 [5, −5, 0, 5, −5]。(d) 法方程：优点是解析求解，不用选 α、不用迭代；缺点是要计算 (XᵀX)⁻¹，n 很大时慢。梯度下降：优点是 n 大时依然好用；缺点是要选 α、需要很多次迭代。",
+     "answer_en": "(a) With the artificial feature x0 = 1, X = [[1,110,40],[1,120,30],[1,100,20],[1,90,0],[1,80,10]] and y = [100,90,80,70,60]^T, giving X^T X = [[5,500,100],[500,51000,10800],[100,10800,3000]] and X^T y = [400,40900,8900]. (b) Solving the normal equation theta = (X^T X)^-1 X^T y gives theta = [20, 0.5, 0.5], so the fitted model is y = 20 + 0.5*x1 + 0.5*x2. (c) The fitted values are 95, 95, 80, 65 and 65, with residuals 5, -5, 0, 5, -5. (d) The normal equation solves for theta analytically: it needs no learning rate and no iteration, but it requires computing (X^T X)^-1 and is therefore slow if n is very large. Gradient descent solves for theta numerically: it needs a learning rate and many iterations, but it works well even when n is large.",
+     "check_zh": "自检：① X 的第一列是不是全 1（x₀ = 1 的人工特征）？② XᵀX 的对角线是各列平方和（5、51000、3000），Xᵀy 是 400/40900/8900，可逐项复核；③ 解出的 θ 代回 XᵀX·θ 应等于 Xᵀy，这是最好的自检；④ 对比法的优劣别写反（法方程慢在大 n，梯度下降慢在迭代次数）。",
+     "rubric": [
+      {
+       "criterion": "正确写出含 x₀ = 1 的设计矩阵 X、向量 y，以及 XᵀX 与 Xᵀy",
+       "marks": 1
+      },
+      {
+       "criterion": "解出 θ = [20, 0.5, 0.5] 并写出拟合模型 y = 20 + 0.5x₁ + 0.5x₂（可代回验算）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出五个拟合值 [95, 95, 80, 65, 65]",
+       "marks": 1
+      },
+      {
+       "criterion": "按课件对比法方程（不用选 α、不用迭代，但 n 大时慢）与梯度下降（要选 α、要迭代，但 n 大时好用）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "课件 L6 p.15 的同一批学生数据的多元版本，矩阵乘积、解与拟合值均已用脚本验算（XᵀX·θ = Xᵀy 通过），无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "analyze"
+    }
+   }
+  ],
+  "mastery": [
+   "不看答案能写出假设函数、代价函数与梯度下降的更新式",
+   "能区分残差与代价函数，并解释为什么用代价函数衡量拟合优度",
+   "能独立完成最小二乘与法方程的计算，并说明两者各自的优劣"
+  ]
+ },
+ {
+  "id": "U07",
+  "title_zh": "感知机与人工神经网络",
+  "title_en": "Perceptron and Artificial Neural Network",
+  "scope": "core",
+  "lecture": "L6 p.25–p.77",
+  "weight": "约 10 分",
+  "prerequisites": [
+   "U06"
+  ],
+  "goals": [
+   "能写出线性边界 f(x) = Σwⱼxⱼ + b，并解释人工特征 x₀ = 1 的作用",
+   "能写出感知机更新规则与收敛条件，并判断某个样本是否被误分类",
+   "能完整跑出感知机的多轮迭代表（含 w(old)/y(wᵀx)/是否更新/w(new)）",
+   "能解释感知机损失函数与梯度下降、随机梯度下降的关系",
+   "能描述 MLP 的结构（输入层 / 隐层 / 输出层）与前向传播计算",
+   "能解释为什么必须使用非线性激活函数，以及反向传播的基本思想与局部极小问题",
+   "能判断过拟合与欠拟合"
+  ],
+  "intuition": "客服系统要自动分拣两封“看眼睛特征”的邮件：眼距与眼瞳比例把 A、B 两类分开。感知机就是一条能分开它们的直线；如果两类绞在一起成螺旋，感知机会一直转圈停不下来，这时候就要用多层神经网络把直线弯成曲线。",
+  "terms": [
+   {
+    "zh": "线性边界",
+    "en": "Linear boundary / separating hyperplane",
+    "def": "f(x) = Σⱼ₌₁..n wⱼxⱼ + b = wᵀx + b = 0；预测 y = sign(f(x))（L6 p.27–p.28）",
+    "confuse": "f(x) > 0 → y = 1；f(x) < 0 → y = −1，边界上（=0）课件按 ≤ 0 判为需更新"
+   },
+   {
+    "zh": "人工特征",
+    "en": "Artificial feature x0 = 1",
+    "def": "\"By introducing an artificial feature x0 = 1, x -> [x0, x1, ..., xn], f(x) can be rewritten in vector form as f(x) = w^T x\"（L6 p.28）",
+    "confuse": "x₀ = 1 是为了把截距 b 并进权重向量，不是数据里的观测值"
+   },
+   {
+    "zh": "感知机更新规则",
+    "en": "Perceptron updating rule",
+    "def": "Initialize w = 0；Repeat：if yᵢwᵀxᵢ ≤ 0 then w ← w + yᵢxᵢ（L6 p.29）",
+    "confuse": "是「加」号不是减号；且只在 yᵢwᵀxᵢ ≤ 0（被误分类）时才更新"
+   },
+   {
+    "zh": "线性可分性与收敛",
+    "en": "Linear separability and convergence",
+    "def": "\"Guaranteed to find a separating hyperplane if the data is linearly separable\"，收敛后 \"zero training error\"（L6 p.26, p.42）；不可分则 \"the perceptron algorithm would not converge\"（L6 p.51）",
+    "confuse": "解不唯一：不同初始 w 可能收敛到不同的分离超平面"
+   },
+   {
+    "zh": "感知机损失",
+    "en": "Perceptron loss",
+    "def": "l(w) = Σᵢ₌₁..n max{0, −yᵢwᵀxᵢ}；正确分类损失为 0，错误时为正（L6 p.44–p.45）",
+    "confuse": "用 hinge 形式；分类实务另用 cross entropy（课件只提名字，未给公式）"
+   },
+   {
+    "zh": "多层感知机",
+    "en": "Multi-Layer Perceptron (MLP) / Feedforward Neural Network",
+    "def": "\"Consists of an input layer, one or more hidden layers, and an output layer\"；\"Nodes in the hidden layers carry out nonlinear transformation of the inputs\"（L6 p.60）",
+    "confuse": "输出层是加权求和，不再加非线性激活"
+   },
+   {
+    "zh": "激活函数",
+    "en": "Activation functions",
+    "def": "Sigmoid σ(x) = 1/(1+e^(−x))（值域 0–1）；Tanh 2σ(2x) − 1（值域 −1 ~ +1）；ReLU max(0, x)（L6 p.64）",
+    "confuse": "ReLU 必须截断负值；负的净激活要变成 0"
+   },
+   {
+    "zh": "前向传播",
+    "en": "Forward pass",
+    "def": "h⁽¹⁾ = f(W⁽¹⁾x)，h⁽²⁾ = f(W⁽²⁾h⁽¹⁾)，o = Σⱼ vⱼhⱼ⁽ᴸ⁾ = vᵀh⁽ᴸ⁾（L6 p.62–p.65）",
+    "confuse": "W 是 (n+1)×k 矩阵，第 j 列是第 j 个隐节点的权重；偏置在第 0 行"
+   },
+   {
+    "zh": "反向传播",
+    "en": "Backpropagation",
+    "def": "\"Backpropagation (gradient descent + chain rule for derivatives) is commonly used to do this efficiently\"：前向算误差 e⁽ⁱ⁾，反向用链式法则从输出层往回算梯度并更新参数（L6 p.67–p.72）",
+    "confuse": "损失 L = (1/2)Σᵢ(y⁽ⁱ⁾ − o⁽ⁱ⁾)²；∂L/∂v = −Σᵢ e⁽ⁱ⁾h⁽ⁱ⁾"
+   },
+   {
+    "zh": "局部极小",
+    "en": "Local minima",
+    "def": "\"Solutions are Local Minima - Parameter Initialization and Learning Rate Do Matter\"（L6 p.73）",
+    "confuse": "ANN 得到的未必是全局最优；这与「黑箱难解释、收敛速度、样本少时不好用」并列为 cons"
+   }
+  ],
+  "principles": [
+   {
+    "title": "线性分类与人工特征",
+    "body": "感知机是最早的线性分类算法（Rosenblatt, 1958），目标是找一个能分开带标签数据的超平面。标签取 y ∈ {−1, 1}，预测规则 y = sign(f(x))。引入人工特征 x₀ = 1 后，f(x) = Σwⱼxⱼ + b 可以写成 f(x) = wᵀx，截距被吸收进 w₀，更新式才能统一写成向量形式。",
+    "formula": "f(x) = Σⱼ₌₀..n wⱼxⱼ = wᵀx > 0 → y = 1 ; < 0 → y = −1",
+    "conditions": "L6 p.26–p.28；公式表（Paper A p.10）也写成 f(x) = Σⱼ₌₀..n wⱼxⱼ"
+   },
+   {
+    "title": "感知机更新规则与收敛条件",
+    "body": "算法：初始化 w = 0，循环遍历样本，若 yᵢwᵀxᵢ ≤ 0（即该点被误分类，包括真标签 yᵢ = 1 但 sign(wᵀx) = −1，或真标签 yᵢ = −1 但 sign(wᵀx) = 1 两种情形）则 w ← w + yᵢxᵢ。收敛性质：数据线性可分时保证找到分离超平面（零训练误差）；线性不可分（例如 XOR）时算法不会收敛。",
+    "formula": "if yᵢwᵀxᵢ ≤ 0 then w ← w + yᵢxᵢ",
+    "conditions": "L6 p.29、p.42、p.50–p.52；不可分问题的解法：多层感知机（ANN）或用核（SVM）使其线性可分"
+   },
+   {
+    "title": "感知机损失与梯度下降的关系",
+    "body": "把感知机写成一个优化问题：l(w) = Σ max{0, −yᵢwᵀxᵢ}，正确分类损失为 0。用梯度下降 w ← w − η ∂l(w)/∂w（梯度基于全部训练数据）或随机梯度下降 w ← w − η ∂l(w,xᵢ,yᵢ)/∂w（梯度只基于一个样本）；令 η = 1 就回到感知机更新规则。",
+    "formula": "∂/∂w max{0, −yᵢwᵀxᵢ} = 0 (若 yᵢwᵀxᵢ > 0)，−yᵢxᵢ (若 yᵢwᵀxᵢ ≤ 0)",
+    "conditions": "L6 p.44–p.45、p.47–p.49"
+   },
+   {
+    "title": "MLP 结构与前向传播",
+    "body": "MLP 由输入层、一个或多个隐层、输出层组成，隐层节点做非线性变换。单隐层时：h⁽¹⁾ = f(W⁽¹⁾x)，输出 o = vᵀh⁽¹⁾，其中 W⁽¹⁾ 是 (n+1)×k 矩阵（偏置在第 0 行），v 是输出层权重向量。输出层只是加权和，不加激活函数。",
+    "formula": "h⁽¹⁾ = f(W⁽¹⁾x) ; o = vᵀh⁽¹⁾ = Σⱼ vⱼhⱼ",
+    "conditions": "L6 p.60–p.65；课件称 MLP 是 \"Universal Approximator (Hornik, 1991)\""
+   },
+   {
+    "title": "为什么必须用非线性激活",
+    "body": "去掉激活函数后，网络塌成 o = vᵀW⁽ᴸ⁾W⁽ᴸ⁻¹⁾…W⁽¹⁾x，全是线性变换，于是退化成单一线性模型，无法表示 XOR 这类非线性可分结构。官方答案原话：\"If we remove the 'activation function', the output of the neural network above will be the weight sum of h1,h2,h3 while h1,h2,h3 are simply weight sum of 1, x1 and x2. All these operations are linear transformation. Therefore, it will reduce to a simple linear model.\"",
+    "formula": "o = vᵀW⁽ᴸ⁾W⁽ᴸ⁻¹⁾…W⁽¹⁾x  ⇒ 退化为线性模型",
+    "conditions": "L6 p.61、p.66；Paper B Q8.2"
+   },
+   {
+    "title": "反向传播与局部极小",
+    "body": "反向传播 = 梯度下降 + 链式法则：前向用当前参数算出误差 e⁽ⁱ⁾ = y⁽ⁱ⁾ − o⁽ⁱ⁾，再从最右侧（输出层）开始往回算梯度并更新参数，∂L/∂v = −Σᵢ e⁽ⁱ⁾h⁽ⁱ⁾。局限：解是局部极小，参数初始化与学习率都很重要；此外还有「小数据集上不好用、黑箱难解释、收敛速度、可能过拟合」等 cons。",
+    "formula": "L = (1/2)Σᵢ (y⁽ⁱ⁾ − o⁽ⁱ⁾)² ; ∂L/∂v = −Σᵢ e⁽ⁱ⁾h⁽ⁱ⁾ ; ∂L/∂W⁽¹⁾ = −Σᵢ e⁽ⁱ⁾vⱼ f′(W⁽¹⁾x⁽ⁱ⁾)x⁽ⁱ⁾",
+    "conditions": "L6 p.67–p.74；分类实务用 hinge loss 或 cross entropy loss（课件只提名字，未给公式）"
+   }
+  ],
+  "demo": {
+   "title": "示范：往年 B 卷 Q6 感知机三轮迭代（4 样本，初始 w = [1,1,1]）",
+   "steps": [
+    "数据与增广：x = [1,7,2] (A, y=1)、[1,8,1] (A, y=1)、[1,2,6] (B, y=−1)、[1,1,9] (B, y=−1)；初始 w = [1,1,1]。",
+    "第 1 轮：[1,7,2] y=1 → y(wᵀx) = 10 > 0，不更新；[1,8,1] y=1 → 10 > 0，不更新；[1,2,6] y=−1 → wᵀx = 9，y(wᵀx) = −9 ≤ 0，更新：w ← [1,1,1] + (−1)[1,2,6] = [0,−1,−5]；[1,1,9] y=−1 → wᵀx = 0−1−45 = −46，y(wᵀx) = 46 > 0，不更新。",
+    "第 2 轮（w = [0,−1,−5]）：[1,7,2] y=1 → wᵀx = −17，y(wᵀx) = −17 ≤ 0，更新：w ← [0,−1,−5] + [1,7,2] = [1,6,−3]；[1,8,1] y=1 → wᵀx = 1+48−3 = 46 > 0，不更新；[1,2,6] y=−1 → wᵀx = 1+12−18 = −5，y(wᵀx) = 5 > 0，不更新；[1,1,9] y=−1 → wᵀx = 1+6−27 = −20，y(wᵀx) = 20 > 0，不更新。",
+    "第 3 轮（w = [1,6,−3]）：[1,7,2] y=1 → wᵀx = 1+42−6 = 37 > 0，不更新；其余三点同样全部正确分类。四个样本的 y(wᵀx) 分别为 37、46、5、20，均 > 0 ⇒ 零训练误差，算法收敛。",
+    "结论：最终 w = [1,6,−3]；决策边界 1 + 6x₁ − 3x₂ = 0；代入新点 (3,3) 得 1 + 18 − 9 = 10 > 0 ⇒ 判为 A 类。"
+   ],
+   "note": "通用步骤：加人工特征 x₀ = 1 → 初始化 w → 逐轮逐样本算 y(wᵀx) → ≤ 0 就 w ← w + yᵢxᵢ（并把 w(new) 带到下一行）→ 直到一轮内没有任何更新（全部 y(wᵀx) > 0）。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "把更新写成 w ← w − yᵢxᵢ",
+    "why": "L6 p.29 的规则是加号：w ← w + yᵢxᵢ；yᵢ = −1 时相当于减去 xᵢ",
+    "right": "始终写 w ← w + yᵢxᵢ，并在括号里说明 y = −1 时等价于 w ← w − xᵢ"
+   },
+   {
+    "wrong": "用 wᵀx 的正负判断是否更新，而不乘 yᵢ",
+    "why": "判别式是 yᵢwᵀxᵢ ≤ 0；yᵢ = −1 时 wᵀx > 0 反而说明该点被误分类",
+    "right": "表格列头写 y(wᵀx)，只判断它的符号：≤ 0 才更新"
+   },
+   {
+    "wrong": "把 B 卷 Q6 表中第 2 轮第 3 行的 y(wᵀx) 写成 9 并照抄",
+    "why": "官方答案（Paper B solution p.2）该行印的是 9，但按当时 w = [1,6,−3]、x = [1,2,6] 代入得 wᵀx = 1 + 12 − 18 = −5，y(wᵀx) = 5（我已独立复算）。结论「不更新」与最终 w = [1,6,−3] 不受影响",
+    "right": "考场上按自己的计算写 5（或写出 wᵀx = −5 再乘 yᵢ = −1 得 5），不要照抄 9；知道官方这一处是勘误即可"
+   },
+   {
+    "wrong": "做 ReLU 前向传播时把负的净激活直接写进输出（如 h₃ = −0.1、o = 0.61）",
+    "why": "ReLU 定义为 f(x) = max(0, x)，必须截断。B 卷两份官方文件不一致：examB_student.p.6 写 h₃ = −0.1、o = 0.61（漏了截断），examB_solution-updated.p.6 已更正为 h₃ = 0、o = 0.65",
+    "right": "按 solution 版：h₁ = 0.5、h₂ = 1、h₃ = 0、o = 0.65；考场上按自己的计算写，并在答卷上写清 max(0, −0.1) = 0"
+   },
+   {
+    "wrong": "给输出层也加一个 sigmoid/ReLU",
+    "why": "L6 p.61 的结构图里输出层只有 Σ（加权求和），课件公式为 o = vᵀh",
+    "right": "只有隐层用激活函数；输出层是纯加权和"
+   },
+   {
+    "wrong": "以为感知机总能停下来，或以为收敛后 w 唯一",
+    "why": "线性不可分时算法不收敛（L6 p.51）；线性可分时解也不唯一，不同初始 w 会收敛到不同的分离超平面",
+    "right": "答「保证找到分离超平面」要加上前提「若数据线性可分」；解不唯一可以举本单元的 w = [0,0,0] 例子"
+   },
+   {
+    "wrong": "在反向传播题里写出 hinge loss 或 cross entropy 的具体公式",
+    "why": "课件只提到分类实务用 hinge loss 或 cross entropy loss（L6 p.68 注），没有给公式",
+    "right": "只写平方误差损失 L = (1/2)Σᵢ(y⁽ⁱ⁾ − o⁽ⁱ⁾)² 与 ∂L/∂v = −Σᵢ e⁽ⁱ⁾h⁽ⁱ⁾；其他损失函数只提名字"
+   },
+   {
+    "wrong": "在神经网络题里写 R²、正则化、交叉验证、早停",
+    "why": "课件没有讲这些内容（全课程 grep 无命中）",
+    "right": "过拟合只答 L6 p.77 的两句判别（训练误差低而测试误差明显更高 / 训练与测试误差都持续偏高）"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U07-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "线性边界与人工特征",
+    "prompt_en": "State the decision boundary used by the perceptron and the rule for predicting the class label of a new sample. Explain why an artificial feature x0 = 1 is introduced and what it achieves.",
+    "hint_zh": "先写 f(x) = Σwⱼxⱼ + b 与 y = sign(f(x))，再写加 x₀ = 1 后 f(x) = wᵀx，并说明好处是截距被并进权重向量、更新式统一。",
+    "answer": {
+     "approach_zh": "这题考「边界 + 预测规则 + x₀ = 1 的目的」，照课件 p.27–p.28 写即可。",
+     "steps_zh": [
+      "边界：f(x) = Σⱼ₌₁..n wⱼxⱼ + b = wᵀx + b = 0（L6 p.27）。",
+      "预测：y = sign(f(x))，即 f(x) > 0 → y = 1；f(x) < 0 → y = −1（L6 p.28）。",
+      "人工特征：\"By introducing an artificial feature x0 = 1, x -> [x0, x1, ..., xn], f(x) can be rewritten in vector form as f(x) = w^T x\"。",
+      "好处：把截距 b 吸收进权重向量的第 0 个分量 w₀，于是更新式可以统一写成 w ← w + yᵢxᵢ 的向量形式，不必分开维护 w 与 b。"
+     ],
+     "answer_zh": "决策边界是 f(x) = Σⱼ₌₁..n wⱼxⱼ + b = 0；预测规则是 y = sign(f(x))，即 f(x) > 0 判为 y = 1、f(x) < 0 判为 y = −1。引入人工特征 x₀ = 1 后 f(x) 可写成向量形式 f(x) = wᵀx，其作用是把截距 b 并入权重向量的第 0 个分量，从而可以用统一的向量更新式 w ← w + yᵢxᵢ 来更新全部参数。",
+     "answer_en": "The perceptron decision boundary is f(x) = sum_j w_j x_j + b = w^T x + b = 0. For any new input x, the predicted class label is y = sign(f(x)): y = 1 if f(x) > 0 and y = -1 if f(x) < 0. By introducing an artificial feature x0 = 1, the input vector becomes [x0, x1, ..., xn] and f(x) can be rewritten in vector form as f(x) = w^T x. This is done so that the intercept b is absorbed into the first component w0 of the weight vector, which lets all parameters be updated with the single vector rule w <- w + y_i x_i instead of updating w and b separately.",
+     "check_zh": "自检：① 预测规则要写成 sign(f(x))，别只写「在直线上方为 1」而忘了 f < 0 的分支；② x₀ = 1 的目的要写清楚（并入截距、统一向量更新），不是「多一个特征」；③ 类别标签是 {−1, 1} 不是 {0, 1}。",
+     "rubric": [
+      {
+       "criterion": "写出决策边界 f(x) = Σwⱼxⱼ + b 与预测规则 y = sign(f(x))（>0 → 1，<0 → −1）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明引入 x₀ = 1 使 f(x) = wᵀx，从而把截距并入 w₀、统一向量更新式",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "课件 p.27–p.28 的基础概念，无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U07-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "为什么需要非线性激活（往年 B 卷 Q8.2）",
+    "prompt_en": "Explain with reference to the multi-layer network why a non-linear \"activation function\" is required for non-linear classification.",
+    "hint_zh": "按官方答案三步写：(1) 去掉激活函数后输出只是 h1,h2,h3 的加权和；(2) 而 h1,h2,h3 只是 1、x1、x2 的加权和；(3) 这些全是线性变换，所以整个网络退化成简单线性模型。",
+    "answer": {
+     "approach_zh": "这是往年 B 卷 Q8.2（2 分），官方答案措辞可直接引用；再补上课件的矩阵推导即可。",
+     "steps_zh": [
+      "官方答案原文：\"If we remove the 'activation function', the output of the neural network above will be the weight sum of h1,h2,h3 while h1,h2,h3 are simply weight sum of 1, x1 and x2.\"",
+      "官方答案续：\"All these operations are linear transformation. Therefore, it will reduce to a simple linear model.\"",
+      "课件的一般推导（L6 p.66）：o = vᵀh⁽ᴸ⁾ = vᵀW⁽ᴸ⁾h⁽ᴸ⁻¹⁾ = … = vᵀW⁽ᴸ⁾…W⁽¹⁾x，全是线性变换。",
+      "后果：网络等价于单个线性模型，表达能力不增，无法解决 XOR 这类非线性可分问题；因此课件强调 \"Nonlinear 'activation function' is required. Otherwise, the model would reduce to a linear model. (Why?)\"（L6 p.61）。"
+     ],
+     "answer_zh": "因为去掉激活函数后，输出 o 只是 h1、h2、h3 的加权和，而 h1、h2、h3 又只是 1、x1、x2 的加权和 —— 这些运算全部是线性变换，整个网络因此退化为一个简单的线性模型，表达能力无法超过线性分类器，也就没法处理 XOR 之类的非线性可分问题。所以每层之后都要加非线性激活函数（sigmoid、tanh、ReLU），网络才能表达非线性关系。",
+     "answer_en": "If we remove the 'activation function', the output of the neural network above will be the weight sum of h1, h2, h3 while h1, h2, h3 are simply weight sum of 1, x1 and x2. All these operations are linear transformation. Therefore, it will reduce to a simple linear model. In matrix form, without the activation functions we get o = v^T W^(L) W^(L-1) ... W^(1) x, which is a composition of linear transformations only. Since a linear model cannot separate non-linearly separable data such as the XOR function, a non-linear activation function (sigmoid, tanh or ReLU) is required in every hidden layer so that the network can represent non-linear relationships.",
+     "check_zh": "自检：① 必须给出「退化成线性模型」这个结论，而不只是说「激活函数很重要」；② 最好带一句矩阵推导作为论证；③ 别把 ReLU 的「非线性」写成「分段线性所以还是线性」——课件的论证是「没有激活 ⇒ 整体线性」，不要自己反驳。",
+     "rubric": [
+      {
+       "criterion": "说明去掉激活后输出只是各隐节点输出的加权和，而隐节点只是输入的加权和",
+       "marks": 1
+      },
+      {
+       "criterion": "得出「全部为线性变换，退化为简单线性模型，因而无法处理非线性可分（如 XOR）问题」的结论",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "往年 B 卷 Q8.2（2 分）原题，官方答案措辞可直接引用，无实测数据，为教学估计",
+     "confidence": 0.93,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U07-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "calculation",
+    "marks": 6,
+    "topic": "感知机迭代（往年 B 卷 Q6）",
+    "prompt_en": "Given the following training data (eye ratio x1, eye distance x2), where class A has label +1 and class B has label -1: (7, 2, A), (8, 1, A), (2, 6, B), (1, 9, B). (a) Add the artificial feature x0 = 1 and write the augmented inputs and the labels. (b) Starting from w = [1, 1, 1], run the perceptron algorithm until the weight vector converges. For every visit, show w(old), x, y, y(w^T x), whether the weight is updated, yx and w(new). (c) State the final converged weight vector.",
+    "hint_zh": "判据用 y(wᵀx)：≤ 0 才更新，更新式 w ← w + yᵢxᵢ（加号），且 w(new) 要带到下一行。逐轮逐样本写表格，别跳行。",
+    "answer": {
+     "approach_zh": "这是往年 B 卷 Q6(b) 原题（6 分）。表格要完整：每一行都要 w(old)、x、y、y(wᵀx)、Update?、yx、w(new)，并注意 w 在一行更新后要带到下一行。",
+     "steps_zh": [
+      "(a) 加 x₀ = 1 后 x = [1,7,2] (y=1)、[1,8,1] (y=1)、[1,2,6] (y=−1)、[1,1,9] (y=−1)；初始 w = [1,1,1]。",
+      "第 1 轮：(1) w(old)=[1,1,1], x=[1,7,2], y=1, wᵀx = 10, y(wᵀx) = 10 > 0 → N, w(new) = [1,1,1]；(2) w(old)=[1,1,1], x=[1,8,1], y=1, wᵀx = 10, y(wᵀx) = 10 > 0 → N, w(new) = [1,1,1]；(3) w(old)=[1,1,1], x=[1,2,6], y=−1, wᵀx = 9, y(wᵀx) = −9 ≤ 0 → Y, yx = [−1,−2,−6], w(new) = [1,1,1] + [−1,−2,−6] = [0,−1,−5]；(4) w(old)=[0,−1,−5], x=[1,1,9], y=−1, wᵀx = −46, y(wᵀx) = 46 > 0 → N, w(new) = [0,−1,−5]。",
+      "第 2 轮：(1) w(old)=[0,−1,−5], x=[1,7,2], y=1, wᵀx = −17, y(wᵀx) = −17 ≤ 0 → Y, yx = [1,7,2], w(new) = [0,−1,−5] + [1,7,2] = [1,6,−3]；(2) w(old)=[1,6,−3], x=[1,8,1], y=1, wᵀx = 46, y(wᵀx) = 46 > 0 → N；(3) w(old)=[1,6,−3], x=[1,2,6], y=−1, wᵀx = −5, y(wᵀx) = 5 > 0 → N；(4) w(old)=[1,6,−3], x=[1,1,9], y=−1, wᵀx = −20, y(wᵀx) = 20 > 0 → N。",
+      "第 3 轮（w = [1,6,−3]）：(1) x=[1,7,2], y=1, wᵀx = 37 > 0 → N；(2) x=[1,8,1], y=1, wᵀx = 46 > 0 → N；(3) x=[1,2,6], y=−1, y(wᵀx) = 5 > 0 → N；(4) x=[1,1,9], y=−1, y(wᵀx) = 20 > 0 → N。",
+      "收敛：四个样本的 y(wᵀx) 分别为 37、46、5、20，全部 > 0 ⇒ 零训练误差，算法收敛，最终 w = [1,6,−3]。",
+      "补充（若题目接着问）：决策边界 1 + 6x₁ − 3x₂ = 0；新点 (3,3) → 1 + 18 − 9 = 10 > 0 ⇒ class A。"
+     ],
+     "answer_zh": "(a) 增广后 x = [1,7,2]、[1,8,1]、[1,2,6]、[1,1,9]，y = 1, 1, −1, −1，初始 w = [1,1,1]。(b) 第 1 轮：前两个样本 y(wᵀx) = 10、10 > 0 不更新；第三个样本 y(wᵀx) = −9 ≤ 0 更新得 w = [0,−1,−5]；第四个样本 y(wᵀx) = 46 > 0 不更新。第 2 轮：第一个样本 y(wᵀx) = −17 ≤ 0 更新得 w = [1,6,−3]；其余三个样本 y(wᵀx) = 46、5、20 均 > 0 不更新。第 3 轮：四个样本 y(wᵀx) = 37、46、5、20 全部 > 0，无任何更新。(c) 最终收敛权重向量 w = [1,6,−3]，四个样本全部分类正确（零训练误差）。",
+     "answer_en": "(a) With the artificial feature x0 = 1 the augmented inputs are [1,7,2], [1,8,1], [1,2,6] and [1,1,9] with labels y = 1, 1, -1, -1, and the initial weight vector is w = [1, 1, 1]. (b) Pass 1: for [1,7,2] and [1,8,1], y(w^T x) = 10 and 10, so no update; for [1,2,6], w^T x = 9 and y(w^T x) = -9 <= 0, so w <- w + yx = [1,1,1] + [-1,-2,-6] = [0,-1,-5]; for [1,1,9], y(w^T x) = 46 > 0, no update. Pass 2: for [1,7,2], w^T x = -17 and y(w^T x) = -17 <= 0, so w <- [0,-1,-5] + [1,7,2] = [1,6,-3]; for [1,8,1], [1,2,6] and [1,1,9], y(w^T x) = 46, 5 and 20, all greater than 0, so no update. Pass 3: y(w^T x) = 37, 46, 5 and 20 for the four samples, so no update is needed. (c) The algorithm converges with the final weight vector w = [1, 6, -3]; all samples are correctly classified and the training error is zero.",
+     "check_zh": "自检：① 用 y(wᵀx) 判符号：y = −1 的样本要 y(wᵀx) > 0 才算正确（第 1 轮第 3 行的 −9、第 2 轮第 1 行的 −17 都是要更新的）；② 更新是加号，第 1 轮第 3 行 w = [1,1,1] + [−1,−2,−6] = [0,−1,−5]；③ 每一行都要写 w(old)，并把上一行的 w(new) 带到下一行（第 1 轮第 4 行的 w(old) 必须是 [0,−1,−5]）；④ 收敛判据是「一轮下来没有任何更新 / 全部 y(wᵀx) > 0」，不是「迭代了 3 轮」；⑤ 第 2 轮第 3 行的 y(wᵀx) 是 5（官方答案印成 9，是勘误，按自己的计算写 5）。",
+     "rubric": [
+      {
+       "criterion": "正确增广输入并给出标签与初始 w",
+       "marks": 1
+      },
+      {
+       "criterion": "第 1 轮迭代表正确（含第 3 个样本更新得 w = [0,−1,−5]）",
+       "marks": 1
+      },
+      {
+       "criterion": "第 2 轮迭代表正确（含第 1 个样本更新得 w = [1,6,−3]，且第 3 个样本 y(wᵀx) = 5 > 0 不更新）",
+       "marks": 2
+      },
+      {
+       "criterion": "第 3 轮全部不更新，并说明收敛（零训练误差）",
+       "marks": 1
+      },
+      {
+       "criterion": "给出最终收敛权重向量 w = [1,6,−3]",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 3,
+     "evidence": "往年 B 卷 Q6(b) 原题（6 分），三轮 12 行已用脚本逐行复算，并与官方答案交叉核对（官方第 2 轮第 3 行的 9 为勘误，应为 5），无实测数据，为教学估计",
+     "confidence": 0.92,
+     "knowledge": "程序",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U07-V1",
+    "role": "variant",
+    "level": 4,
+    "kind": "calculation",
+    "mother_id": "U07-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "保留：同样 4 个样本、同样的人工特征 x₀ = 1、同样的更新规则与收敛判据。",
+     "changes": "相对母题改：初始权重由 [1,1,1] 改为 [0,0,0]，迭代路径、最终权重向量与决策边界都随之改变。",
+     "purpose": "目的：检验初始条件改变后能否重跑迭代，并理解感知机的解不唯一。"
+    },
+    "marks": 5,
+    "topic": "改变初始权重",
+    "prompt_en": "Run the same perceptron experiment as before, but now start from w = [0, 0, 0] instead of w = [1, 1, 1]. (a) Show the iteration table for every visit until the algorithm converges. (b) State the final weight vector and the equation of the corresponding decision boundary (give two points on it). (c) Explain why the final weight vector is different from the one obtained with the initial w = [1, 1, 1], and verify that your answer still classifies all four samples correctly.",
+    "hint_zh": "注意 y(wᵀx) = 0 也算「误分类」（判据是 ≤ 0），所以第一个样本 y = 1 时 wᵀx = 0 一定要更新。更新仍是 w ← w + yᵢxᵢ。",
+    "answer": {
+     "approach_zh": "条件变了（初始 w），算法不变。重点是 0 也触发更新，以及「解不唯一」这个知识点。",
+     "steps_zh": [
+      "(a) 第 1 轮：(1) w(old)=[0,0,0], x=[1,7,2], y=1, wᵀx = 0, y(wᵀx) = 0 ≤ 0 → Y, yx = [1,7,2], w(new) = [1,7,2]；(2) w(old)=[1,7,2], x=[1,8,1], y=1, wᵀx = 1+56+2 = 59 > 0 → N, w(new) = [1,7,2]；(3) w(old)=[1,7,2], x=[1,2,6], y=−1, wᵀx = 1+14+12 = 27, y(wᵀx) = −27 ≤ 0 → Y, yx = [−1,−2,−6], w(new) = [1,7,2] + [−1,−2,−6] = [0,5,−4]；(4) w(old)=[0,5,−4], x=[1,1,9], y=−1, wᵀx = 0+5−36 = −31, y(wᵀx) = 31 > 0 → N, w(new) = [0,5,−4]。",
+      "第 2 轮起不再有任何更新：y(wᵀx) 分别为 27、36、14、31，全部 > 0，算法已收敛。",
+      "(b) 最终 w = [0,5,−4]；决策边界 0 + 5x₁ − 4x₂ = 0，即 x₂ = 1.25x₁，可取两点 (0,0) 与 (4,5)。",
+      "(c) 原因：感知机的解不唯一 —— 只要能零训练误差地分开两类，初始 w 不同就可能收敛到不同的分离超平面（这里 [1,6,−3] 与 [0,5,−4] 都是合法解）。验算：w = [0,5,−4] 时 y(wᵀx) = 27（[1,7,2]）、36（[1,8,1]）、14（[1,2,6]）、31（[1,1,9]），全部 > 0，四个样本全部分类正确。"
+     ],
+     "answer_zh": "(a) 第 1 轮：第一个样本 wᵀx = 0、y(wᵀx) = 0 ≤ 0 故必须更新（判据是 ≤ 0），w ← [0,0,0] + [1,7,2] = [1,7,2]；第二个样本 y(wᵀx) = 59 > 0 不更新；第三个样本 y(wᵀx) = −27 ≤ 0 更新，w ← [1,7,2] + [−1,−2,−6] = [0,5,−4]；第四个样本 y(wᵀx) = 31 > 0 不更新。第 2 轮起无任何更新，y(wᵀx) = 27、36、14、31 全部 > 0。(b) 最终 w = [0,5,−4]；决策边界 5x₁ − 4x₂ = 0，可取 (0,0) 与 (4,5) 两点。(c) 因为感知机的解不唯一：不同的初始 w 会收敛到不同的分离超平面，[0,5,−4] 与 [1,6,−3] 都零训练误差地分开了数据；用 [0,5,−4] 验算 y(wᵀx) = 27、36、14、31 全为正，分类全部正确。",
+     "answer_en": "(a) Starting from w = [0, 0, 0]: the first sample [1,7,2] gives w^T x = 0, so y(w^T x) = 0 <= 0 and the weight must be updated to [1,7,2]; the second sample [1,8,1] gives y(w^T x) = 59 > 0, no update; the third sample [1,2,6] gives w^T x = 27 and y(w^T x) = -27 <= 0, so w <- [1,7,2] + [-1,-2,-6] = [0,5,-4]; the fourth sample [1,1,9] gives y(w^T x) = 31 > 0, no update. From the second pass on, nothing changes: y(w^T x) = 27, 36, 14 and 31 are all greater than 0, so the algorithm has converged. (b) The final weight vector is w = [0, 5, -4] and the decision boundary is 5*x1 - 4*x2 = 0, which passes through, for example, (0, 0) and (4, 5). (c) The solution of the perceptron is not unique: different initial weight vectors can converge to different separating hyperplanes, and both [0,5,-4] and [1,6,-3] separate the data with zero training error. With w = [0,5,-4], y(w^T x) = 27, 36, 14 and 31 are all positive, so all four samples are still correctly classified.",
+     "check_zh": "自检：① 第一个样本 y(wᵀx) = 0 要更新（判据 ≤ 0），很多同学漏掉这一步；② 更新后 w(old) 必须变成 [1,7,2] 再进下一行；③ 验算用的是 y(wᵀx) 的符号，y = −1 的样本要 y(wᵀx) > 0；④ 结论要落到「解不唯一」，这与「线性可分时保证找到分离超平面」并不矛盾。",
+     "rubric": [
+      {
+       "criterion": "第 1 轮迭代表正确（含 wᵀx = 0 触发更新，得 [1,7,2] 与 [0,5,−4]）",
+       "marks": 2
+      },
+      {
+       "criterion": "指出第二轮起不再更新并给出最终 w = [0,5,−4] 与决策边界 5x₁ − 4x₂ = 0 及两个点",
+       "marks": 1
+      },
+      {
+       "criterion": "解释解不唯一（不同初始 w 收敛到不同分离超平面）",
+       "marks": 1
+      },
+      {
+       "criterion": "用 y(wᵀx) = 27、36、14、31 验算四个样本全部分类正确",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "只改初始权重这一条件，全部访问记录与验算已用脚本复算，无实测数据，为教学估计",
+     "confidence": 0.88,
+     "knowledge": "程序",
+     "cognitive": "analyze"
+    }
+   },
+   {
+    "id": "U07-V2",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "mother_id": "U07-Q03",
+    "transformation": {
+     "type": "representation",
+     "invariants": "保留：同一套 MLP 结构与权重、同一批激活函数（ReLU）、同一套前向传播公式。",
+     "changes": "相对母题改：任务由「训练迭代求参数」改为「给定 x₁、x₂ 求各节点输出」，并要求辨析同学的漏截断答案。",
+     "purpose": "目的：检验对前向传播计算与 ReLU 截断规则的理解。"
+    },
+    "marks": 4,
+    "topic": "辨错：ReLU 前向传播（往年 B 卷 Q8.1）",
+    "prompt_en": "Consider the following network with ReLU activation f(x) = max(0, x). Hidden node h1 takes weights (bias 1: -1, x1: 1, x2: 1); h2 takes (bias 1: 1, x1: -1, x2: 0.5); h3 takes (bias 1: 1, x1: -0.2, x2: -1); and the output node takes weights (h1: 0.3, h2: 0.5, h3: 0.4). Assume x1 = 0.5 and x2 = 1. (a) Compute the output of h1, h2, h3 and of the output node o. (b) A classmate answered h3 = -0.1 and o = 0.61. Identify the mistake and give the correct values. (c) Why is the output node computed as a weighted sum without an activation function?",
+    "hint_zh": "每个隐节点：先把权重与输入（含常数 1）加权求和得到净激活 a，再取 f(a) = max(0, a)。h3 的净激活是 1 + (−0.2)(0.5) + (−1)(1) = −0.1，要看 ReLU 怎么处理它。输出节点只做加权和。",
+    "answer": {
+     "approach_zh": "前向传播 + 辨错。重点是 ReLU 的截断这一步，不能把负的净激活直接往下传。",
+     "steps_zh": [
+      "h1：净激活 = (−1)(1) + (1)(0.5) + (1)(1) = 0.5 ⇒ h1 = max(0, 0.5) = 0.5。",
+      "h2：净激活 = (1)(1) + (−1)(0.5) + (0.5)(1) = 1 ⇒ h2 = max(0, 1) = 1。",
+      "h3：净激活 = (1)(1) + (−0.2)(0.5) + (−1)(1) = 1 − 0.1 − 1 = −0.1 ⇒ h3 = max(0, −0.1) = 0。",
+      "输出：o = 0.3×h1 + 0.5×h2 + 0.4×h3 = 0.3(0.5) + 0.5(1) + 0.4(0) = 0.15 + 0.5 + 0 = 0.65。",
+      "(b) 同学漏掉了 ReLU 的截断：ReLU 是 f(x) = max(0, x)，净激活 −0.1 必须变成 0，而不是把 −0.1 直接当作 h3 再往下传；因此 h3 = 0（不是 −0.1），o = 0.65（不是 0.61）。",
+      "校核：0.3(0.5) + 0.5(1) + 0.4(−0.1) = 0.15 + 0.5 − 0.04 = 0.61 —— 正好是同学的答案，可见错在截断这一步。",
+      "(c) 输出层不加激活：课件结构图中输出节点只有 Σ（加权求和），公式为 o = vᵀh（L6 p.61–p.62）。"
+     ],
+     "answer_zh": "(a) h1 = max(0, −1 + 0.5 + 1) = 0.5；h2 = max(0, 1 − 0.5 + 0.5) = 1；h3 = max(0, 1 − 0.1 − 1) = max(0, −0.1) = 0；o = 0.3×0.5 + 0.5×1 + 0.4×0 = 0.65。(b) 同学漏掉了 ReLU 的截断 —— ReLU 是 f(x) = max(0, x)，净激活 −0.1 必须被截断为 0，所以 h3 = 0、o = 0.65；用 0.4×(−0.1) 恰好得到 0.61，可确认错误来源。(c) 输出层不加激活函数：课件结构图中输出节点只做加权和，公式为 o = vᵀh。",
+     "answer_en": "(a) h1 = max(0, -1*1 + 1*0.5 + 1*1) = max(0, 0.5) = 0.5; h2 = max(0, 1*1 + (-1)*0.5 + 0.5*1) = max(0, 1) = 1; h3 = max(0, 1*1 + (-0.2)*0.5 + (-1)*1) = max(0, -0.1) = 0; and o = 0.3*0.5 + 0.5*1 + 0.4*0 = 0.15 + 0.5 + 0 = 0.65. (b) The classmate forgot that the ReLU truncates negative net activations: f(x) = max(0, x), so the net activation -0.1 of h3 must be clipped to 0. Therefore h3 = 0 and o = 0.65. Indeed 0.3*0.5 + 0.5*1 + 0.4*(-0.1) = 0.61, which is exactly the classmate's answer, confirming that the missing clipping is the mistake. (c) The output node is a plain weighted sum with no activation function because, as in the lecture's architecture diagram, the output layer only performs a sum, o = v^T h.",
+     "check_zh": "自检：① 每个隐节点都要先算净激活再取 max(0, ·)，h3 的净激活是 −0.1 不是 0.1；② o = 0.65；③ 若答案写 0.61，说明没做截断；④ 答案里最好写出 max(0, −0.1) = 0 这一步，考官一眼就能看出你懂 ReLU；⑤ 输出层不加激活，不要给 o 再套一个 sigmoid。",
+     "rubric": [
+      {
+       "criterion": "算出 h1 = 0.5、h2 = 1（写出各自的净激活与 max(0,·)）",
+       "marks": 1
+      },
+      {
+       "criterion": "算出 h3 = 0（写出净激活 −0.1 并做截断）",
+       "marks": 1
+      },
+      {
+       "criterion": "指出同学漏了 ReLU 截断，并用 0.3(0.5)+0.5(1)+0.4(−0.1) = 0.61 说明错误来源，给出正确的 o = 0.65",
+       "marks": 1
+      },
+      {
+       "criterion": "说明输出层只是加权和 o = vᵀh，不加激活函数",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 1,
+     "transfer": 2,
+     "representation": 2,
+     "evidence": "往年 B 卷 Q8.1 的前向传播题加上 student 版答案（h3 = −0.1、o = 0.61）作为辨错素材；已用脚本确认 0.61 正是漏截断的结果、正确值为 0.65（与 solution-updated 版一致），无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "程序",
+     "cognitive": "analyze"
+    }
+   },
+   {
+    "id": "U07-V3",
+    "role": "variant",
+    "level": 5,
+    "kind": "application",
+    "mother_id": "U07-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "保留：沿用母题收敛得到的 w 与同一套判别规则 f(x) = wᵀx。",
+     "changes": "相对母题改：所求目标由「求 w」改为「用 w 写决策边界、分类新样本，并说明线性不可分时怎么办」。",
+     "purpose": "目的：把训练结果转成可用的分类器，并迁移到非线性不可分情形的处理。"
+    },
+    "marks": 4,
+    "topic": "迁移：用收敛后的 w 分类，并处理不可分情形",
+    "prompt_en": "Using the converged perceptron weight vector w = [1, 6, -3] obtained from the four animal samples: (a) Write the equation of the decision boundary and give two points on it. (b) Classify the new sample (3, 3) and show the steps. (c) Suppose the same task later turns out to be NOT linearly separable. Explain what the perceptron algorithm would do in that case and give two ways of solving the problem.",
+    "hint_zh": "(a) 把 w 代入 wᵀx = 0，写成关于 x₁、x₂ 的方程，取两个简单点。(b) 代入 (3,3) 看 f(x) 的符号。(c) 课件说不可分时算法不收敛，解法是 MLP 或 kernel（SVM）。",
+    "answer": {
+     "approach_zh": "把训练结果转成可用的分类器，并延伸到不可分情形（这是感知机与 SVM/ANN 的连接点）。",
+     "steps_zh": [
+      "(a) wᵀx = w₀x₀ + w₁x₁ + w₂x₂ = 1 + 6x₁ − 3x₂ = 0。两点：取 x₁ = 0 → x₂ = 1/3；取 x₁ = 1 → 1 + 6 − 3x₂ = 0 → x₂ = 7/3。",
+      "(b) 代入 (3,3)：1 + 6×3 − 3×3 = 1 + 18 − 9 = 10 > 0 ⇒ 预测 y = 1 ⇒ class A。",
+      "(c) 线性不可分时：\"The perceptron algorithm would not converge if the training data is not linear separable\"（L6 p.51）——它会无限地反复更新 w，永远得不到零训练误差的解；因为每次都还有误分类的点被纠正，但新的直线又把别的点弄错。两种解法（L6 p.52）：一是用多层感知机（Artificial Neural Networks / MLP），让网络通过隐层的非线性激活表达非线性边界；二是用核方法（kernel，SVM）把数据映射到高维空间使其线性可分。"
+     ],
+     "answer_zh": "(a) 决策边界为 1 + 6x₁ − 3x₂ = 0，可取 (0, 1/3) 与 (1, 7/3) 两点。(b) 代入 (3,3)：1 + 6×3 − 3×3 = 10 > 0 ⇒ 预测 y = 1，属 class A。(c) 若数据不是线性可分，感知机算法不会收敛：它会一直重复更新 w，每次都还有误分类点被纠正，却始终得不到零训练误差的解（L6 p.51）。两种解法：改用多层感知机（ANN/MLP，用隐层的非线性激活表达非线性边界），或使用核方法（kernel，SVM）把数据映射到高维空间使其重新线性可分（L6 p.52）。",
+     "answer_en": "(a) The decision boundary is 1 + 6*x1 - 3*x2 = 0; two points on it are (0, 1/3) and (1, 7/3). (b) Substituting (3, 3) gives 1 + 6*3 - 3*3 = 1 + 18 - 9 = 10 > 0, so the predicted label is y = 1, i.e. class A. (c) If the data is not linearly separable, the perceptron algorithm would not converge: it keeps updating w to correct misclassified points but never reaches a solution with zero training error, because every new line pushes some other point across the boundary. There are two ways out. First, use multiple layers of perceptrons (Artificial Neural Networks / MLP), whose hidden layers apply non-linear activation functions and can therefore represent a non-linear boundary such as XOR. Second, make the problem linearly separable again with the kernel method (Support Vector Machine), which maps the data into a higher-dimensional feature space.",
+     "check_zh": "自检：① 边界的两个点代回去要等于 0；(3,3) 得 10 > 0 ⇒ A 类，与官方答案一致；② (c) 必须写出「不收敛」这个结论（L6 p.51），只写「效果不好」不够；③ 两种解法是 MLP 与 kernel，别写成「加更多特征」；④ 若要提 SVM 的间隔概念要注明那是 L8 的内容。",
+     "rubric": [
+      {
+       "criterion": "写出决策边界 1 + 6x₁ − 3x₂ = 0 并给出两个满足该方程的点",
+       "marks": 1
+      },
+      {
+       "criterion": "代入 (3,3) 得 10 > 0，判为 class A（步骤完整）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明线性不可分时感知机算法不会收敛（得不到零训练误差）",
+       "marks": 1
+      },
+      {
+       "criterion": "给出两种解法：多层感知机（ANN/MLP）与核方法（kernel / SVM）",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "把往年 B 卷 Q6(c)(d) 与 L6 p.50–p.52 的不可分结论合并迁移，边界与分类结果已用脚本复核，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "evaluate"
+    }
+   }
+  ],
+  "mastery": [
+   "能默写感知机更新规则，并判断某个样本是否需要更新",
+   "能完整跑出感知机迭代表，得到最终 w 与决策边界",
+   "能解释非线性激活函数的必要性，并独立完成一次前向传播计算"
+  ]
+ },
+ {
+  "id": "U12",
+  "title_zh": "数据可视化",
+  "title_en": "Data Visualization",
+  "scope": "core",
+  "lecture": "L12",
+  "weight": "少量（往年 B 卷 Q10 三个 3 分小问）",
+  "prerequisites": [],
+  "goals": [
+   "能解释数据可视化的价值与目标（提供洞察、缓解认知负荷、impact not numbers）",
+   "能说出 Börner 的五大可视化类型，并能按 WHEN / WHERE / WHAT / WITH WHOM 选分析类型",
+   "能用「五个业务问题」为给定业务场景选出合适的图表并说明理由",
+   "能列出视觉编码通道并区分定量型与定类型",
+   "能默写 Shneiderman 的六种交互功能与口诀，并说出两种交互范式",
+   "能应用颜色与无障碍原则评审一个图表设计"
+  ],
+  "intuition": "同一份销售数据，给老板看「四个数字 + 一张折线图」和给老板看「一张能点开、能按区域筛选、能看趋势的仪表板」，决策速度完全不同。课件一句话点破：可视化的目标是 impact（影响力），而不是 numbers（数字本身）。",
+  "terms": [
+   {
+    "zh": "数据可视化",
+    "en": "Data visualization",
+    "def": "\"Visualization is any technique for creating images, diagrams, or animations to communicate a message.\"（L12 p.6）",
+    "confuse": "不是「美化数据」，是「用视觉手段传达一个讯息」"
+   },
+   {
+    "zh": "可视化目标",
+    "en": "Goals for data visualization",
+    "def": "① Provide insight（解释数据以解决具体问题、支持分析任务、探索大数据集）；② Relieve the cognitive overload（以直观方式传达抽象信息）（L12 p.5）",
+    "confuse": "课件金句：\"the goal of data visualization is impact, not numbers\""
+   },
+   {
+    "zh": "五大可视化类型",
+    "en": "Five major visualization types (Börner, 2014)",
+    "def": "Charts（无参照系，如 Wordle、饼图）、Tables（分类轴可选择重排、单元格可配色）、Graphs（定量或定性的轴：时间线、条形图、散点图）、Geospatial maps（经纬参照系）、Network graphs（节点位置可由属性或相似度决定；树图与网络）（L12 p.11）",
+    "confuse": "这五类与「选图表」的五个问题是两套不同的分类，别混用"
+   },
+   {
+    "zh": "四类分析问题",
+    "en": "WHEN / WHERE / WHAT / WITH WHOM",
+    "def": "Temporal → WHEN（趋势、季节性、爆发；线图、堆叠图）；Geospatial → WHERE（等值区域图 Choropleth map）；Topical → WHAT（词云、概念图）；Network → WITH WHOM（树可视化、网络可视化）（L12 p.12–p.22）",
+    "confuse": "WITH WHOM 问的是「与谁相关」，对应关系结构"
+   },
+   {
+    "zh": "视觉编码通道",
+    "en": "Graphic variables / visual encoding channels",
+    "def": "Quantitative：Position (x, y, 可含 z)、Form→Size、Color→Value (Lightness, Brightness)、Saturation (Intensity)；Qualitative：Form→Shape、Orientation (Rotation)、Color→Hue (tint)、Optics→Crispness、Transparency、Shading（L12 p.24）",
+    "confuse": "位置最能表达定量；形状与色相表达定性；Size 是定量通道，不能用来区分类别"
+   },
+   {
+    "zh": "Shneiderman 口诀",
+    "en": "Shneiderman's Mantra",
+    "def": "六种界面功能：Overview、Zoom、Filtering、Details on demand、Relate、History；口诀 \"Overview first, zoom and filter, then details-on-demand.\"（L12 p.26）",
+    "confuse": "六项要背全，Relate 与 History 最容易漏"
+   },
+   {
+    "zh": "两种交互范式",
+    "en": "Overview + detail and Focus + context",
+    "def": "Overview + detail：先给全局模式，再显示关注部分的细节，常用 spatial zooming 与 semantic zooming；Focus + context：细节与全局在同一视图动态共存，如 Information Landscape、Cone Tree、Fish-eye（L12 p.27）",
+    "confuse": "前者是「先看全局、再钻取」，后者是「同屏同时显示」"
+   },
+   {
+    "zh": "颜色与无障碍",
+    "en": "Color and color-blind friendly accessibility",
+    "def": "颜色是 \"attention-grabber\"，能立即突出洞察或识别离群值，但 \"The data, not personal favorites or brand colors, should drive the use of color\"（L12 p.29）；无障碍六条见 L12 p.30",
+    "confuse": "不要用红绿表示类别；size 用在 treemap 上会 \"gaudy and garish\"（L12 p.31）"
+   }
+  ],
+  "principles": [
+   {
+    "title": "价值与目标",
+    "body": "数据量越大越难探索，但人类视觉系统能以并行方式处理大量信息，这就是可视化的价值基础。目标有两个：提供洞察（解释数据、支持分析任务中的比较或因果、探索大数据集）与缓解认知负荷。金句：成功的决策在于把数据洞察转化为行动，而可视化的目标是影响力而不是数字。",
+    "formula": "the goal of data visualization is impact, not numbers",
+    "conditions": "L12 p.4–p.6、p.44"
+   },
+   {
+    "title": "需求驱动的工作流",
+    "body": "课件给出的是一个 needs-driven workflow，三问：如何选择可视化类型？如何做视觉编码？如何动态化（动画与交互）？答题时按这三问组织答案最稳。",
+    "formula": "How to select visualization types? / How to visually encode data? / How to visualize dynamically?",
+    "conditions": "L12 p.7；L12 p.9–p.10 的 Börner (2014) 流程图是纯图片，用文字三问代替"
+   },
+   {
+    "title": "五大可视化类型与四类分析问题",
+    "body": "Börner (2014) 强调五种主要类型：Charts（无参照系）、Tables（分类轴可选择重排、单元格可配色、可含比例符号）、Graphs（定量或定性的轴）、Geospatial maps（经纬参照系）、Network graphs（树与网络）。选类型时按分析问题归类：Temporal 回答 WHEN（可看出趋势 increasing/decreasing/stable/cyclic，线图显示趋势、堆叠图显示个别与总体趋势）、Geospatial 回答 WHERE（Choropleth map 用比例着色或图案表示密度、比率）、Topical 回答 WHAT（词云显示词频、概念图是显示概念关系的网络图）、Network 回答 WITH WHOM（树可视化处理结构化层次数据，网络可视化处理更复杂的关系）。",
+    "formula": "WHEN → Temporal ； WHERE → Geospatial ； WHAT → Topical ； WITH WHOM → Network",
+    "conditions": "L12 p.11–p.22；L12 p.8 的「Levels × Types」矩阵是图片，矩阵内容不可引用"
+   },
+   {
+    "title": "按问题选图表：五个业务问题",
+    "body": "课件的「选对图表」清单按五个问题组织：① 单个数字重要 → 简单大数字文本、Icon Array、Donut/Pie、Bar 或 Column；② 两个或多个数字的异同 → 并排柱/条形图、Slopegraph、Back-To-Back Bars、Dot Plot、Dumbbell Dot、Small Multiples；③ 与基准相比表现如何 → Benchmark Line、Combo chart、Bullet Chart、Indicator Dots；④ 部分与整体 → Pie/Donut、Stacked Bar、Histogram、Tree Map、Map；⑤ 随时间的变化 → Line Graph、Area Graph、Stacked Column、Deviation Bar、Slopegraph、Dot Plot。",
+    "formula": "single number ｜ comparison ｜ relative performance ｜ parts of a whole ｜ change over time",
+    "conditions": "L12 p.33–p.43"
+   },
+   {
+    "title": "视觉编码通道",
+    "body": "把数据映射到图形属性时，定量型数据用位置（最重要）、大小、颜色的明度/亮度与饱和度；定性型数据用形状、朝向、色相，以及清晰度、透明度、阴影等光学属性。",
+    "formula": "Quantitative: Position, Size, Value (Lightness/Brightness), Saturation； Qualitative: Shape, Orientation, Hue, Crispness/Transparency/Shading",
+    "conditions": "L12 p.24"
+   },
+   {
+    "title": "动态化与交互",
+    "body": "让可视化动起来有两种办法：把多张静态图做成动画，或在设计过程中引入交互。Shneiderman (1996) 总结的六种界面功能是 Overview、Zoom、Filtering、Details on demand、Relate、History，口诀是「Overview first, zoom and filter, then details-on-demand」。由口诀发展出两种范式：Overview + detail（先全局后细节，用空间缩放与语义缩放）与 Focus + context（细节与全局同屏动态共存，如 Information Landscape、Cone Tree、Fish-eye）。",
+    "formula": "Overview first, zoom and filter, then details-on-demand.",
+    "conditions": "L12 p.25–p.28；商业案例 Gapminder World（Hans Rosling）"
+   },
+   {
+    "title": "颜色、尺寸与无障碍",
+    "body": "颜色是最强的美学特征，因为它是 attention-grabber，第一个被注意到，能立即突出特定洞察或识别离群值；但应由数据而不是个人偏好或品牌色来决定用色。无障碍六条：避免红绿/绿棕/绿蓝等冲突组合、选色盲友好调色板、用纹理与图案而不只用颜色、用符号与图标补充颜色信息、用高对比度组合、采用极简设计避免混淆。尺寸方面：越大越醒目，粗大形状适合条形图与面积图，用在 treemap 上会显得「gaudy and garish」，尺寸应用来强调关键讯息而不是掩盖它。",
+    "formula": "Use size to draw emphasis to your key message, not obscure it.",
+    "conditions": "L12 p.29–p.31"
+   }
+  ],
+  "demo": {
+   "title": "示范：为一个业务问题选图表并说明交互设计",
+   "steps": [
+    "第 1 步（问题归类）：「上季度各区域销售额与目标相比如何？」属于两个或多个数字的异同 + 与基准相比 ⇒ 归到 comparison 与 relative performance；「去年以来每月销售额趋势？」属于随时间的变化 ⇒ change over time。",
+    "第 2 步（选图表）：比较两个或多个数字 ⇒ Side by Side Column/Bar Charts、Slopegraph、Dot Plot；与基准相比 ⇒ Benchmark Line、Bullet Chart、Indicator Dots；随时间变化 ⇒ Line Graph、Area Graph、Stacked Column。",
+    "第 3 步（视觉编码）：定量数据（销售额、目标值）用位置与大小；区域名称是定性数据，用色相或形状。颜色由数据驱动（达标一种色、未达标另一种），但不用红绿配对以照顾色盲读者，并加纹理或图标辅助。",
+    "第 4 步（动态化与交互）：先用 Overview 给出全部区域的整体表现，再 Zoom 到某一区域，再 Filtering 按品类或时间段筛选，再 Details on demand 点出某个月的具体数字；用 Relate 对比去年同期，用 History 撤销上一步操作。"
+   ],
+   "note": "通用步骤：业务问题 → 五类问题归位 → 选图表 → 定视觉编码 → 加交互（按 Shneiderman 六功能与口诀排布）→ 检查颜色无障碍与尺寸使用。"
+  },
+  "pitfalls": [
+   {
+    "wrong": "默写 Shneiderman 六项时只写出 Overview、Zoom、Filtering、Details on demand，漏掉 Relate 与 History",
+    "why": "L12 p.26 明确是六种：Overview, Zoom, Filtering, Details on demand, Relate, History",
+    "right": "六项写全，再补口诀 \"Overview first, zoom and filter, then details-on-demand.\""
+   },
+   {
+    "wrong": "把「部分与整体」问题回答成 line graph，或把「随时间变化」回答成 pie chart",
+    "why": "L12 p.41 的 parts-of-a-whole 清单是 Pie/Donut、Stacked Bar、Histogram、Tree Map、Map；p.43 的 change-over-time 清单是 Line Graph、Area Graph、Stacked Column、Deviation Bar、Slopegraph、Dot Plot",
+    "right": "按五个问题分别记清单，别张冠李戴；不确定时说明这是 parts-of-a-whole / change over time"
+   },
+   {
+    "wrong": "用红与绿两种颜色分别表示两类客群",
+    "why": "L12 p.30 无障碍第一条：避免 red & green / green & brown / green & blue 等问题组合",
+    "right": "选色盲友好调色板，用纹理与图案、符号与图标补充，高对比度，极简设计"
+   },
+   {
+    "wrong": "为了「突出重点」把 treemap 的区块画得又大又粗",
+    "why": "L12 p.31：粗大形状适合 bar charts 与 area charts，用在 treemap 上会 \"look gaudy and garish\"；尺寸应用来强调讯息而不是掩盖它",
+    "right": "尺寸编码保持与数据的对应关系，要强调就靠颜色或标注"
+   },
+   {
+    "wrong": "用品牌标准色作为图表配色的主要理由",
+    "why": "L12 p.29：\"The data, not personal favorites or brand colors, should drive the use of color to make a point.\"",
+    "right": "让颜色服务于数据要表达的信息（突出洞察、识别离群值），品牌色最多用在不承载数据的装饰元素上"
+   },
+   {
+    "wrong": "在可视化题里罗列「截断坐标轴、双 Y 轴等常见误导性图表」清单",
+    "why": "课件没有系统讲这类清单（notes 已确认不要自行添加）",
+    "right": "只写课件覆盖的内容：p.29 用色原则、p.30 无障碍六条、p.31 尺寸使用、p.40–p.41 给出 parts-of-a-whole 的多种正确替代方案"
+   }
+  ],
+  "questions": [
+   {
+    "id": "U12-Q01",
+    "role": "foundation",
+    "level": 1,
+    "kind": "recognition",
+    "marks": 2,
+    "topic": "可视化的价值与目标",
+    "prompt_en": "Explain the importance of data visualization in business decision-making and state the goals of data visualization.",
+    "hint_zh": "先答业务价值（往年 B 卷 Q10.1 的官方答案可直接引用），再写课件 p.5 的两个目标：Provide insight 与 Relieve the cognitive overload，最后补金句 impact, not numbers。",
+    "answer": {
+     "approach_zh": "这题是往年 B 卷 Q10.1（3 分）的内容，前半段用官方答案，后半段用课件 p.5 的目标清单。",
+     "steps_zh": [
+      "业务价值（官方原文）：\"Data visualization is crucial in business decision-making as it transforms complex data sets into visual formats that are easier to understand and interpret. Effective data visualization can highlight trends, patterns, and outliers, enabling quicker and more informed decisions.\"",
+      "官方给的例子：销售仪表板显示每月销售趋势可识别销售高峰并指导库存管理；客户位置热力图可指导精准营销。",
+      "课件的两个目标（L12 p.5）：Provide insight —— Explain data to solve specific problems、Support the analytical task, showing the comparison or causality、Explore large data sets for better understanding；Relieve the cognitive overload —— Conveying abstract information in intuitive ways。",
+      "价值基础（L12 p.4）：数据量越大越难探索，而人类视觉系统能以并行方式处理大量信息。",
+      "金句（L12 p.5）：成功的决策在于把数据洞察转化为行动；可视化目标是 impact, not numbers。"
+     ],
+     "answer_zh": "数据可视化在商业决策中至关重要，因为它把复杂的数据集转换成更易理解和解读的可视形式；有效的可视化能突出趋势、模式和离群值，使决策更快、更有依据（例如显示每月销售趋势的仪表板可以识别销售高峰并指导库存管理，客户位置热力图可以指导精准营销）。课件给出的两个目标是：提供洞察（解释数据以解决具体问题、支持分析任务中的比较或因果、探索大数据集以更好理解）和缓解认知负荷（以直观方式传达抽象信息）。因为人类视觉系统能并行处理大量信息，可视化的价值在于其影响力（impact）而非数字本身。",
+     "answer_en": "Data visualization is crucial in business decision-making as it transforms complex data sets into visual formats that are easier to understand and interpret. Effective data visualization can highlight trends, patterns, and outliers, enabling quicker and more informed decisions. For example, a sales dashboard showing monthly sales trends can help identify peak sales periods and inform inventory management decisions, and a heat map of customer locations can guide targeted marketing efforts. The lecture states two goals: provide insight (explain data to solve specific problems, support the analytical task showing comparison or causality, and explore large data sets for better understanding) and relieve the cognitive overload (conveying abstract information in intuitive ways). The value comes from the fact that the human visual system processes a large amount of information in a parallel manner, and because the goal of data visualization is impact, not numbers - successful decision-making has everything to do with turning data insights into action.",
+     "check_zh": "自检：① 要有「让数据更容易理解」与「突出趋势、模式、离群值」两层意思；② 目标要写成 Provide insight 与 Relieve the cognitive overload 两点，别只写一句「帮助理解」；③ 最好补一句 impact, not numbers，这是课件的标志性表述。",
+     "rubric": [
+      {
+       "criterion": "说明可视化把复杂数据转成易理解的形式，能突出趋势、模式与离群值，使决策更快更有据",
+       "marks": 1
+      },
+      {
+       "criterion": "写出两个目标：提供洞察（解决具体问题 / 支持比较或因果 / 探索大数据集）与缓解认知负荷，并点出 impact not numbers",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 1,
+     "abstraction": 1,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "往年 B 卷 Q10.1 内容 + 课件 p.5 目标清单，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "understand"
+    }
+   },
+   {
+    "id": "U12-Q02",
+    "role": "foundation",
+    "level": 2,
+    "kind": "recognition",
+    "marks": 3,
+    "topic": "Shneiderman 六功能与两种交互范式",
+    "prompt_en": "What are the six types of user-interface functionality summarised by Shneiderman for interactive visualization? State his mantra, and explain the two interaction approaches that follow from it, giving an example of each.",
+    "hint_zh": "六项：Overview、Zoom、Filtering、Details on demand、Relate、History；口诀：\"Overview first, zoom and filter, then details-on-demand.\"；两种范式：Overview + detail（空间缩放、语义缩放）与 Focus + context（Information Landscape、Cone Tree、Fish-eye）。",
+    "answer": {
+     "approach_zh": "这题是往年 B 卷 Q10.3 的理论骨架，六项 + 口诀 + 两种范式是课件 p.26–p.27 的原文。",
+     "steps_zh": [
+      "六种功能（L12 p.26，Shneiderman 1996）：Overview、Zoom、Filtering、Details on demand、Relate、History。",
+      "口诀（L12 p.26 原文）：\"Overview first, zoom and filter, then details-on-demand.\"",
+      "交互的价值（L12 p.26）：\"Immediate interaction not only allows direct manipulation of the visual objects displayed but also allows users to select what to be displayed (Card et al., 1999)\"。",
+      "范式一 Overview + detail（L12 p.27）：先给整体模式，再显示用户关注部分的细节，通常用 spatial zooming 与 semantic zooming 实现。",
+      "范式二 Focus + context（L12 p.27）：细节（focus）与全局（context）在同一视图内动态共存，用户可动态改变关注区域；例子有 Information Landscape (Andrews, 1995)、Cone Tree (Robertson et al., 1991)、Fish-eye (Furnas, 1986)。",
+      "动态化的两条路（L12 p.25）：把多张静态图做成动画，或在设计过程中引入交互。"
+     ],
+     "answer_zh": "Shneiderman (1996) 总结的六种界面功能是：Overview（总览）、Zoom（缩放）、Filtering（筛选）、Details on demand（按需细节）、Relate（关联）、History（历史）。口诀是「Overview first, zoom and filter, then details-on-demand.」（先看总览，再缩放和筛选，然后按需看细节）。由口诀引出两种交互范式：一是 Overview + detail，先给用户整体模式，再显示其关注部分的细节，通常用空间缩放（spatial zooming）与语义缩放（semantic zooming）实现；二是 Focus + context，细节（focus）与总览（context）在同一视图中动态共存，用户可以动态改变关注区域，例子有 Information Landscape、Cone Tree、Fish-eye。",
+     "answer_en": "Shneiderman (1996) summarizes six types of interface functionality: Overview, Zoom, Filtering, Details on demand, Relate and History, with the mantra \"Overview first, zoom and filter, then details-on-demand.\" Two interaction approaches follow from it. The first is Overview + detail: the overview first provides overall patterns to users and then details about the part of interest are displayed, usually using spatial zooming and semantic zooming. The second is Focus + context: details (focus) and overview (context) are shown dynamically on the same view and users can change the region of focus dynamically; examples given in the lecture are the Information Landscape (Andrews, 1995), the Cone Tree (Robertson et al., 1991) and Fish-eye views (Furnas, 1986). Immediate interaction also allows direct manipulation of the visual objects displayed as well as letting users select what to be displayed.",
+     "check_zh": "自检：① 六项要写全，尤其别漏 Relate 与 History；② 口诀原文要一字不差（Overview first, zoom and filter, then details-on-demand）；③ 两种范式不能混：Overview + detail 是「先全局、后钻取」，Focus + context 是「同屏共存」；④ 至少给一个课件中的例子（Information Landscape / Cone Tree / Fish-eye）。",
+     "rubric": [
+      {
+       "criterion": "写全六种界面功能：Overview、Zoom、Filtering、Details on demand、Relate、History",
+       "marks": 1
+      },
+      {
+       "criterion": "写出口诀 \"Overview first, zoom and filter, then details-on-demand.\"",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 Overview + detail（含 spatial/semantic zooming）与 Focus + context 两种范式，并各给一个课件例子",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 1,
+     "reasoning": 2,
+     "abstraction": 2,
+     "transfer": 1,
+     "representation": 1,
+     "evidence": "课件 p.26–p.27 原文复述，也是往年 B 卷 Q10.3 的理论骨架，无实测数据，为教学估计",
+     "confidence": 0.9,
+     "knowledge": "概念",
+     "cognitive": "remember"
+    }
+   },
+   {
+    "id": "U12-Q03",
+    "role": "mother",
+    "level": 3,
+    "kind": "application",
+    "marks": 6,
+    "topic": "按问题选图表",
+    "prompt_en": "A school wants to build a report. For each of the following business questions, choose the most appropriate chart type(s) and justify your choice by naming the kind of question it answers. (a) Show that the average mathematics student achievement is 64%. (b) Compare the post-test and pre-test scores across all subject areas. (c) Show whether our key indicators met the pre-established targets in three out of seven areas. (d) Show that the student body composition is 75% free and reduced lunch and 25% paid lunch. (e) Show how sales changed over the last quarter. (f) For each chart you have chosen, state which visual encoding channel you would use for a quantitative measure and which for a categorical one.",
+    "hint_zh": "先认题型：(a) 单个数字重要；(b) 两个或多个数字的异同；(c) 与基准相比；(d) 部分与整体；(e) 随时间的变化。再从课件 p.35/37/39/41/43 的清单里挑图。最后用 p.24 的通道：定量用位置与大小，定性用形状与色相。",
+    "answer": {
+     "approach_zh": "母题：把「五个业务问题 → 图表清单」这张映射表完整用一遍，并加上视觉编码的说明。",
+     "steps_zh": [
+      "(a) 单个数字重要 ⇒ Simple text with a single large number（或 Icon Array、Donut/Pie Graph、Bar or Column）（L12 p.35）；故事：「On average, our mathematics student achievement is 64%」（p.34）。",
+      "(b) 两个或多个数字的异同（比较）⇒ Side by Side Column or Bar Charts、Slopegraph、Back-To-Back Bars、Dot Plot、Dumbbell Dot、Small Multiples（L12 p.37）；故事：「Posttest scores are higher than pretest scores in almost all subject areas」（p.36）。",
+      "(c) 与基准相比 ⇒ Benchmark Line、Combo chart、Bullet Chart、Indicator Dots（L12 p.39）；故事：「Our key indicators met the pre-established targets in three out of seven areas」（p.38）。",
+      "(d) 部分与整体 ⇒ Pie/Donut、Stacked Bar、Histogram、Tree Map、Map（L12 p.41）；故事：「The student body composition is 75% Free and Reduced Lunch and 25% paid lunch」（p.40）。",
+      "(e) 随时间的变化 ⇒ Line Graph、Area Graph、Stacked Column、Deviation Bar、Slopegraph、Dot Plot（L12 p.43）；故事：「Sales increased 0.5% over the last quarter」（p.42）。",
+      "(f) 视觉编码（L12 p.24）：定量度量（成绩、百分比、销售额）用 Position（x、y）与 Size，以及颜色的 Value (Lightness/Brightness) 与 Saturation；类别（科目、达标与否、餐费类别）用 Shape 与 Hue（色相）、Orientation。用颜色区分类别时按 p.29/p.30 由数据驱动并照顾色盲读者。"
+     ],
+     "answer_zh": "(a) 单个数字重要 → Simple text with a single large number（或 Icon Array、Donut/Pie Graph、Bar or Column）。(b) 两个或多个数字的异同 → Side by Side Column/Bar Charts、Slopegraph、Back-To-Back Bars、Dot Plot、Dumbbell Dot、Small Multiples。(c) 与基准相比 → Benchmark Line、Combo chart、Bullet Chart、Indicator Dots。(d) 部分与整体 → Pie/Donut、Stacked Bar、Histogram、Tree Map、Map。(e) 随时间的变化 → Line Graph、Area Graph、Stacked Column、Deviation Bar、Slopegraph、Dot Plot。(f) 定量度量用 Position 与 Size（及颜色的明度/亮度、饱和度）；类别用 Shape 与 Hue 等定性通道；用色区分类别时应由数据驱动并采用色盲友好做法。",
+     "answer_en": "(a) When a single number is important: simple text with a single large number (alternatives: icon array, donut or pie graph, bar or column). (b) When two or more numbers are alike or different: side by side column or bar charts, slopegraph, back-to-back bars, dot plot, dumbbell dot, small multiples. (c) When we are better or worse than a benchmark: benchmark line, combo chart, bullet chart, indicator dots. (d) When there are parts of a whole: pie/donut, stacked bar, histogram, tree map, map. (e) How things changed over time: line graph, area graph, stacked column, deviation bar, slopegraph, dot plot. (f) Quantitative measures (scores, percentages, sales) should be encoded with position and size, and with the value (lightness/brightness) and saturation of colour, whereas categorical distinctions (subject, met/not met, lunch type) should use qualitative channels such as shape and hue; colour should be driven by the data and chosen to remain accessible to colour-blind readers.",
+     "check_zh": "自检：① 每小问都要先点明它属于哪一类问题（单数字 / 比较 / 基准 / 部分整体 / 随时间），再给图；② (d) 部分与整体的清单里不要出现 line graph，(e) 随时间变化里不要出现 pie chart；③ (f) 别把 Size 归到定性通道——Size 是定量通道；④ 每个小问的图表与课件清单要能对上，写不出清单上的名字说明记忆有缺口。",
+     "rubric": [
+      {
+       "criterion": "(a) 判定为「单个数字重要」并给出相应图表（简单大数字 / Icon Array / Donut-Pie / Bar-Column）",
+       "marks": 1
+      },
+      {
+       "criterion": "(b)(c) 分别判定为「两个或多个数字的异同」与「与基准相比」，并给出对应图表清单",
+       "marks": 2
+      },
+      {
+       "criterion": "(d)(e) 分别判定为「部分与整体」与「随时间的变化」，并给出对应图表清单",
+       "marks": 2
+      },
+      {
+       "criterion": "(f) 说明定量度量用 Position/Size 等定量通道、类别用 Shape/Hue 等定性通道，并提到颜色由数据驱动",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "把 L12 p.33–p.43 的五张清单与 p.24 的通道表落到具体业务问题，无实测数据，为教学估计",
+     "confidence": 0.87,
+     "knowledge": "概念",
+     "cognitive": "apply"
+    }
+   },
+   {
+    "id": "U12-V1",
+    "role": "variant",
+    "level": 4,
+    "kind": "application",
+    "mother_id": "U12-Q03",
+    "transformation": {
+     "type": "condition",
+     "invariants": "保留：同样按 needs-driven 流程选图、同一套五个业务问题与五大可视化类型、同一套视觉编码通道。",
+     "changes": "相对母题改：问题类型由比较/基准/部分整体/时间换成 WHERE（地理）与 WHAT、WITH WHOM（文本与关系）。",
+     "purpose": "目的：检验能否随分析问题类型改变而切换到对应的可视化类型。"
+    },
+    "marks": 4,
+    "topic": "改变分析类型：WHERE / WHAT / WITH WHOM",
+    "prompt_en": "The school now asks two different questions about the same dataset. (a) \"In which districts do our students live, and how does the share of students in each district compare with the share in the city as a whole?\" (b) \"Which topics do our students write about in their learning diaries, and how are those topics related to one another?\" For each question, state the type of analysis (WHEN / WHERE / WHAT / WITH WHOM), name the visualization type it belongs to from the five major types, and suggest one concrete chart. Finally, name two visual encoding channels you would use for each chart and say which are quantitative and which are qualitative.",
+    "hint_zh": "(a) 问的是「在哪里」⇒ WHERE ⇒ geospatial maps ⇒ 适合用 choropleth map。(b) 问的是「关于什么」以及彼此关系 ⇒ WHAT（词云、概念图）与 WITH WHOM（网络图）⇒ charts 与 network graphs。",
+    "answer": {
+     "approach_zh": "改变的是分析问题类型，所以答案要跟着 WHEN/WHERE/WHAT/WITH WHOM 走；最后再用视觉编码通道落实。",
+     "steps_zh": [
+      "(a) 分析类型 WHERE（地理空间分析，L12 p.16–p.17）；五大类型中属 Geospatial maps（\"Use latitude and longitude reference system\"，p.11）；具体图表用 Choropleth map —— \"represents data variables such as densities, ratios, or rates by proportionally colored or patterned areas\"（p.17），正好表达各区占比与全市占比的比较。",
+      "(b) 分析类型 WHAT（主题/文本分析，p.18–p.20）：词云 \"Word cloud visualize the frequency of the words\"（p.19）、概念图 \"Concept maps are network graphs that show the relationships among concepts\"（p.20）。由于还问「彼此关系」，也属 WITH WHOM（p.21–p.22，网络可视化处理节点间更复杂的关系；树可视化处理结构化的层次数据）。五大类型中：词云属 Charts（无参照系，如 Wordle.com），概念图/关系图属 Network graphs。",
+      "视觉编码：(a) choropleth map 用位置（地图上的区域位置）与颜色的明度/饱和度做定量（占比、比率），用图案或色相做定性；(b) 词云用 Size 表示词频（定量通道），概念图用 Shape 与 Hue 区分主题类别（定性通道），用 Position 表示节点位置。",
+      "补一句设计原则：颜色应由数据驱动而不是个人偏好或品牌色（L12 p.29），并且要考虑色盲友好（L12 p.30）。"
+     ],
+     "answer_zh": "(a) 属于 WHERE（地理空间分析），五大可视化类型中属 Geospatial maps，具体可用 Choropleth map——用比例着色或图案表示密度、比率，正适合表达各区学生占比及其与全市占比的比较。(b) 属于 WHAT（主题分析）：用词云展示词频，用概念图展示主题之间的关系；同时因为问「彼此关系」，也属 WITH WHOM，五大类型中词云属 Charts（无参照系），概念图属 Network graphs。视觉编码：(a) 用位置与颜色的明度/饱和度表达定量的占比与比率，用图案或色相表达定性类别；(b) 用 Size 表达词频（定量），用 Shape 与 Hue 区分主题类别（定性），用 Position 表示节点位置。所有配色应由数据驱动并兼顾色盲友好。",
+     "answer_en": "(a) This is a WHERE question, i.e. geospatial analysis, which belongs to the five major types to Geospatial maps (they use a latitude and longitude reference system); a suitable concrete chart is a choropleth map, which represents data variables such as densities, ratios or rates by proportionally colored or patterned areas and therefore shows the share of students in each district against the city-wide share. (b) This is a WHAT question (topical analysis): a word cloud visualizes the frequency of the words and concept maps, which are network graphs showing the relationships among concepts, show how the topics relate to one another; since relationships are asked, it also touches the WITH WHOM family, where network visualization handles more complex relationships between nodes. In terms of the five major types, the word cloud is a Chart (no reference system, as in Wordle.com) while the concept map is a Network graph. For the visual encoding, the choropleth map uses position together with the lightness/brightness and saturation of colour for the quantitative shares and ratios and pattern or hue for categorical differences; the word cloud uses size for word frequency (quantitative), while the concept map uses shape and hue to distinguish topic categories (qualitative) and position for node placement. As always, colour should be driven by the data and chosen to remain accessible to colour-blind readers.",
+     "check_zh": "自检：① (a) 别答成 WHEN（WHEN 是时间维）；(b) 别只答 WHAT 而漏掉关系那一半；② 五大类型与四类分析问题是两套分类，答案里两套都要出现才算完整；③ choropleth map 的定义要写「按比例着色或图案表示密度、比率」；④ 视觉编码里 Size 属定量通道、Shape 与 Hue 属定性通道，别写反。",
+     "rubric": [
+      {
+       "criterion": "(a) 判定为 WHERE 并给出 Geospatial maps 与 Choropleth map",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 判定为 WHAT（并关联 WITH WHOM），给出词云与概念图，并对应到 Charts 与 Network graphs",
+       "marks": 1
+      },
+      {
+       "criterion": "为两个图表各指出两个视觉编码通道，并正确区分定量与定性",
+       "marks": 1
+      },
+      {
+       "criterion": "提到颜色由数据驱动 / 色盲友好等设计原则",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "改变的是所问的分析类型，答案须落在 L12 p.11–p.22 与 p.24 的原文清单上，无实测数据，为教学估计",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "evaluate"
+    }
+   },
+   {
+    "id": "U12-V2",
+    "role": "variant",
+    "level": 4,
+    "kind": "error_diagnosis",
+    "mother_id": "U12-Q03",
+    "transformation": {
+     "type": "error_diagnosis",
+     "invariants": "保留：同样引用 L12 p.29–p.31 的用色、尺寸与无障碍原则。",
+     "changes": "相对母题改：给出同伴的错误设计（红绿配对、treemap 区块夸大、品牌色配色），要求指出问题并给出改法。",
+     "purpose": "目的：把设计原则转成对具体设计的评审与纠错能力。"
+    },
+    "marks": 4,
+    "topic": "辨错：颜色、尺寸与无障碍",
+    "prompt_en": "Review a management dashboard built by a colleague. (a) Two divisions are distinguished by red and green boxes only, because \"red means bad and green means good\". (b) The treemap blocks are drawn as very large bold shapes so that the most important segment stands out. (c) The palette was chosen to match the company brand colours. Identify the problems with the dashboard that the lecture raises, and give concrete corrections for each.",
+    "hint_zh": "对照课件 p.29（用色原则）、p.30（无障碍六条）、p.31（尺寸使用）。三条各对应一页：颜色组合问题、尺寸滥用问题、品牌色问题。",
+    "answer": {
+     "approach_zh": "评审题：每一条都要先指出违反的课件原则，再给出可执行的改法。",
+     "steps_zh": [
+      "(a) 违反 L12 p.30 的无障碍第一条：避免 red & green / green & brown / green & blue 等问题组合（色盲如 deuteranopia 下难以区分）。改法：选色盲友好调色板；用不同纹理与图案而不只用颜色；用符号与图标补充颜色信息；采用高对比度组合；采用极简设计避免混淆。",
+      "(b) 违反 L12 p.31 的尺寸原则：粗大形状与颜色适合 bar charts 与 area charts，但用在 treemap 上会 \"look gaudy and garish\"；\"Use size to draw emphasis to your key message, not obscure it.\"。改法：让区块大小严格对应数值，不要为了强调而夸大；要强调就靠颜色、标注或排序。",
+      "(c) 违反 L12 p.29：颜色是最强的美学特征、是 attention-grabber，能立即突出特定洞察或识别离群值，但 \"The data, not personal favorites or brand colors, should drive the use of color to make a point.\"。改法：让颜色承载数据要表达的信息（突出洞察、识别离群值），品牌色只用于不承载数据的装饰元素。",
+      "补一句：课件没有系统讲「误导性图表」清单（如截断坐标轴、双 Y 轴），不要自行添加；本题的判据只能来自 p.29–p.31。"
+     ],
+     "answer_zh": "(a) 红绿两色配对违反无障碍原则：应避免 red & green / green & brown / green & blue 等冲突组合。改法：选色盲友好调色板、用纹理与图案而不只用颜色、用符号与图标补充颜色信息、用高对比度组合、采用极简设计。(b) 把 treemap 区块画得又大又粗违反尺寸原则：粗大形状适合 bar chart 与 area chart，用在 treemap 上会显得 \"gaudy and garish\"，尺寸应用来强调关键讯息而不是掩盖它。改法：区块大小严格对应数值，强调靠颜色/标注/排序而非放大。(c) 用品牌色作配色理由违反用色原则：颜色虽是 attention-grabber、能突出洞察或识别离群值，但应由数据而不是个人偏好或品牌色来决定。改法：让颜色服务于数据要表达的信息，品牌色只用于不承载数据的装饰元素。",
+     "answer_en": "(a) Using red and green as the only distinction between two divisions breaks the accessibility guidance: avoid problematic color combinations such as red and green, green and brown, or green and blue, since colour-blind viewers (e.g. deuteranopia) cannot separate them. Corrections: select a colour-blind friendly palette; use different textures and patterns to highlight important information instead of colour alone; use symbols and icons to supplement colour-coded messages and alerts; use highly contrasted colour combinations; adopt a minimalistic design to avoid unnecessary confusion. (b) Drawing the treemap blocks as very large bold shapes breaks the rule on size: bold shapes and colours work well with bar charts and area charts, but in a treemap they may look gaudy and garish, and size should be used to draw emphasis to your key message, not obscure it. Corrections: keep block area proportional to the value and create emphasis with colour, annotation or ordering rather than by exaggerating size. (c) Justifying the palette by the company brand colours breaks the colour principle: colour is an attention-grabber that can immediately highlight specific insights or identify outliers, but the data, not personal favorites or brand colours, should drive the use of colour to make a point. Corrections: let the data determine the colour mapping and reserve brand colours for decorative elements that carry no data.",
+     "check_zh": "自检：① 三条各对应课件一页（p.30 / p.31 / p.29），要能说出依据；② 答案只写「红绿不好」不给改法会失分，改法要具体（色盲友好调色板、纹理、图标、高对比度、极简）；③ 不要自己添加「截断坐标轴」「双 Y 轴」这类课件没讲的清单；④ 尺寸那条要说清「用于 bar/area 可以、用于 treemap 不行」。",
+     "rubric": [
+      {
+       "criterion": "(a) 指出红绿组合违反无障碍原则，并给出色盲友好调色板、纹理/图案、符号图标、高对比度、极简设计等改法",
+       "marks": 2
+      },
+      {
+       "criterion": "(b) 指出 treemap 中过度放大区块会 gaudy and garish、尺寸应服务于讯息而非掩盖它，并给出改法",
+       "marks": 1
+      },
+      {
+       "criterion": "(c) 指出颜色应由数据而非个人偏好或品牌色驱动，并给出改法",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 2,
+     "transfer": 3,
+     "representation": 1,
+     "evidence": "把 p.29–p.31 三条原则转成对具体设计的评审，无实测数据，为教学估计",
+     "confidence": 0.87,
+     "knowledge": "概念",
+     "cognitive": "evaluate"
+    }
+   },
+   {
+    "id": "U12-V3",
+    "role": "variant",
+    "level": 5,
+    "kind": "application",
+    "mother_id": "U12-Q03",
+    "transformation": {
+     "type": "transfer",
+     "invariants": "保留：同样的工作流三问、同样用 Shneiderman 六功能与口诀、同样两套交互范式。",
+     "changes": "相对母题改：任务由「为给定问题选图表」改为「设计一个可交互的业务仪表盘」，并要求给出具体例子。",
+     "purpose": "目的：检验能否把静态选图的知识迁移成完整的交互式设计。"
+    },
+    "marks": 4,
+    "topic": "迁移：交互式仪表盘设计",
+    "prompt_en": "The retailer wants to turn its static monthly sales report into an interactive dashboard that managers can explore. Following the needs-driven workflow of the lecture, describe: (a) how you would select the visualization types; (b) how you would visually encode the data; (c) how you would make the dashboard dynamic, and which of the six interface functionalities you would use so that a manager can drill down from an overall view to the detail of one region in one product line. Give a concrete example of each step.",
+    "hint_zh": "按课件 p.7 的三问组织答案：选类型 → 视觉编码 → 动态化；动态化部分用 p.25（动画或交互）、p.26 的六功能与口诀、p.27 的两种范式。",
+    "answer": {
+     "approach_zh": "迁移题：把课件的需求驱动工作流三问套到一个具体业务仪表盘上，每一问都要有具体例子。",
+     "steps_zh": [
+      "(a) 选类型（Needs-driven workflow 第一问）：先按五个业务问题归位——各区域销售额比较 ⇒ comparison（并排柱状图 / Slopegraph / Dot Plot）；月度销售趋势 ⇒ change over time（Line Graph / Area Graph / Stacked Column）；各品类占比 ⇒ parts of a whole（Stacked Bar / Tree Map）；与目标对比 ⇒ relative performance（Benchmark Line / Bullet Chart）。",
+      "(b) 视觉编码（第二问）：销售额、目标值是定量数据，用 Position（x、y）与 Size，以及颜色的 Value（明度/亮度）与 Saturation；区域与品类是定性数据，用 Shape 与 Hue（色相）、Orientation。颜色由数据驱动（达标与未达标），并采用色盲友好做法（不用红绿配对、加纹理或图标）。",
+      "(c) 动态化（第三问）：两条路是把多张静态图做成动画，或在设计过程中引入交互（L12 p.25）；这里用交互。按 Shneiderman 六功能与口诀安排：Overview 先给出所有区域的整体销售与目标总览 → Zoom 到某一个区域（空间缩放；语义缩放可只放大该区域内的品类）→ Filtering 按产品线或时间段筛选 → Details on demand 点开某月看具体数字与明细 → Relate 与去年同期或目标线对照 → History 撤销上一步筛选。范式上属于 Overview + detail（先全局后钻取）；也可在地图/树图上用 Focus + context（Info Landscape、Cone Tree、Fish-eye）让全局与局部同屏。",
+      "收束（L12 p.44）：好的可视化不仅帮人理解数据，还提供更快更有意义的答案，并启发别人提出新的问题。"
+     ],
+     "answer_zh": "(a) 选类型：先按五个业务问题归位——区域比较用并排柱状图/Slopegraph/Dot Plot，月度趋势用 Line Graph/Area Graph/Stacked Column，品类占比用 Stacked Bar/Tree Map，与目标对比用 Benchmark Line/Bullet Chart。(b) 视觉编码：销售额与目标值是定量数据，用 Position 与 Size 及颜色的明度/饱和度；区域与品类是定性数据，用 Shape 与 Hue、Orientation；颜色由数据驱动并采用色盲友好做法。(c) 动态化：可用动画或交互；用 Shneiderman 六功能与口诀「先总览，再缩放和筛选，然后按需看细节」设计——Overview 展示全部区域总览 → Zoom 到某区域 → Filtering 按产品线或时段筛选 → Details on demand 查看某月明细 → Relate 与去年同期或目标对照 → History 撤销筛选；范式上属于 Overview + detail，也可辅以 Focus + context（Info Landscape、Cone Tree、Fish-eye）。",
+     "answer_en": "(a) Selecting visualization types: the needs-driven workflow first asks what kind of question each view answers. Comparing sales across regions is a comparison question (side by side column or bar charts, slopegraph, dot plot); the monthly sales trend is change over time (line graph, area graph, stacked column); the share of each product category is parts of a whole (stacked bar, tree map); performance against target is relative performance (benchmark line, bullet chart). (b) Visually encoding the data: sales and target are quantitative and are encoded with position and size and with the value (lightness/brightness) and saturation of colour, while region and product category are categorical and use shape and hue and orientation; the colour mapping is driven by the data (met versus not met) and should follow colour-blind friendly practice rather than a red/green pairing. (c) Making it dynamic: either show multiple static images as an animation or introduce interaction into the design. Following Shneiderman's mantra - overview first, zoom and filter, then details-on-demand - the dashboard would first give an Overview of all regions, then Zoom (spatially, or semantically to one product line) into a chosen region, then Filtering by product line or period, then Details on demand for a specific month's figures, Relate to the same period last year or to the target line, and History to undo the last filter. This is the Overview + detail paradigm, optionally complemented by Focus + context views such as an information landscape, cone tree or fish-eye. Good visualizations help people understand their data, offer faster and more meaningful answers, and inspire new questions.",
+     "check_zh": "自检：① 答案结构要跟课件 p.7 的三问一致（选类型 / 视觉编码 / 动态化），这样阅卷老师一眼看到你覆盖了工作流；② (c) 必须出现六项功能的名称与口诀；③ 两种范式（Overview + detail、Focus + context）至少提一个并给例子；④ 别写课件没有的交互功能（如「导出 CSV」「分享链接」）。",
+     "rubric": [
+      {
+       "criterion": "(a) 按五个业务问题为每个视图选型并给出具体图表",
+       "marks": 1
+      },
+      {
+       "criterion": "(b) 区分定量（Position/Size）与定性（Shape/Hue）通道并说明用色原则",
+       "marks": 1
+      },
+      {
+       "criterion": "(c) 指出动态化可用动画或交互，并按 Shneiderman 六功能与口诀安排下钻路径（Overview→Zoom→Filtering→Details on demand→Relate→History）",
+       "marks": 1
+      },
+      {
+       "criterion": "说明 Overview + detail 与 Focus + context 两种范式并各给一个例子",
+       "marks": 1
+      }
+     ]
+    },
+    "assessment": {
+     "prerequisites": 2,
+     "reasoning": 3,
+     "abstraction": 3,
+     "transfer": 3,
+     "representation": 2,
+     "evidence": "把 L12 p.7 工作流、p.24 通道、p.25–p.27 交互框架综合到一个业务场景，无实测数据，为教学估计",
+     "confidence": 0.85,
+     "knowledge": "概念",
+     "cognitive": "create"
+    }
+   }
+  ],
+  "mastery": [
+   "能背出 Shneiderman 的六种交互功能与口诀",
+   "能为一个业务问题选对图表，并说明它回答的是哪一类问题",
+   "能按颜色、尺寸与无障碍原则评审一个图表设计并给出改法"
+  ]
+ }
+]
