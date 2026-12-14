@@ -18,6 +18,12 @@
     "sql": "CREATE TABLE prischools (\n  pschoolID INT PRIMARY KEY,\n  Name      VARCHAR(50) NOT NULL,\n  District  VARCHAR(50)\n);"
    }
   ],
+  "prep_sql": [
+   "PRAGMA foreign_keys = OFF;",
+   "DROP TABLE IF EXISTS prischools;",
+   "PRAGMA foreign_keys = ON;"
+  ],
+  "note_zh": "本题是建表题：练习库里已经建好 prischools，所以直接运行会报 table already exists。点「在练习器中打开」或「把参考答案载入练习器」时，练习器会先自动删掉这张表（并暂时关闭外键检查），这样你的建表语句就能真正跑通；跑完点「重置数据库」恢复原样。",
   "verified": [
    {
     "sql": "CREATE TABLE prischools (\n  pschoolID INT PRIMARY KEY,\n  Name      VARCHAR(50) NOT NULL,\n  District  VARCHAR(50)\n)",
@@ -49,6 +55,11 @@
     "sql": "INSERT INTO secschools (sschoolID, Name, District, Banding)\nVALUES (4, 'HKB Secondary School', 'Kowloon Tong', 1);"
    }
   ],
+  "prep_sql": [
+   "DELETE FROM applications WHERE sschoolID = 4;",
+   "DELETE FROM secschools WHERE sschoolID = 4;"
+  ],
+  "note_zh": "本题是插入题：库里已经有 sschoolID = 4 这一行，主键不能重复，所以直接运行会报 UNIQUE constraint failed。载入本题时练习器会先删掉这一行（以及引用它的申请记录），跑完点「重置数据库」恢复。",
   "verified": [
    {
     "sql": "INSERT INTO secschools (sschoolID, Name, District, Banding)\nVALUES (4, 'HKB Secondary School', 'Kowloon Tong', 1)",
@@ -1881,6 +1892,7 @@
     "sql": "SELECT s.Name, p.Name AS \"Primary School\",\n       COUNT(a.sschoolID) AS \"Number of Offers\"\nFROM applications a\nJOIN students  s ON a.StudentID = s.StudentID\nJOIN prischools p ON s.pschoolID = p.pschoolID\nJOIN secschools c ON a.sschoolID = c.sschoolID\nWHERE c.Banding = 1 AND a.Status = 'Accepted'\nGROUP BY s.StudentID, s.Name, p.Name\nHAVING COUNT(a.sschoolID) >= 3\nORDER BY COUNT(a.sschoolID) DESC;"
    }
   ],
+  "note_zh": "(b)–(e) 可以直接在练习器里运行。(a) 是建表题，库里已经有 secschools，所以会报 table already exists——这恰好说明你写对了（库里的表就是用同样的语句建的）。想真正跑一遍 (a)，可以先手动运行 DROP TABLE secschools;，跑完 (a) 再点「重置数据库」恢复，否则 (c)(d)(e) 会因为表被删掉而查不到数据。载入参考答案时练习器会逐条执行：(a) 报错不影响 (b)–(e) 的结果。",
   "verified": [
    {
     "sql": "CREATE TABLE secschools (\n  sschoolID INT PRIMARY KEY,\n  Name      VARCHAR(50) NOT NULL,\n  District  VARCHAR(50),\n  Banding   INT\n)",
@@ -1995,6 +2007,10 @@
     "sql": "CREATE TABLE EmployeeSkill (\n  empId      INT NOT NULL,\n  skillId    INT NOT NULL,\n  skillLevel INT,\n  CONSTRAINT empSkillPk PRIMARY KEY (empId, skillId),\n  CONSTRAINT empFk   FOREIGN KEY (empId)   REFERENCES Employee(empId) ON DELETE CASCADE,\n  CONSTRAINT skillFk FOREIGN KEY (skillId) REFERENCES Skill(skillId)    ON UPDATE CASCADE\n);"
    }
   ],
+  "prep_sql": [
+   "DROP TABLE IF EXISTS EmployeeSkill;"
+  ],
+  "note_zh": "本题是建表题：库里已经有 EmployeeSkill 表。载入本题时练习器会先删掉它，跑完点「重置数据库」恢复。",
   "verified": [
    {
     "sql": "CREATE TABLE EmployeeSkill (\n  empId      INT NOT NULL,\n  skillId    INT NOT NULL,\n  skillLevel INT,\n  CONSTRAINT empSkillPk PRIMARY KEY (empId, skillId),\n  CONSTRAINT empFk   FOREIGN KEY (empId)   REFERENCES Employee(empId) ON DELETE CASCADE,\n  CONSTRAINT skillFk FOREIGN KEY (skillId) REFERENCES Skill(skillId)    ON UPDATE CASCADE\n)",
@@ -2044,6 +2060,7 @@
   "sql": "-- (a)\nUPDATE Employee\nSET salary = salary * 1.1\nWHERE deptId = 5;\n\n-- (b)\nDELETE FROM applications\nWHERE Status = 'Pending';\n\n-- (c) 省略 WHERE 会删掉 applications 表里的所有行（只删数据，表结构仍在）",
   "pitfalls_zh": "把 UPDATE 写成 UPDATE ... WHERE salary = salary * 1.1；用 DELETE * FROM（语法错误）。",
   "ddl": true,
+  "note_zh": "本题会真的修改数据（给部门 5 加薪、删除 Pending 申请）。跑完请点「重置数据库」，否则重复运行会叠加加薪。",
   "verified": [
    {
     "sql": "-- (a)\nUPDATE Employee\nSET salary = salary * 1.1\nWHERE deptId = 5",
@@ -2070,6 +2087,7 @@
   "sql": "-- (a) DBMS 报错拒绝插入（参照完整性约束）\n-- (b) 该学生的申请记录被自动删除\n-- (c) 申请表里的 sschoolID 8 自动变成 88\n-- 下面这条语句可以用来验证 (c)：\nUPDATE secschools SET sschoolID = 88 WHERE sschoolID = 8;",
   "pitfalls_zh": "以为 (a) 会插入成功、只是显示 NULL；把级联说成「删除父表所有数据」。",
   "ddl": true,
+  "note_zh": "本题的验证语句会把 sschoolID 8 改成 88（级联更新）。跑完请点「重置数据库」，否则第二次运行会因为找不到 8 而报错。",
   "verified": [
    {
     "sql": "-- (a) DBMS 报错拒绝插入（参照完整性约束）\n-- (b) 该学生的申请记录被自动删除\n-- (c) 申请表里的 sschoolID 8 自动变成 88\n-- 下面这条语句可以用来验证 (c)：\nUPDATE secschools SET sschoolID = 88 WHERE sschoolID = 8",
@@ -2103,6 +2121,7 @@
     "sql": "DROP TABLE EmployeeSkill;"
    }
   ],
+  "note_zh": "(a) 的 ALTER TABLE ... ADD CONSTRAINT 在 SQLite 里不支持（标准 SQL / PostgreSQL 写法），只能写不能跑；(b) 的 DROP TABLE 可以直接跑，但会把表删掉，跑完点「重置数据库」恢复。",
   "verified": [
    {
     "sql": "ALTER TABLE Project ADD CONSTRAINT projectCheckDates CHECK (startDate < endDate);",

@@ -106,38 +106,102 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  function renderResults(res) {
-    var html = "";
-    res.forEach(function (r) {
-      var th = r.columns.map(function (c) { return "<th>" + escapeHtml(c) + "</th>"; }).join("");
-      var rows = r.values.slice(0, 200).map(function (row) {
-        return "<tr>" + row.map(function (v) {
-          return "<td>" + (v === null ? "<span class=\"muted\">NULL</span>" : escapeHtml(v)) + "</td>";
-        }).join("") + "</tr>";
-      }).join("");
-      var more = r.values.length > 200 ? "<p class=\"muted\">… 共 " + r.values.length + " 行，只显示前 200 行</p>" : "";
-      html += "<table class=\"tbl result\"><thead><tr>" + th + "</tr></thead><tbody>" + rows + "</tbody></table>" + more;
+  function renderTable(r, label) {
+    var th = r.columns.map(function (c) { return "<th>" + escapeHtml(c) + "</th>"; }).join("");
+    var rows = r.values.slice(0, 200).map(function (row) {
+      return "<tr>" + row.map(function (v) {
+        return "<td>" + (v === null ? "<span class=\"muted\">NULL</span>" : escapeHtml(v)) + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+    var more = r.values.length > 200 ? "<p class=\"muted\">… 共 " + r.values.length + " 行，只显示前 200 行</p>" : "";
+    return (label ? "<p class=\"muted\">" + label + "返回 " + r.values.length + " 行</p>" : "") +
+      "<table class=\"tbl result\"><thead><tr>" + th + "</tr></thead><tbody>" + rows + "</tbody></table>" + more;
+  }
+
+  /* split a script into statements, ignoring ';' inside strings and comments */
+  function splitStatements(sql) {
+    var out = [], cur = "", i = 0, n = sql.length, state = "normal";
+    while (i < n) {
+      var ch = sql.charAt(i), nx = sql.charAt(i + 1);
+      if (state === "line") {
+        cur += ch;
+        if (ch === "\n") { state = "normal"; }
+        i++; continue;
+      }
+      if (state === "block") {
+        if (ch === "*" && nx === "/") { cur += ch + nx; i += 2; state = "normal"; continue; }
+        cur += ch; i++; continue;
+      }
+      if (state === "single") {
+        if (ch === "'") {
+          if (nx === "'") { cur += ch + nx; i += 2; continue; }
+          state = "normal";
+        }
+        cur += ch; i++; continue;
+      }
+      if (state === "double") {
+        if (ch === '"') {
+          if (nx === '"') { cur += ch + nx; i += 2; continue; }
+          state = "normal";
+        }
+        cur += ch; i++; continue;
+      }
+      if (ch === "-" && nx === "-") { state = "line"; cur += ch + nx; i += 2; continue; }
+      if (ch === "/" && nx === "*") { state = "block"; cur += ch + nx; i += 2; continue; }
+      if (ch === "'") { state = "single"; cur += ch; i++; continue; }
+      if (ch === '"') { state = "double"; cur += ch; i++; continue; }
+      if (ch === ";") { out.push(cur); cur = ""; i++; continue; }
+      cur += ch; i++;
+    }
+    if (cur.trim()) { out.push(cur); }
+    return out.map(function (s) { return s.trim(); }).filter(function (s) {
+      return s.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").trim().length > 0;
     });
-    resultEl.innerHTML = html;
+  }
+
+  /* run the per-question environment setup (e.g. drop the table a CREATE question is about) */
+  function runPrep(qid) {
+    if (!db) { return { count: 0, failed: ["数据库还在加载"] }; }
+    var q = (typeof SQLQ !== "undefined" && SQLQ[qid]) ? SQLQ[qid] : null;
+    if (!q || !q.prep || !q.prep.length) { return { count: 0, failed: [] }; }
+    var failed = [];
+    q.prep.forEach(function (s) {
+      try { db.exec(s); } catch (e) { failed.push(e.message); }
+    });
+    return { count: q.prep.length, failed: failed };
   }
 
   function runSql() {
     if (!db) { setStatus("err", "数据库还在加载，请稍候。"); return; }
     var sql = editor.value;
     if (!sql.trim()) { setStatus("err", "请先输入 SQL。"); return; }
-    try {
-      var res = db.exec(sql);
-      if (!res.length) {
-        resultEl.innerHTML = "";
-        setStatus("ok", "执行成功（这条语句没有返回结果集）。");
-        return;
+    var stmts = splitStatements(sql);
+    if (!stmts.length) { setStatus("err", "没有可执行的语句。"); return; }
+    var html = "", okCount = 0, errCount = 0, totalRows = 0;
+    stmts.forEach(function (stmt, idx) {
+      var label = stmts.length > 1 ? "语句 " + (idx + 1) + "：" : "";
+      try {
+        var res = db.exec(stmt);
+        okCount++;
+        if (!res.length) {
+          html += "<p class=\"muted\">" + (label || "") + "执行成功（没有返回结果集）。</p>";
+        } else {
+          res.forEach(function (r) {
+            totalRows += r.values.length;
+            html += renderTable(r, label);
+          });
+        }
+      } catch (e) {
+        errCount++;
+        html += "<div class=\"stmt-error\"><b>" + (label || "错误：") + "</b>" + escapeHtml(e.message) +
+          "<pre class=\"code\">" + escapeHtml(stmt) + "</pre></div>";
       }
-      renderResults(res);
-      var total = res.reduce(function (a, r) { return a + r.values.length; }, 0);
-      setStatus("ok", "执行成功，返回 " + total + " 行。");
-    } catch (e) {
-      resultEl.innerHTML = "";
-      setStatus("err", "错误：" + e.message);
+    });
+    resultEl.innerHTML = html;
+    if (errCount) {
+      setStatus("err", "执行完成：" + okCount + " 条成功、" + errCount + " 条出错（共 " + stmts.length + " 条语句）。出错的那条不影响其余语句。");
+    } else {
+      setStatus("ok", "执行成功：" + stmts.length + " 条语句，共返回 " + totalRows + " 行。");
     }
   }
 
@@ -202,7 +266,11 @@
       var prompt = (q.prompt_en || "").split("\n").map(function (l) { return "-- " + l; }).join("\n");
       editor.value = "-- " + qid + "　" + (q.topic || "") + "\n" + prompt + "\n\n";
       resultEl.innerHTML = "";
-      setStatus("ok", "已载入题目 " + qid + "，请在下方补全 SQL。");
+      var prep = runPrep(qid);
+      var prepMsg = prep.count ? "已先自动执行 " + prep.count + " 条环境准备语句" +
+        (prep.failed.length ? "（其中 " + prep.failed.length + " 条失败）" : "") + "，跑完可点「重置数据库」恢复。" : "";
+      setStatus("ok", "已载入题目 " + qid + "。" + prepMsg + "请在下方补全 SQL。");
+      renderSchema();
       scrollToPanel();
       editor.focus();
     });
@@ -212,7 +280,10 @@
     b.addEventListener("click", function () {
       editor.value = b.getAttribute("data-sql") || "";
       resultEl.innerHTML = "";
-      setStatus("ok", "已载入参考答案，点「运行」查看结果。");
+      var prepA = runPrep(b.getAttribute("data-qid"));
+      var prepMsgA = prepA.count ? "已先自动执行 " + prepA.count + " 条环境准备语句，跑完可点「重置数据库」恢复。" : "";
+      setStatus("ok", "已载入参考答案。" + prepMsgA + "点「运行」查看结果。");
+      renderSchema();
       scrollToPanel();
       editor.focus();
     });

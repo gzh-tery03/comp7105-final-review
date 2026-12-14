@@ -50,6 +50,8 @@ table.tbl td.num{text-align:right;white-space:nowrap}
 table.pitfalls td.bad{background:var(--bad-soft)}
 table.pitfalls td.good{background:var(--good-soft)}
 table.result td{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.stmt-error{background:var(--bad-soft);border:1px solid #f0c4c0;border-radius:8px;padding:8px 12px;margin:10px 0;color:var(--bad);font-size:13.5px}
+.stmt-error pre.code{margin:6px 0 0;background:#fff}
 pre.formula,pre.code{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;
   overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;margin:8px 0}
 pre.formula{background:var(--accent-soft);border-color:#dfe3fb;color:#232a52}

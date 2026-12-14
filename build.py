@@ -161,8 +161,8 @@ def render_sql_question(q):
     body = "<p class=\"prompt\">%s</p>" % esc(q.get("prompt_en")).replace("\n", "<br>")
     if q.get("hint_zh"):
         body += "<p class=\"hint\"><b>提示：</b>%s</p>" % esc(q.get("hint_zh"))
-    if q.get("ddl"):
-        body += "<p class=\"muted\">本题是建表/改表题：练习器里的库已经建好这些表，直接运行可能报 already exists。写对语句即可，或先 DROP 再试。</p>"
+    if q.get("note_zh"):
+        body += "<p class=\"cond\"><b>在练习器里怎么跑：</b>%s</p>" % esc(q.get("note_zh"))
     if q.get("dialect_note_zh"):
         body += "<p class=\"cond\"><b>方言提醒：</b>%s</p>" % esc(q.get("dialect_note_zh"))
     body += '<button class="btn load-q" data-qid="%s">在练习器中打开</button>' % esc(q.get("id"))
@@ -186,7 +186,7 @@ def render_sql_question(q):
             more = "" if len(r["rows"]) <= 12 else "<p class=\"muted\">… 共 %d 行</p>" % len(r["rows"])
             res.append("<table class=\"tbl result\"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>%s" % (th, trs, more))
         ans += "<p><b>参考答案在练习库上的实际结果：</b></p>" + "".join(res)
-    ans += '<button class="btn load-ans" data-sql="%s">把参考答案载入练习器</button>' % esc(q.get("sql"))
+    ans += '<button class="btn load-ans" data-qid="%s" data-sql="%s">把参考答案载入练习器</button>' % (esc(q.get("id")), esc(q.get("sql")))
     inner = head + body + "<details class=\"ans\"><summary>查看参考答案与结果</summary><div class=\"ansbody\">%s</div></details>" % ans
     return block(txt, inner, extra=' data-kind=\"sqlq\" id=\"%s\"' % esc(q.get("id")))
 

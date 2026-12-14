@@ -558,6 +558,35 @@ def run_solution(con, sql):
     return results
 
 
+# 练习器环境准备：载入这些题目前自动执行的语句，以及给用户的说明
+EXTRAS = {
+    "SQL1-Q01": {
+        "prep_sql": ["PRAGMA foreign_keys = OFF;", "DROP TABLE IF EXISTS prischools;", "PRAGMA foreign_keys = ON;"],
+        "note_zh": "本题是建表题：练习库里已经建好 prischools，所以直接运行会报 table already exists。点「在练习器中打开」或「把参考答案载入练习器」时，练习器会先自动删掉这张表（并暂时关闭外键检查），这样你的建表语句就能真正跑通；跑完点「重置数据库」恢复原样。",
+    },
+    "SQL1-Q02": {
+        "prep_sql": ["DELETE FROM applications WHERE sschoolID = 4;", "DELETE FROM secschools WHERE sschoolID = 4;"],
+        "note_zh": "本题是插入题：库里已经有 sschoolID = 4 这一行，主键不能重复，所以直接运行会报 UNIQUE constraint failed。载入本题时练习器会先删掉这一行（以及引用它的申请记录），跑完点「重置数据库」恢复。",
+    },
+    "SQL5-Q01": {
+        "note_zh": "(b)–(e) 可以直接在练习器里运行。(a) 是建表题，库里已经有 secschools，所以会报 table already exists——这恰好说明你写对了（库里的表就是用同样的语句建的）。想真正跑一遍 (a)，可以先手动运行 DROP TABLE secschools;，跑完 (a) 再点「重置数据库」恢复，否则 (c)(d)(e) 会因为表被删掉而查不到数据。载入参考答案时练习器会逐条执行：(a) 报错不影响 (b)–(e) 的结果。",
+    },
+    "SQL6-Q01": {
+        "prep_sql": ["DROP TABLE IF EXISTS EmployeeSkill;"],
+        "note_zh": "本题是建表题：库里已经有 EmployeeSkill 表。载入本题时练习器会先删掉它，跑完点「重置数据库」恢复。",
+    },
+    "SQL6-Q03": {
+        "note_zh": "本题会真的修改数据（给部门 5 加薪、删除 Pending 申请）。跑完请点「重置数据库」，否则重复运行会叠加加薪。",
+    },
+    "SQL6-Q04": {
+        "note_zh": "本题的验证语句会把 sschoolID 8 改成 88（级联更新）。跑完请点「重置数据库」，否则第二次运行会因为找不到 8 而报错。",
+    },
+    "SQL6-Q05": {
+        "note_zh": "(a) 的 ALTER TABLE ... ADD CONSTRAINT 在 SQLite 里不支持（标准 SQL / PostgreSQL 写法），只能写不能跑；(b) 的 DROP TABLE 可以直接跑，但会把表删掉，跑完点「重置数据库」恢复。",
+    },
+}
+
+
 def make_scratch(kind):
     con = sqlite3.connect(":memory:")
     con.execute("PRAGMA foreign_keys = ON")
@@ -573,6 +602,7 @@ def main():
     out = []
     for q in Q:
         item = dict(q)
+        item.update(EXTRAS.get(q["id"], {}))
         if q.get("verify"):
             results = []
             for part in q["verify"]:

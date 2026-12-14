@@ -269,7 +269,8 @@ def main():
     with open(os.path.join(HERE, "assets", "app.js"), encoding="utf-8") as f:
         appjs = f.read()
 
-    sqlq_map = {q["id"]: {"topic": q.get("topic"), "prompt_en": q.get("prompt_en")} for q in sqlq}
+    sqlq_map = {q["id"]: {"topic": q.get("topic"), "prompt_en": q.get("prompt_en"),
+                           "prep": q.get("prep_sql", [])} for q in sqlq}
 
     body = []
     body.append(overview_html(meta))
